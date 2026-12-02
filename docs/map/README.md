@@ -1,6 +1,6 @@
 # Project maps
 
-One map per subsystem. Open only the map of the area the task touches; the routing table is in `CLAUDE.md`.
+One map per subsystem. Open only the map of the area the task touches; the routing table is in `AGENTS.md`.
 
 | File | Covers |
 |---|---|
@@ -11,25 +11,24 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/probe.md` | `apps/probe`: stage 0 measurements of the platform |
 | `docs/map/book.md` | `book/`: data files, notes exclusion, demo chapter |
 | `docs/map/HOT_PATHS.md` | Code under the zero-allocation rule |
-| `docs/map/INDEX.md` | Generated: packages, workspace deps, exported name → file:line |
-| `docs/map/LARGE_FILES.md` | Generated: declarations of files over 400 lines |
+| `docs/map/INDEX.md` | Generated: packages, workspace deps, lib |
 
 ## Tools
 
-- `pnpm docs:gen` rewrites `INDEX.md` and `LARGE_FILES.md`.
+- `pnpm docs:gen` rewrites `INDEX.md`.
 - `pnpm check:docs` fails on a missing path or link, a backticked name absent from the code, an over-budget file, a stale generated file.
 - CI runs `pnpm check` on every push: `.github/workflows/ci.yml`.
 
 ## Rules for these files
 
-1. Size budget: `CLAUDE.md` 90 lines, a map 150 lines. Over budget means split, not grow.
+1. Size budget: `AGENTS.md` 100 lines, a map 150 lines. Over budget means split, not grow.
 2. One fact per line, under 200 characters. A search hit must be usable alone.
 3. Every path starts at the repository root.
 4. A map describes the present. History belongs to `git log`, reasons to `docs/decisions.md`.
-5. Whatever a script can derive is generated: export locations, line numbers, package dependencies.
+5. Whatever a script can derive is generated: package dependencies. Export locations and line numbers are not copied: grep and the language server find them.
 6. Hand-written content is what code cannot say: entry points, data flow, invariants, reasons.
 7. One source of truth per fact; other files link to it. Requirements live only in `docs/SPEC.md`.
-8. A package that gets its first real code gets its own map and a row in the routing table of `CLAUDE.md` in the same commit.
+8. A package that gets its first real code gets its own map and a row in the routing table of `AGENTS.md` in the same commit.
 9. A change that moves, renames, adds or deletes a file named in a map updates that map in the same commit.
 10. A backticked name with a capital letter must exist in the code; platform names go to `externalNames` in `tools/docmap.json`.
 

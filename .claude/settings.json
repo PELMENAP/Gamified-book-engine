@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "outputStyle": "Report",
+  "permissions": {
+    "deny": [
+      "Read(/book/notes/**)",
+      "Edit(/book/notes/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Read(**/keys/**)",
+      "Edit(**/keys/**)",
+      "Read(**/*.pem)",
+      "Edit(**/*.pem)",
+      "Read(**/*.key)",
+      "Edit(**/*.key)",
+      "WebFetch"
+    ],
+    "ask": [
+      "Bash(npm publish*)",
+      "Bash(pnpm publish*)",
+      "Bash(pnpm -r publish*)",
+      "Bash(gh release create*)",
+      "Bash(fastlane*)",
+      "Bash(xcrun altool*)",
+      "Bash(openssl genpkey*)",
+      "Bash(openssl genrsa*)",
+      "Bash(openssl ecparam*)",
+      "Bash(ssh-keygen*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|Read|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/pre-tool-use.sh"],
+            "onFailure": "block",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/stop.sh"],
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session-end.sh"],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

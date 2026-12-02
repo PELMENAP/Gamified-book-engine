@@ -1,9 +1,8 @@
 {
   "indexPath": "docs/map/INDEX.md",
-  "largePath": "docs/map/LARGE_FILES.md",
-  "largeLimit": 400,
   "budgets": {
-    "CLAUDE.md": 90,
+    "AGENTS.md": 100,
+    "CLAUDE.md": 30,
     "docs/map/*": 150
   },
   "lineLimit": 200,
@@ -27,8 +26,7 @@
     "book/notes/README.md"
   ],
   "generated": [
-    "docs/map/INDEX.md",
-    "docs/map/LARGE_FILES.md"
+    "docs/map/INDEX.md"
   ],
   "externalNames": [
     "IntersectionObserver",

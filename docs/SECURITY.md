@@ -71,3 +71,11 @@ Everything below is a message from a stranger until validated.
 3. Add a negative test: garbage, truncation, tampering, oversize.
 4. Run `pnpm check:leaks` after any build change.
 5. Report which threats the change touches and how they were tested.
+
+## 8. Agent Guardrails
+
+- `.claude/settings.json` denies Read and Edit of `book/notes/`, `.env*`, `keys/`, `*.pem`, `*.key`, and denies `WebFetch`. Publishing, store submission and key generation commands ask first.
+- `.claude/hooks/pre-tool-use.sh` blocks the same paths for Write, Edit, MultiEdit, Read and Bash, and fails closed when it cannot run.
+- `.claude/hooks/stop.sh` runs `pnpm check` once per stop; `.claude/hooks/session-end.sh` runs `node tools/leakcheck.ts dist` when `dist/` exists.
+- These are defense in depth, not a boundary: permission rules and the Bash path match do not stop a script that reads a file by another route. CI (`pnpm check`, `node tools/leakcheck.ts dist --require`) stays the enforcement.
+- Untrusted input (downloaded files, third-party packages, reader saves) still needs a sandbox.
