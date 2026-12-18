@@ -23,4 +23,6 @@ Each opcode is followed by its operands (`OP_OPERANDS`) and pops `OP_POPS` value
 | `OP_OR` | 16 | — (pops 2) | `or` |
 
 - Limits: `EXPR_MAX_LENGTH` = 256 cells, `EXPR_MAX_STACK` = 32. The compiler rejects longer programs.
+- `OP_LAW_EQ` value indices are 1-based (`1..N` in `LawSource.values` order); `0` is reserved for `LAW_UNSET`, so an unset law never matches.
+- `OP_RUN_EQ` operands are non-negative integers in `0..32767` to fit signed `Int16Array` cells.
 - `MATRIX_FIELDS` enter the global lint matrix; `LOCAL_PREDICATE_FIELDS` are checked locally per block.

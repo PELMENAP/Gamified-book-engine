@@ -136,3 +136,13 @@ Decision:
 - `tombstones.yaml` in `book/` is created only when tombstones are present, keeping the repository clean when none exist.
 Reason: quoting prevents YAML 1.2 from parsing valid base36 IDs such as `0000`, `1e23`, `true` or `null` as non-strings; `randomBytes` avoids `Math.random` bias; skipping a hidden state file keeps git history and `tombstones.yaml` as the single source of truth; keeping `cli-ids.ts` narrow lets task 1.8 mount it into the unified `book` CLI without rework.
 Revert: delete `packages/compiler/src/cli-ids.ts`, `tombstones.ts`, `block-ids.ts`, `docs/formats/tombstones.md` and the `book:ids` script.
+
+## D-0021 · 2026-12-18 · Expression bytecode conventions and fail-closed evaluator
+Context: task 1.4 implements the postfix `Int16Array` expression compiler in `@gbe/compiler` and `evaluate` in `@gbe/core` under `EXPR_FORMAT = 1`.
+Decision:
+- `OP_LAW_EQ` value indices start at `1` (index in `LawSource.values` plus `1`), reserving `0` for `LAW_UNSET` so an unset law never matches.
+- `OP_RUN_EQ` accepts non-negative integers `0..32767` so operands fit in signed `Int16Array` without changing `EXPR_FORMAT`.
+- `evaluate(program, snapshot, strings)` reuses a module-level `Uint8Array(EXPR_MAX_STACK)` stack (zero allocation per call) and fails closed (returns `false`) on malformed/truncated bytecode, stack underflow/overflow, unknown opcode, or final stack depth other than `1`.
+- Boolean `OP_AND` and `OP_OR` pop both operands in postfix order because `EXPR_FORMAT = 1` has no jump opcodes; all leaf opcodes are pure and side-effect free.
+Reason: keeps `EXPR_FORMAT = 1` intact, avoids per-frame allocations in `@gbe/core` and guarantees invalid bytecode never throws or reads uninitialized state.
+Revert: bump `EXPR_FORMAT`, update `docs/formats/expr.md`, `packages/compiler/src/expr-compile.ts` and `packages/core/src/expr-eval.ts`.

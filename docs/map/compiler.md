@@ -17,6 +17,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/tombstones.ts` | `validateTombstones`, `serializeTombstones`, `loadTombstones`, `saveTombstones`, `LoadedTombstones` |
 | `packages/compiler/src/block-ids.ts` | `assignBlockIds`, `checkReleaseBlockIds`, `formatBlockIdError`, `BlockIdError`, `AssignBlockIdsResult` |
 | `packages/compiler/src/cli-ids.ts` | `runBookIdsCli`: standalone `node packages/compiler/src/cli-ids.ts [bookDir] [--check]` entry (`book:ids`) |
+| `packages/compiler/src/expr.ts` | `parseExpr`, `printExprAst`, `formatExprError`, `positionAtOffset`, `ExprAst`, `ExprError` |
+| `packages/compiler/src/expr-compile.ts` | `compileExpr`, `compileExprAst`, `createExprSymbols`, `evaluateExprAst`, `ExprSymbols` |
 | `packages/compiler/src/index.ts` | The only public surface of the package |
 | `packages/compiler/test/golden/` | `*.bmd` inputs and `*.ast.json` dumps; `GOLDEN_UPDATE=1` rewrites the dumps |
 | `packages/compiler/test/parse.test.ts` | Golden comparison |
@@ -24,6 +26,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/test/errors.test.ts` | One case per `ParseErrorCode` with exact line and column |
 | `packages/compiler/test/book-yaml.test.ts` | Real `book/` load, optional YAML fixtures, and negative cases with exact field paths and line numbers |
 | `packages/compiler/test/block-ids.test.ts` | Tombstones YAML, byte-exact `assignBlockIds`, idempotency, release check, and CLI `notes/` exclusion |
+| `packages/compiler/test/expr.test.ts` | Expression parser/compiler unit tests and `fast-check` property tests against `evaluateExprAst` |
 | `packages/compiler/test/golden-json.ts` | Stable JSON with sorted keys |
 
 ## Data flow
@@ -51,6 +54,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - `loadBook` requires `book.yaml`, skips missing optional dirs (`themes.yaml`, `characters/`, `glossary/`, `parts/`, `editions/`), checks filename/dir ids and skips `book/notes/`.
 - `assignBlockIds` inserts ` ^<id>` (or `^<id>` after trailing space/tab) before line end, preserving other bytes, skipping blanks/directives, retrying collisions.
 - `serializeTombstones` double-quotes every `BLOCK_ID_PATTERN` value, sorts ascending, deduplicates, and ends with LF; `cli-ids.ts` skips `notes/` completely.
+- `compileExpr` uses 1-based `OP_LAW_EQ` value indices (`0` is `LAW_UNSET`), limits `run.n` to `0..32767`, and enforces `EXPR_MAX_LENGTH` and `EXPR_MAX_STACK`.
 
 ## Hot paths
 None.
