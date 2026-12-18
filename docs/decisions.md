@@ -146,3 +146,14 @@ Decision:
 - Boolean `OP_AND` and `OP_OR` pop both operands in postfix order because `EXPR_FORMAT = 1` has no jump opcodes; all leaf opcodes are pure and side-effect free.
 Reason: keeps `EXPR_FORMAT = 1` intact, avoids per-frame allocations in `@gbe/core` and guarantees invalid bytecode never throws or reads uninitialized state.
 Revert: bump `EXPR_FORMAT`, update `docs/formats/expr.md`, `packages/compiler/src/expr-compile.ts` and `packages/core/src/expr-eval.ts`.
+
+## D-0022 · 2026-12-18 · Resolver in stage 1.5, layer lowering and JSON IR codec
+Context: task 1.5 lowers `.bmd` scenes and layer files into `CompiledChapter` and adds `resolve(chapter, snapshot, out)` in `@gbe/core`.
+Decision:
+- The resolver lives in stage 1 (task 1.5) rather than stage 2 because the linter matrix (task 1.7) needs it.
+- Layer files are parsed via `parseLayerBmd`, keeping `parseBmd` and existing `.bmd` scene goldens unchanged. When `::layer` omits `layer=`, it is inferred from the filename (`*.law-*`, `*.run-*`, `*.memory-*`, `*.decay-*`, `*.time-*`, else `*.<name>.bmd` → `card`) and then from the `when` expression prefix. Default `priority` is `0`.
+- Inline `{+card:}`, `{-card:}`, `{alt card: A | B}`, `{if expr:}`, `{decay: ...}`, and `{tempo word:}` lower directly to `Run` metadata; nested conditions combine with `OP_AND`. `{w word}` / `{w word.form}` remain literal placeholder text until glossary resolution in task 1.6.
+- `decodeCompiledChapter` / `encodeCompiledChapter` use deterministic JSON under `IR_FORMAT = 1` with `exprs: number[][]` reconstructed to `Int16Array[]` and `exprs[0]` reserved for constant `OP_TRUE`.
+- In `resolve`, `decayStage` clamps `snapshot.decayStages[block.index] ?? 0` to `[0, maxStage]` present among a block's active runs, whitespace normalization performs only the three spec operations (collapse repeated ASCII spaces across adjacent runs, trim block edge spaces/tabs, drop empty blocks), and `core` invariants are enforced again at resolve time.
+Reason: keeps `IR_FORMAT = 1` intact, satisfies `docs/SPEC.md` section 6 without touching punctuation, and reuses `out` buffers cleanly.
+Revert: move `resolve.ts` or replace `ir-codec.ts` with a binary codec by bumping `IR_FORMAT` and updating `docs/formats/ir.md`.

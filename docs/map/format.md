@@ -7,7 +7,7 @@ Root: `packages/format/src`. Package: `@gbe/format`. Tests: `packages/format/tes
 |---|---|
 | `packages/format/src/ids.ts` | `BlockId` and other id aliases; `BLOCK_ID_PATTERN` (4 chars base36, unique per book) |
 | `packages/format/src/expr.ts` | Expression opcodes `OP_*`, `OP_OPERANDS`, `OP_POPS`, limits, seasons, matrix and local fields |
-| `packages/format/src/ir.ts` | `CompiledChapter`, `Block`, `Run`, `Mod`, `Scene`, `Cue`, `LAYER_ORDER`, `ResolvedChapter` |
+| `packages/format/src/ir.ts` | `CompiledChapter`, `Block`, `Run`, `Mod`, `Scene`, `Cue`, `LAYER_ORDER`, `ResolvedChapter` ([ir.md](../formats/ir.md)) |
 | `packages/format/src/state.ts` | `ReaderSnapshot`, `TimeState`, `MAX_ACTIVE_CARDS`, `MAX_LAWS`, `MAX_INTERROGATIONS` |
 | `packages/format/src/log.ts` | `ChapterLog` typed arrays, `LOG_FLAG_*` bit masks, telemetry constants |
 | `packages/format/src/save.ts` | `SaveFile`, `SAVE_SCHEMA_VERSION`, `ReaderSettings`, `ReadingPosition` |

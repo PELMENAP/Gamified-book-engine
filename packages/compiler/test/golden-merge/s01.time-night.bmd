@@ -1,0 +1,4 @@
+::layer{when=time.night layer=time priority=5}
+
+::after ^a005
+Фонари уже перешли на ночной режим. ^d001

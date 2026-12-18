@@ -6,7 +6,7 @@ Every format has a version constant in `packages/format/src` or `packages/crypto
 |---|---|---|---|
 | Pack file | `PACK_VERSION` | `PackHeader` | [pack.md](pack.md) |
 | Expression program | `EXPR_FORMAT` | `OP_*` | [expr.md](expr.md) |
-| Compiled chapter | `IR_FORMAT` | `CompiledChapter` | `packages/format/src/ir.ts` |
+| Compiled chapter | `IR_FORMAT` | `CompiledChapter` | [ir.md](ir.md) |
 | Reading log | `LOG_FORMAT` | `ChapterLog` | [log.md](log.md) |
 | Save file | `SAVE_SCHEMA_VERSION` | `SaveFile` | [save.md](save.md) |
 | Manifest | `MANIFEST_FORMAT` | `Manifest`, `SignedManifest` | `packages/format/src/manifest.ts` |

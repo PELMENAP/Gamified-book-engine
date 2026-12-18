@@ -1,0 +1,6 @@
+::layer{when=law.mind == error priority=0}
+
+::before ^a004
+Мысль здесь кажется случайной. ^c001
+
+::remove ^a003

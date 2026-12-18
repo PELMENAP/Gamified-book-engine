@@ -16,6 +16,19 @@ export type { ExprAst, ExprError, ExprErrorCode, ExprParseResult } from './expr.
 export { formatExprError, parseExpr, positionAtOffset, printExprAst } from './expr.ts'
 export type { ExprCompileResult, ExprSymbols, LawSymbol } from './expr-compile.ts'
 export { compileExpr, compileExprAst, createExprSymbols, evaluateExprAst } from './expr-compile.ts'
+export { decodeCompiledChapter, encodeCompiledChapter } from './ir-codec.ts'
+export type {
+  LayerBlockNode,
+  LayerError,
+  LayerErrorCode,
+  LayerFileNode,
+  LayerOpKind,
+  LayerOpNode,
+  LayerParseResult,
+} from './layer-parser.ts'
+export { formatLayerError, parseLayerBmd } from './layer-parser.ts'
+export type { CompileChapterInput, CompileChapterResult, CompileError, CompileErrorCode } from './merge.ts'
+export { compileChapter, formatCompileError } from './merge.ts'
 export type { PlainToken, PlainTokenKind, SpanKind, SpanOpenToken, Token } from './lexer.ts'
 export { lex } from './lexer.ts'
 export type { BlockIdRegistry, ChapterParseResult, ParseResult, SourceFile } from './parser.ts'

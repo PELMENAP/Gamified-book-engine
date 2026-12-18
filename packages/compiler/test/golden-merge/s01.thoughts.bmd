@@ -1,0 +1,7 @@
+::layer{when=card.thoughts priority=10}
+
+::after ^a001
+Дождь пахнет квитанцией. ^b001
+
+::replace ^a002
+@lux — Мне хватит. Почти. ^b002

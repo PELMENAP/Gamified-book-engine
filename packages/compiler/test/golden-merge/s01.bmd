@@ -1,0 +1,17 @@
+::scene{id=ch01.s01 pov=lux mood=calm pace=para ambience=rain-private themes=city,body decay=visits:2}
+
+Первый абзац с окном.{+expanded: За стеклом ровное небо.}{-distill: И тихий двор.} ^a001
+
+@lux — Мне хватит.{alt thoughts: На самом деле мало. | Он почти поверил.} ^a002
+
+::optional
+{decay: Сосед уехал в среду. | Сосед уехал в четверг. | Сосед уехал.} ^a003
+::end
+
+::scene{id=ch01.s02 pov=ipsam mood=tense pace=word themes=city}
+
+::core
+У двери лежит {tempo word: старая карта}.{if time.night: Ночной свет гасит чернила.} ^a004
+::end
+
+С окраины тянет {w хиус.gen}. ^a005

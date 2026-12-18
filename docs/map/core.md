@@ -1,28 +1,32 @@
-# Core: expression evaluator
-Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. Bytecode table: `docs/formats/expr.md`.
+# Core: expression evaluator and resolver
+Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. Bytecode and IR: `docs/formats/expr.md`, `docs/formats/ir.md`.
 
 ## Entry points
 
 | File | Defines |
 |---|---|
 | `packages/core/src/expr-eval.ts` | `evaluate(program, snapshot, strings)`: postfix `Int16Array` boolean evaluator |
+| `packages/core/src/resolve.ts` | `resolve(chapter, snapshot, out)`, `createResolvedChapter`: pure chapter resolver |
 | `packages/core/src/index.ts` | The only public surface of the package |
 | `packages/core/test/expr-eval.test.ts` | Per-opcode unit tests and fail-closed checks on malformed bytecode |
+| `packages/core/test/resolve.test.ts` | Layer ordering, priority, whitespace, `core` invariants, decay clamping, `fast-check` properties |
 
 ## Data flow
 
-1. `evaluate` reads opcodes and operands from `Int16Array` using `OP_*`, `OP_OPERANDS` and `OP_POPS` from `@gbe/format`.
-2. Leaf opcodes read `ReaderSnapshot` fields and `strings` (interned IDs/values from `CompiledChapter`).
-3. Logical opcodes (`OP_NOT`, `OP_AND`, `OP_OR`) combine values on the module-level `Uint8Array(EXPR_MAX_STACK)`.
-4. Returns `true` only when execution completes with stack depth `1` and top value non-zero.
+1. `evaluate` runs `Int16Array` opcodes against `ReaderSnapshot` and `strings` using the module-level `Uint8Array(EXPR_MAX_STACK)`.
+2. `resolve` copies `chapter.blocks`, filters active `chapter.mods` via `evaluate`, sorts by `LAYER_ORDER`, `priority`, and source order.
+3. Active mods apply to matching `block.id` or `originId` (preserved across `replace`), enforcing `core` defense-in-depth invariants.
+4. Surviving blocks filter runs by `when` and clamped `decayStage`, normalize whitespace with the three spec rules only, drop empty blocks, and reuse `out`.
 
 ## Invariants
 
 - Pure runtime: no DOM, storage, audio, clock, randomness or Capacitor (`tools/boundaries.json`).
-- Zero per-call allocation: `EVAL_STACK` is a reusable module-level `Uint8Array(EXPR_MAX_STACK)`.
-- Fail closed: empty or oversize (`> EXPR_MAX_LENGTH`) programs, unknown opcodes, truncated operands, stack underflow/overflow and final depth `!== 1` all return `false` without throwing.
+- Zero per-call allocation in `evaluate`: `EVAL_STACK` is a reusable module-level `Uint8Array(EXPR_MAX_STACK)`.
+- Fail closed in `evaluate`: empty/oversize (`> EXPR_MAX_LENGTH`), unknown opcodes, truncated operands, stack errors and final depth `!== 1` return `false`.
 - `OP_LAW_EQ` uses 1-based value indices; `LAW_UNSET` (`0`) never matches any law value.
-- Out-of-range `OP_CARD`, `OP_LAW_EQ` or string table indices push `false` (`0`).
+- `resolve` never modifies punctuation: only collapses repeated ASCII spaces, trims block edge spaces/tabs, and drops empty blocks.
+- `core` blocks are never removed, never replaced by non-`core` blocks, and never modified by the `time` layer.
+- `decayStage` clamps `snapshot.decayStages[block.index] ?? 0` to `[0, maxStage]` present among a block's `when`-matching runs.
 
 ## Hot paths
-None yet; `evaluate` is written with zero per-call allocations for future use by the resolver (1.5).
+None yet; `evaluate` allocates nothing and `resolve` reuses `out.blocks`, `out.runs`, and module-level scratch arrays.
