@@ -9,6 +9,7 @@
   "dependencies": {
     "@gbe/format": "workspace:*",
     "@gbe/crypto": "workspace:*",
-    "@gbe/core": "workspace:*"
+    "@gbe/core": "workspace:*",
+    "yaml": "2.9.1"
   }
 }

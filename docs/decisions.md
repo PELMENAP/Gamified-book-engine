@@ -119,3 +119,10 @@ Context: retrieval over an embedding index was considered for finding code.
 Decision: not used; no embedding dependency, index or service is added.
 Reason: neither Anthropic nor OpenAI recommends it for agentic coding; both lean on grep, file reads and language servers. An index needs a server or a model call, against "no required server" in `PHILOSOPHY.md`; the repository is small enough for grep, and the subsystem maps carry invariants and entry points.
 Revert: add the index as a dev tool under `tools/` with a pinned dependency and a new entry here; it must never run in the reader.
+
+## D-0019 · 2026-12-18 · Pin `yaml` 2.9.1 in `@gbe/compiler`
+Context: task 1.2 needs YAML loaders and schema validators with exact `file:line:col` positions for mapping keys, sequence items and scalar nodes.
+Checked on npm: `yaml` 2.9.1.
+Decision: add exact-pinned `"yaml": "2.9.1"` to `packages/compiler/package.json` dependencies.
+Reason: `yaml` parses into a full AST with `LineCounter`, preserves byte/character ranges on keys, items and scalars, has zero runtime dependencies, ships TypeScript types and is already allowed in `tools/boundaries.json` for `packages/compiler`.
+Revert: remove `yaml` from `packages/compiler/package.json`, run `pnpm install` and replace the parser wrapper in `packages/compiler/src/yaml-reader.ts`.

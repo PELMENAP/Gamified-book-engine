@@ -1,5 +1,5 @@
-# Compiler: `.bmd` parser
-Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compiler/test/`. Grammar: `docs/SPEC.md` section 5.
+# Compiler: `.bmd` parser and YAML loaders
+Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compiler/test/`. Grammar and schemas: `docs/SPEC.md` sections 5 and 7.
 
 ## Entry points
 
@@ -9,12 +9,17 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/parser.ts` | `parseBmd` (one file), `parseChapter` (files of one chapter, shared id registry); block structure, directives, ids |
 | `packages/compiler/src/inline.ts` | `InlineParser`: spans, first-colon rule, `alt` and `decay` trimming, glossary references |
 | `packages/compiler/src/ast.ts` | `FileNode`, `SceneNode`, `ContainerNode`, `ParagraphNode`, `InlineNode` union, `Position`, `RawText` |
-| `packages/compiler/src/errors.ts` | `ParseError`, `ParseErrorCode`, `formatParseError` (`file:line:col: [code] message`) |
+| `packages/compiler/src/errors.ts` | `ParseError`, `ParseErrorCode`, `formatPosition`, `formatParseError` (`file:line:col: [code] message`) |
+| `packages/compiler/src/yaml-errors.ts` | `YamlError`, `YamlErrorCode`, `YamlValidationResult`, `formatYamlError` (`file:line:col: [code] path: message`) |
+| `packages/compiler/src/yaml-reader.ts` | `YamlValidator`, `parseYaml`, `failValidation`, `finishValidation`, `pathProp`, `pathIndex` using `yaml` AST and `LineCounter` |
+| `packages/compiler/src/yaml-validate.ts` | Validators for book, deck, laws, themes, character, glossary, part and edition YAML; `LawsFile`, `ThemesFile` |
+| `packages/compiler/src/book-loader.ts` | `loadBook(rootDir)` and `LoadedBook`: loads `book/` files, skips absent optional files/dirs, cross-checks declared parts and ids |
 | `packages/compiler/src/index.ts` | The only public surface of the package |
 | `packages/compiler/test/golden/` | `*.bmd` inputs and `*.ast.json` dumps; `GOLDEN_UPDATE=1` rewrites the dumps |
 | `packages/compiler/test/parse.test.ts` | Golden comparison |
 | `packages/compiler/test/lexer.test.ts` | Round trip, position oracle, fuzz |
 | `packages/compiler/test/errors.test.ts` | One case per `ParseErrorCode` with exact line and column |
+| `packages/compiler/test/book-yaml.test.ts` | Real `book/` load, optional YAML fixtures, and negative cases with exact field paths and line numbers |
 | `packages/compiler/test/golden-json.ts` | Stable JSON with sorted keys |
 
 ## Data flow
@@ -23,7 +28,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 2. `parseBmd` groups tokens into lines; a blank line, a directive or an `@` line ends a paragraph.
 3. Directives build `SceneNode` (open until the next `::scene`) and `ContainerNode` (open until `::end`).
 4. Each paragraph loses its `@speaker` and `^id` tokens, then `InlineParser` builds the `InlineNode` tree.
-5. The AST goes to merging (1.5); `expr` and `params` stay raw `RawText` until 1.4 and 1.5.
+5. `loadBook` parses YAML with `yaml` (`strict: true`, `uniqueKeys: true`), validates schemas matching `@gbe/format`, and collects positioned `YamlError[]`.
+6. The AST and loaded metadata go to merging (1.5); `expr` and `params` stay raw `RawText` until 1.4 and 1.5.
 
 ## Invariants
 
@@ -35,6 +41,10 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - `::scene` needs parameters; `::core`, `::optional`, `::end` take none; `::recap`, `::portrait`, `::print` may have them.
 - `BLOCK_ID_PATTERN` from `@gbe/format` decides whether an id is well formed; a duplicate is reported at its second use.
 - The lexer never throws; the parser collects every error, sorted by position, and still returns a tree.
+- YAML validators reject unknown keys on schema objects and report `file`, `line`, `col`, `path` and `code` on every failure.
+- `validateDeck`: `availableByPart` limits are non-negative monotonic integers; declared `book.yaml` parts have entries (extra future-part limits allowed).
+- `validateDeck`: `excludes` are non-self, existing and strictly symmetric; every `sense` card sets `audioBus` or `presentationClass`.
+- `loadBook` requires `book.yaml`, skips missing optional dirs (`themes.yaml`, `characters/`, `glossary/`, `parts/`, `editions/`), checks filename/dir ids and skips `book/notes/`.
 
 ## Hot paths
 None.
