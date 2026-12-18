@@ -157,3 +157,14 @@ Decision:
 - In `resolve`, `decayStage` clamps `snapshot.decayStages[block.index] ?? 0` to `[0, maxStage]` present among a block's active runs, whitespace normalization performs only the three spec operations (collapse repeated ASCII spaces across adjacent runs, trim block edge spaces/tabs, drop empty blocks), and `core` invariants are enforced again at resolve time.
 Reason: keeps `IR_FORMAT = 1` intact, satisfies `docs/SPEC.md` section 6 without touching punctuation, and reuses `out` buffers cleanly.
 Revert: move `resolve.ts` or replace `ir-codec.ts` with a binary codec by bumping `IR_FORMAT` and updating `docs/formats/ir.md`.
+
+## D-0023 · 2026-12-18 · Unified `book` CLI and `parse → merge → validate → lint → build` pipeline
+Context: task 1.8 adds the unified compiler entry point ahead of glossary (1.6) and linter (1.7) so authors can inspect resolved plain text and run smoke goldens.
+Decision:
+- `packages/compiler/src/cli.ts` (`pnpm book`) mounts `ids` (delegating straight to `runBookIdsCli`, keeping `book:ids` intact) and `build`.
+- `runChapterPipeline` executes `parse → merge → validate → lint → build` in fixed order; `lint` is an explicit empty hook until task 1.7, and `--target=encrypt` fails with a message pointing to task 4.3.
+- Scene files are `parts/<part>/<chapter>/<name>.bmd` (one dot); layer files are `<name>.<layer>.bmd` (two or more dots). Directories named `notes` are always skipped.
+- `buildSnapshot` validates card/law IDs strictly against the loaded `deck.yaml` and `laws.yaml` (no hardcoded book IDs in engine code), using 1-based law indices (`0` = `LAW_UNSET`, `D-0021`).
+- `renderChapterText` concatenates runs verbatim per block, separates blocks with a blank line, and ends with a single LF newline (or `''` when empty).
+Reason: keeps one pipeline for text review, linter (1.7), and encryption (4.3) without coupling engine code to any specific book.
+Revert: remove `cli.ts`, `pipeline.ts`, `text-output.ts` and the `book` script in `package.json`.

@@ -1,0 +1,4 @@
+::layer{when=time.night layer=time}
+
+::after ^f002
+Снаружи давно стемнело. ^t001

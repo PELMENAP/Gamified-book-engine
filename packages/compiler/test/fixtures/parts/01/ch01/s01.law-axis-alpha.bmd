@@ -1,0 +1,4 @@
+::layer{when=law.axis == alpha}
+
+::replace ^f003
+По правилу альфа улица выглядит пустой. ^a001

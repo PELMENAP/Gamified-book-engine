@@ -1,0 +1,44 @@
+format: 1
+availableByPart:
+  "01": 4
+cards:
+  - id: notes
+    group: text
+    affectsText: true
+    unlockPart: 1
+    excludes: []
+    title: { ru: "Заметки" }
+    blurb: { ru: "Дополнительные строки." }
+    preview: previews/notes.bmd
+    presentationClass: null
+    audioBus: null
+  - id: detail
+    group: text
+    affectsText: true
+    unlockPart: 1
+    excludes: [brief]
+    title: { ru: "Подробности" }
+    blurb: { ru: "Расширенное описание." }
+    preview: previews/detail.bmd
+    presentationClass: null
+    audioBus: null
+  - id: brief
+    group: text
+    affectsText: true
+    unlockPart: 1
+    excludes: [detail]
+    title: { ru: "Кратко" }
+    blurb: { ru: "Убирает необязательное описание." }
+    preview: previews/brief.bmd
+    presentationClass: null
+    audioBus: null
+  - id: tone
+    group: view
+    affectsText: false
+    unlockPart: 1
+    excludes: []
+    title: { ru: "Тон" }
+    blurb: { ru: "Только оформление." }
+    preview: previews/tone.bmd
+    presentationClass: card-tone
+    audioBus: null

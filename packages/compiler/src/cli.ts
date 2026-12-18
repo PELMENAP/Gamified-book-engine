@@ -1,0 +1,139 @@
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { runBookIdsCli } from './cli-ids.ts'
+import { runChapterPipeline } from './pipeline.ts'
+import type { PipelineTarget } from './pipeline.ts'
+import type { SnapshotOptions } from './text-output.ts'
+
+const USAGE = [
+  'Usage:',
+  '  book ids [bookDir] [--check]',
+  '  book build --target=text [--book=<dir>] [--chapter=<id>] [--cards=a,b] [--laws=k=v,...]',
+  '             [--decay=<n>] [--night] [--season=<name>] [--run=<n>] [--locale=<loc>] [--release]',
+  '',
+].join('\n')
+
+function parseLawsArg(raw: string): { laws: Record<string, string> } | { error: string } {
+  const laws: Record<string, string> = {}
+  if (raw.length === 0) return { laws }
+  for (const part of raw.split(',')) {
+    const eq = part.indexOf('=')
+    if (eq <= 0 || eq === part.length - 1) {
+      return { error: `invalid --laws entry "${part}": expected key=value` }
+    }
+    const key = part.slice(0, eq).trim()
+    const value = part.slice(eq + 1).trim()
+    if (key.length === 0 || value.length === 0) {
+      return { error: `invalid --laws entry "${part}": expected key=value` }
+    }
+    laws[key] = value
+  }
+  return { laws }
+}
+
+function parseIntArg(flag: string, raw: string): { value: number } | { error: string } {
+  if (!/^[0-9]+$/.test(raw)) {
+    return { error: `invalid ${flag} value "${raw}": expected a non-negative integer` }
+  }
+  return { value: Number(raw) }
+}
+
+function runBuildCli(argv: readonly string[]): number {
+  let target: PipelineTarget | null = null
+  let bookDir = 'book'
+  let chapterId: string | undefined
+  let release = false
+  const snapshot: SnapshotOptions = {}
+
+  for (const arg of argv) {
+    if (arg === '--night') {
+      snapshot.night = true
+    } else if (arg === '--release') {
+      release = true
+    } else if (arg.startsWith('--target=')) {
+      const value = arg.slice('--target='.length)
+      if (value === 'text' || value === 'encrypt') {
+        target = value
+      } else {
+        process.stderr.write(`book build: invalid target "${value}" (expected text or encrypt)\n`)
+        return 1
+      }
+    } else if (arg.startsWith('--book=')) {
+      bookDir = arg.slice('--book='.length)
+    } else if (arg.startsWith('--chapter=')) {
+      chapterId = arg.slice('--chapter='.length)
+    } else if (arg.startsWith('--cards=')) {
+      const raw = arg.slice('--cards='.length)
+      snapshot.cards = raw.length === 0 ? [] : raw.split(',').map((item) => item.trim()).filter((item) => item.length > 0)
+    } else if (arg.startsWith('--laws=')) {
+      const parsed = parseLawsArg(arg.slice('--laws='.length))
+      if ('error' in parsed) {
+        process.stderr.write(`book build: ${parsed.error}\n`)
+        return 1
+      }
+      snapshot.laws = parsed.laws
+    } else if (arg.startsWith('--decay=')) {
+      const parsed = parseIntArg('--decay', arg.slice('--decay='.length))
+      if ('error' in parsed) {
+        process.stderr.write(`book build: ${parsed.error}\n`)
+        return 1
+      }
+      snapshot.decay = parsed.value
+    } else if (arg.startsWith('--season=')) {
+      snapshot.season = arg.slice('--season='.length)
+    } else if (arg.startsWith('--run=')) {
+      const parsed = parseIntArg('--run', arg.slice('--run='.length))
+      if ('error' in parsed) {
+        process.stderr.write(`book build: ${parsed.error}\n`)
+        return 1
+      }
+      snapshot.runN = parsed.value
+    } else if (arg.startsWith('--locale=')) {
+      snapshot.locale = arg.slice('--locale='.length)
+    } else {
+      process.stderr.write(`book build: unknown option "${arg}"\n${USAGE}`)
+      return 1
+    }
+  }
+
+  if (target === null) {
+    process.stderr.write(`book build: missing required --target=text\n${USAGE}`)
+    return 1
+  }
+
+  const result = runChapterPipeline({
+    bookDir,
+    target,
+    release,
+    snapshot,
+    ...(chapterId !== undefined ? { chapterId } : {}),
+  })
+
+  if (result.errors.length > 0) {
+    for (const error of result.errors) process.stderr.write(`${error}\n`)
+    return 1
+  }
+  if (result.output !== null) process.stdout.write(result.output)
+  return 0
+}
+
+export function runBookCli(argv: readonly string[]): number {
+  const command = argv[0]
+  if (command === undefined || command === '--help' || command === '-h') {
+    process.stderr.write(USAGE)
+    return command === undefined ? 1 : 0
+  }
+  if (command === 'ids') {
+    return runBookIdsCli(argv.slice(1))
+  }
+  if (command === 'build') {
+    return runBuildCli(argv.slice(1))
+  }
+  process.stderr.write(`book: unknown command "${command}"\n${USAGE}`)
+  return 1
+}
+
+const isMain = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isMain) {
+  process.exitCode = runBookCli(process.argv.slice(2))
+}

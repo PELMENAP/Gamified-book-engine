@@ -16,7 +16,7 @@ function collectBmdFiles(rootDir: string, currentRel = ''): string[] {
     if (entry.isDirectory()) {
       if (entry.name === 'notes') continue
       files.push(...collectBmdFiles(rootDir, rel))
-    } else if (entry.isFile() && entry.name.endsWith('.bmd')) {
+    } else if (entry.isFile() && entry.name.endsWith('.bmd') && entry.name.split('.').length === 2) {
       files.push(rel)
     }
   }

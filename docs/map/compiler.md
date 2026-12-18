@@ -22,6 +22,9 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/layer-parser.ts` | `parseLayerBmd`, `formatLayerError`, `LayerFileNode`, `LayerOpNode`, `LayerError` |
 | `packages/compiler/src/merge.ts` | `compileChapter`, `formatCompileError`, `CompileChapterInput`, `CompileChapterResult`, `CompileError` |
 | `packages/compiler/src/ir-codec.ts` | `encodeCompiledChapter`, `decodeCompiledChapter`: deterministic JSON IR codec under `IR_FORMAT = 1` |
+| `packages/compiler/src/text-output.ts` | `buildSnapshot`, `renderChapterText`: validated snapshot builder and plain-text renderer |
+| `packages/compiler/src/pipeline.ts` | `runChapterPipeline`: `parse → merge → validate → lint → build` pipeline (`encrypt` stubbed for 4.3) |
+| `packages/compiler/src/cli.ts` | `runBookCli`: unified `book` CLI mounting `ids` and `build --target=text` |
 | `packages/compiler/src/index.ts` | The only public surface of the package |
 | `packages/compiler/test/golden/` | `*.bmd` inputs and `*.ast.json` dumps; `GOLDEN_UPDATE=1` rewrites the dumps |
 | `packages/compiler/test/parse.test.ts` | Golden comparison |
@@ -32,6 +35,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/test/expr.test.ts` | Expression parser/compiler unit tests and `fast-check` property tests against `evaluateExprAst` |
 | `packages/compiler/test/golden-merge/` | Scene + layer inputs and `chapter.ir.json` dump; `GOLDEN_UPDATE=1` rewrites the dump |
 | `packages/compiler/test/merge.test.ts` | Golden merge, IR codec round-trip/validation, negative merge conflicts, layer syntax errors |
+| `packages/compiler/test/fixtures/` | Neutral Russian fixture book (`book.yaml`, `deck.yaml`, `laws.yaml`, `parts/01/ch01/`, `golden/*.txt`) |
+| `packages/compiler/test/smoke.test.ts` | Smoke goldens per card/law/`decay`/`time.night`, CLI delegation, negative flags, `notes/` exclusion |
 | `packages/compiler/test/golden-json.ts` | Stable JSON with sorted keys |
 
 ## Data flow
@@ -62,6 +67,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - `compileExpr` uses 1-based `OP_LAW_EQ` value indices (`0` is `LAW_UNSET`), limits `run.n` to `0..32767`, and enforces `EXPR_MAX_LENGTH` and `EXPR_MAX_STACK`.
 - `parseLayerBmd` keeps `parseBmd` scene goldens untouched, infers omitted `layer=` from filename then `when`, and defaults `priority` to `0`.
 - `compileChapter` reserves `exprs[0]` for `OP_TRUE`, keeps `{w ...}` literal until 1.6, rejects missing targets, `core` removal/non-`core` replace, `time` on `core`, and equal-priority conflicts.
+- `runChapterPipeline` runs `parse → merge → validate → lint → build`, skips `notes/`, splits 1-dot scene files from multi-dot layer files, and reserves `encrypt` for 4.3.
+- `buildSnapshot` reads card/law indices from `deck.yaml`/`laws.yaml` (1-based laws); `renderChapterText` concatenates runs verbatim with blank-line breaks and trailing LF.
 
 ## Hot paths
 None.
