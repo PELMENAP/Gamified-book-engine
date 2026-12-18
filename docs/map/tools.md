@@ -7,7 +7,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 |---|---|---|
 | `pnpm check` | all below plus `tsc -b` and `vitest run` | any step fails |
 | `pnpm check:docs` | `tools/docmap.ts check --strict` | missing path, link or name in docs; over budget; stale generated map |
-| `pnpm docs:gen` | `tools/docmap.ts gen` | — writes `docs/map/INDEX.md`, `docs/map/LARGE_FILES.md` |
+| `pnpm docs:gen` | `tools/docmap.ts gen` | — writes `docs/map/INDEX.md` |
 | `pnpm check:boundaries` | `tools/boundaries.ts` | import outside the allowlist; forbidden global; relative import into another package |
 | `pnpm check:guard` | `tools/guard.ts` | comment in code; HTML sink; `eval`; `any`; clipboard write; `preventDefault` in a copy handler |
 | `pnpm check:leaks` | `tools/leakcheck.ts` | a fragment of `book/notes/` or book text found in `dist/`, `.gz` included |

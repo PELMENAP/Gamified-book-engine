@@ -49,7 +49,7 @@ pnpm probe
 | Document | Content |
 |---|---|
 | [PHILOSOPHY.md](PHILOSOPHY.md) | What the book is and what it must not become |
-| [CLAUDE.md](CLAUDE.md) | Rules for AI contributors, routing table, search rules |
+| [AGENTS.md](AGENTS.md) | Rules for AI contributors, routing table, search rules; `CLAUDE.md` imports it |
 | [docs/SPEC.md](docs/SPEC.md) | Full requirements and stages |
 | [docs/map/README.md](docs/map/README.md) | Architecture maps, one per subsystem; generated index |
 | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Budgets, the per-frame rule, DOM and layout |

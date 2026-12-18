@@ -72,7 +72,7 @@
 - Минимальный проект `apps/mobile` на Capacitor 8.x: `webDir` указывает на `dist/probe`, Service Worker не регистрируется.
 - Перед работой проверить актуальную версию Capacitor 8.x и записать её в `docs/decisions.md`.
 - Android собирается в контейнере, если там есть SDK; иначе на машине автора. iOS только на Mac.
-- Добавить пакет в `tools/boundaries.json`, карту `docs/map/mobile.md` и строку в `CLAUDE.md`.
+- Добавить пакет в `tools/boundaries.json`, карту `docs/map/mobile.md` и строку в `AGENTS.md`.
 - Готово: APK и сборка iOS открывают стенд; проба `environment` показывает `capacitor:` на iOS и `https:` на Android.
 
 ### 0.2 Замеры на устройствах и выводы — S

@@ -6,12 +6,12 @@ Filling rules (delete before sending):
 - The number of items in TASK is as many as needed; each item is self-contained: files, actions, and a readiness criterion.
 - The prompt is written in English. Book text, markup examples and the report to the user are in Russian.
 - The rules are not copied here. Language, philosophy, constraints, verification and response format live in
-  [CLAUDE.md](../CLAUDE.md), which Claude Code loads by itself. The single source is that file.
-- For a tool that does not load `CLAUDE.md`: paste its sections from "Language" to "Response format" after TASK, unchanged.
+  [AGENTS.md](../AGENTS.md), which every agent loads by itself. The single source is that file.
+- For a tool that does not load `AGENTS.md`: paste its sections from "Language" to "Verification" after TASK, unchanged.
 
 ## RULES
 
-Follow `CLAUDE.md` of the repository: language, philosophy, project constraints, task procedure, verification, response format.
+Follow `AGENTS.md` of the repository: language, philosophy, project constraints, task procedure, verification, response format.
 Read the map of the affected area first: <docs/map/<area>.md>.
 Requirements of this stage: `docs/SPEC.md`, sections <N, M>.
 [If the task is on a per-frame path] Read `docs/OPTIMIZATION.md` and follow its procedure.

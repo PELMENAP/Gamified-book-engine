@@ -85,3 +85,37 @@ Decision:
 - Columns count UTF-16 units; a leading BOM takes none; `\r\n` and `\n` both end a line, and an inner paragraph newline is stored as `\n`.
 Reason: each choice keeps the author's text intact and makes every error point at a single construct.
 Revert: edit `packages/compiler/src/parser.ts` and `inline.ts`, regenerate the goldens with `GOLDEN_UPDATE=1`.
+
+## D-0014 · 2026-12-02 · AGENTS.md is the single rule set, CLAUDE.md imports it
+Context: `AGENTS.md` was a pointer to `CLAUDE.md`. Claude Code reads `CLAUDE.md` when both exist and Codex read a redirect; the rules sat in the Claude-specific file.
+Decision: all tool-agnostic sections moved verbatim to `AGENTS.md`, with "Setup commands" and "Testing" added. `CLAUDE.md` is `@AGENTS.md` plus a short Claude section: the push retry rule and a fallback summary of the report format.
+The report format became the output style `.claude/output-styles/report.md`, set as `outputStyle` in `.claude/settings.json`. `docs/PROMPT_TEMPLATE.md` names `AGENTS.md` as the source.
+Adopted (Anthropic memory docs, read 2026-12-02): the `@AGENTS.md` import is the documented pattern for a project that already has `CLAUDE.md`. Rejected: a symlink `CLAUDE.md` → `AGENTS.md`, because Edit and Write refuse to write through it and Windows clones break it.
+Reason: one rule set, no hop, no drift between agents.
+Revert: move the sections back into `CLAUDE.md` and restore the pointer.
+
+## D-0015 · 2026-12-02 · The map keeps what tools cannot see
+Context: `docs/map/INDEX.md` listed every export with `file:line`, and a large-files map listed declarations of files over 400 lines. Both go stale on any edit and grep or the language server find the same facts.
+Decision: `tools/docmap.ts` no longer generates the export table or the large-files file; the large-files map is deleted. `INDEX.md` keeps the packages table. The check that every backticked name in the maps occurs in the code is unchanged. Subsystem maps are unchanged. The 400-line soft limit for files stays a structural rule.
+Reason: generated line numbers cost a commit on every code change and add a hop that a search does faster.
+Revert: restore `generateLarge` and the export loop in `tools/docmap.ts` from git history.
+
+## D-0016 · 2026-12-02 · Three skills, procedures only
+Decision: `.claude/skills/` holds `device-budget`, `golden-update` and `pack-audit`; `.agents/skills/` holds copies for Codex, with an openai.yaml policy file switching off implicit invocation for the two with side effects. Rules stay in `AGENTS.md`.
+`golden-update` first looks for `GOLDEN_UPDATE` in the code and stops when it is absent: no regeneration switch and no compiler goldens exist yet. It never regenerates `packages/crypto/vectors/pack-header.json`.
+Not verified: the Codex skill location and the openai.yaml key come from earlier knowledge; the Codex documentation was not reachable from the session. Check both before relying on the copies.
+Reason: skills load on demand and carry procedures; policy in skills would be read late or never.
+Revert: delete both directories.
+
+## D-0017 · 2026-12-02 · Guardrails: deterministic rules and hooks only
+Context: `AGENTS.md` forbids reading `book/notes/`, committing secrets and irreversible steps, and nothing enforced it.
+Decision: `.claude/settings.json` holds deny rules, ask rules and three command hooks (`.claude/hooks/`), described in `docs/SECURITY.md` section 8. The pre-tool hook also covers Read and Bash, because a Bash `cat` is the obvious way around a Read rule; it is a text match, not a parser. The Stop hook skips a clean working tree and yields when `stop_hook_active` is true, so it blocks once; Claude Code also caps consecutive Stop continuations at 8.
+Rejected: prompt and agent hooks for enforcement. They are non-deterministic, cost tokens on every call and can be talked out of a verdict.
+Accepted limits: deny rules are not an operating system boundary, so a sandbox stays required for untrusted input. Codex hooks need a trusted folder, so CI stays the primary enforcement and hooks are defense in depth. `WebFetch` is denied, so documentation lookups need a person to lift the rule. The Read deny on `book/notes/` also stops book-text tasks until the author lifts it.
+Revert: delete `.claude/settings.json` and `.claude/hooks/`.
+
+## D-0018 · 2026-12-02 · No vector or RAG retrieval over the code
+Context: retrieval over an embedding index was considered for finding code.
+Decision: not used; no embedding dependency, index or service is added.
+Reason: neither Anthropic nor OpenAI recommends it for agentic coding; both lean on grep, file reads and language servers. An index needs a server or a model call, against "no required server" in `PHILOSOPHY.md`; the repository is small enough for grep, and the subsystem maps carry invariants and entry points.
+Revert: add the index as a dev tool under `tools/` with a pinned dependency and a new entry here; it must never run in the reader.
