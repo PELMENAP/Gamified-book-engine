@@ -11,6 +11,7 @@ export interface SnapshotOptions {
   locale?: string
   defaultLocale?: string
   decayLength?: number
+  glossaryStage?: number
 }
 
 export interface SnapshotBuildResult {
@@ -93,6 +94,11 @@ export function buildSnapshot(
     errors.push(`invalid run number "${String(options.runN)}": expected an integer in 0..${INT16_MAX}`)
   }
 
+  const glossaryStage = options.glossaryStage ?? 0
+  if (!Number.isInteger(glossaryStage) || glossaryStage < 0) {
+    errors.push(`invalid glossary stage "${String(options.glossaryStage)}": expected a non-negative integer`)
+  }
+
   const locale = options.locale ?? options.defaultLocale ?? ''
   if (locale.length === 0) errors.push('locale cannot be empty')
 
@@ -114,7 +120,7 @@ export function buildSnapshot(
       marked: new Set(),
       facts: new Map(),
       copied: new Set(),
-      glossaryStage: 0,
+      glossaryStage,
     },
     errors: [],
   }

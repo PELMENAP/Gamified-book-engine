@@ -2,6 +2,20 @@ import { LAYER_ORDER } from '@gbe/format'
 import type { Block, CompiledChapter, Mod, ReaderSnapshot, ResolvedBlock, ResolvedChapter, ResolvedRun, Run } from '@gbe/format'
 import { evaluate } from './expr-eval.ts'
 
+export interface ResolvedGlossaryForm {
+  word: string
+  gloss: string
+  stages: readonly string[]
+}
+
+export interface ResolvedGlossaryEntry {
+  forms: readonly ResolvedGlossaryForm[]
+}
+
+export interface ResolvedGlossaryTable {
+  entries: readonly ResolvedGlossaryEntry[]
+}
+
 interface ActiveMod {
   mod: Mod
   layerRank: number
@@ -153,7 +167,12 @@ export function createResolvedChapter(): ResolvedChapter {
   }
 }
 
-export function resolve(chapter: CompiledChapter, snapshot: ReaderSnapshot, out: ResolvedChapter): void {
+export function resolve(
+  chapter: CompiledChapter,
+  snapshot: ReaderSnapshot,
+  out: ResolvedChapter,
+  glossary?: ResolvedGlossaryTable,
+): void {
   WORK_BLOCKS.length = 0
   for (let i = 0; i < chapter.blocks.length; i++) {
     const block = chapter.blocks[i]
@@ -257,8 +276,21 @@ export function resolve(chapter: CompiledChapter, snapshot: ReaderSnapshot, out:
       const run = MATCH_RUNS[j]
       if (run === undefined) continue
       if (run.decayStage !== undefined && run.decayStage !== clampedStage) continue
-      const rawText = chapter.strings[run.text]
+      let rawText = chapter.strings[run.text]
       if (rawText === undefined || rawText.length === 0) continue
+      if (glossary !== undefined && run.word !== undefined && run.wordForm !== undefined) {
+        const form = glossary.entries[run.word]?.forms[run.wordForm]
+        if (form !== undefined && form.stages.length > 0) {
+          const stageIdx =
+            snapshot.glossaryStage < 0
+              ? 0
+              : snapshot.glossaryStage >= form.stages.length
+                ? form.stages.length - 1
+                : snapshot.glossaryStage
+          const display = form.stages[stageIdx]
+          if (display !== undefined) rawText = display
+        }
+      }
 
       const collapsed = collapseSpaces(rawText, prevWasSpace)
       let text = collapsed.text

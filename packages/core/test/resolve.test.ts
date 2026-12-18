@@ -191,6 +191,59 @@ describe('resolve unit tests', () => {
     expect(out.blocks).toBe(blocksRef)
     expect(out.runs).toBe(runsRef)
   })
+
+  it('applies step 8 glossary display stages and clamps glossaryStage', () => {
+    const chapter: CompiledChapter = {
+      format: IR_FORMAT,
+      chapterId: 'ch01',
+      contentVersion: 1,
+      strings: ['От ', 'хиуса', ', тихо.'],
+      exprs: [Int16Array.from([OP_TRUE])],
+      scenes: [],
+      blocks: [
+        {
+          id: 'g001',
+          index: 0,
+          kind: 'p',
+          core: false,
+          optional: false,
+          themes: 0,
+          wordCount: 3,
+          runs: [{ text: 0 }, { text: 1, word: 0, wordForm: 0 }, { text: 2 }],
+        },
+      ],
+      mods: [],
+      cues: [],
+    }
+    const glossary = {
+      entries: [
+        {
+          forms: [
+            {
+              word: 'хиуса',
+              gloss: 'морозного ветра',
+              stages: ['морозного ветра (хиуса)', 'хиуса (морозного ветра)', 'хиуса'],
+            },
+          ],
+        },
+      ],
+    }
+    const out = createResolvedChapter()
+
+    resolve(chapter, makeSnapshot({ glossaryStage: 0 }), out)
+    expect(textOf(out, 0)).toBe('От хиуса, тихо.')
+    expect(out.runs[1]?.word).toBe(0)
+
+    resolve(chapter, makeSnapshot({ glossaryStage: -1 }), out, glossary)
+    expect(textOf(out, 0)).toBe('От морозного ветра (хиуса), тихо.')
+    expect(out.runs[1]?.word).toBe(0)
+
+    resolve(chapter, makeSnapshot({ glossaryStage: 1 }), out, glossary)
+    expect(textOf(out, 0)).toBe('От хиуса (морозного ветра), тихо.')
+
+    resolve(chapter, makeSnapshot({ glossaryStage: 9 }), out, glossary)
+    expect(textOf(out, 0)).toBe('От хиуса, тихо.')
+  })
 })
 
 describe('resolve property tests', () => {

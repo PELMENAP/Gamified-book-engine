@@ -168,3 +168,16 @@ Decision:
 - `renderChapterText` concatenates runs verbatim per block, separates blocks with a blank line, and ends with a single LF newline (or `''` when empty).
 Reason: keeps one pipeline for text review, linter (1.7), and encryption (4.3) without coupling engine code to any specific book.
 Revert: remove `cli.ts`, `pipeline.ts`, `text-output.ts` and the `book` script in `package.json`.
+
+## D-0024 · 2026-12-18 · Glossary indexing, bare `{w word}` rule and optional `resolve` parameter
+Context: task 1.6 resolves `{w word}` / `{w word.form}` against `glossary/*.yaml` and applies stage display templates at step 8 of `resolve` without bumping `IR_FORMAT = 1`.
+Decision:
+- `createGlossaryTable` sorts words and form keys in ascending code-unit order to assign deterministic `wordIndex` (`0..N-1`) and `formIndex` (`0..M-1`), rejecting duplicate `GlossaryEntry.word` entries.
+- Bare `{w word}` resolves strictly to the `nom` form key; if absent, compilation fails with `glossary-error`.
+- `selectGlossaryStageIndex(entry, chapterId)` picks the latest stage with `from <= chapterId` (defaulting to stage `0` when none precedes `chapterId` or when `stages` is empty).
+- `formatGlossaryDisplay` performs a linear single-pass literal replacement of `{word}` and `{gloss}` without regex backtracking or punctuation changes.
+- In `compileChapter`, `Run.text` stores the inflected form (`word`), `Run.word` stores `wordIndex`, and `Run.wordForm` stores `formIndex`. Any `{w ...}` reference without a `GlossaryTable` fails with `glossary-error`.
+- `resolve(chapter, snapshot, out, glossary?)` accepts an optional `ResolvedGlossaryTable` instead of adding a glossary table to `CompiledChapter`, keeping `IR_FORMAT = 1` intact. When `glossary` is passed, step 8 substitutes `stages[clamp(snapshot.glossaryStage, 0, stages.length - 1)]` while preserving `ResolvedRun.word`.
+- In `pipeline.ts`, omitting `snapshot.glossaryStage` selects each word's active stage for the chapter via `selectGlossaryStageIndex`; specifying `snapshot.glossaryStage` overrides the stage uniformly across all words.
+Reason: keeps `IR_FORMAT = 1` backward-compatible, prevents silent fallback on missing Russian cases, and preserves numeric word IDs for tap-to-define in task 5.2.
+Revert: remove `packages/compiler/src/glossary.ts` and the optional `glossary` parameter from `resolve`.

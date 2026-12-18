@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import {
   compileChapter,
   createExprSymbols,
+  createGlossaryTable,
   decodeCompiledChapter,
   encodeCompiledChapter,
   formatCompileError,
@@ -31,6 +32,27 @@ const THEMES = new Map<string, number>([
 
 function makeSymbols() {
   return createExprSymbols(CARD_IDS, LAWS)
+}
+
+function makeGlossary() {
+  const built = createGlossaryTable([
+    {
+      word: 'хиус',
+      meaning: 'морозный ветер',
+      origin: 'сибирский говор',
+      forms: {
+        nom: { word: 'хиус', gloss: 'морозный ветер' },
+        gen: { word: 'хиуса', gloss: 'морозного ветра' },
+      },
+      stages: [
+        { from: 'ch01', show: '{gloss} ({word})' },
+        { from: 'ch04', show: '{word} ({gloss})' },
+        { from: 'ch07', show: '{word}' },
+      ],
+    },
+  ])
+  if (built.table === null) throw new Error(built.errors.join('\n'))
+  return built.table
 }
 
 function readGolden(name: string): string {
@@ -67,6 +89,7 @@ describe('golden merge and IR codec', () => {
       symbols: makeSymbols(),
       speakers: SPEAKERS,
       themes: THEMES,
+      glossary: makeGlossary(),
     })
 
     expect(result.errors.map(formatCompileError)).toEqual([])
@@ -97,6 +120,7 @@ describe('golden merge and IR codec', () => {
       symbols: makeSymbols(),
       speakers: SPEAKERS,
       themes: THEMES,
+      glossary: makeGlossary(),
     })
     const chapter = result.chapter!
     const decoded = decodeCompiledChapter(encodeCompiledChapter(chapter))

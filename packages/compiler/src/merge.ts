@@ -29,6 +29,8 @@ import type { BlockNode, InlineNode, ParagraphNode, Position, RawText } from './
 import { formatPosition } from './errors.ts'
 import { compileExpr } from './expr-compile.ts'
 import type { ExprSymbols } from './expr-compile.ts'
+import { resolveGlossaryRef } from './glossary.ts'
+import type { GlossaryTable } from './glossary.ts'
 import { parseLayerBmd } from './layer-parser.ts'
 import type { LayerBlockNode } from './layer-parser.ts'
 import { parseChapter } from './parser.ts'
@@ -38,6 +40,7 @@ export type CompileErrorCode =
   | 'parse-error'
   | 'layer-error'
   | 'expr-error'
+  | 'glossary-error'
   | 'scene-params'
   | 'missing-target'
   | 'core-remove'
@@ -59,6 +62,7 @@ export interface CompileChapterInput {
   symbols: ExprSymbols
   speakers?: ReadonlyMap<string, number>
   themes?: ReadonlyMap<string, number>
+  glossary?: GlossaryTable
 }
 
 export interface CompileChapterResult {
@@ -263,8 +267,28 @@ class ChapterCompiler {
           break
         }
         case 'word': {
-          const raw = node.form === null ? `{w ${node.word.text}}` : `{w ${node.word.text}.${node.form.text}}`
-          const run: Run = { text: this.internString(raw) }
+          if (this.input.glossary === undefined) {
+            this.errors.push({
+              code: 'glossary-error',
+              message: `glossary table is required to resolve {w ${node.word.text}${node.form === null ? '' : `.${node.form.text}`}}`,
+              pos: node.pos,
+            })
+            break
+          }
+          const resolved = resolveGlossaryRef(this.input.glossary, node.word.text, node.form?.text ?? null)
+          if (!resolved.ok) {
+            this.errors.push({
+              code: 'glossary-error',
+              message: resolved.message,
+              pos: resolved.code === 'missing-form' && node.form !== null ? node.form.pos : node.word.pos,
+            })
+            break
+          }
+          const run: Run = {
+            text: this.internString(resolved.ref.text),
+            word: resolved.ref.wordIndex,
+            wordForm: resolved.ref.formIndex,
+          }
           if (ctx.when !== undefined) run.when = ctx.when
           if (ctx.decayStage !== undefined) run.decayStage = ctx.decayStage
           if (ctx.tempo !== undefined) run.tempo = ctx.tempo

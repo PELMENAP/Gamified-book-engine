@@ -16,6 +16,21 @@ export type { ExprAst, ExprError, ExprErrorCode, ExprParseResult } from './expr.
 export { formatExprError, parseExpr, positionAtOffset, printExprAst } from './expr.ts'
 export type { ExprCompileResult, ExprSymbols, LawSymbol } from './expr-compile.ts'
 export { compileExpr, compileExprAst, createExprSymbols, evaluateExprAst } from './expr-compile.ts'
+export type {
+  GlossaryBuildResult,
+  GlossaryFormEntry,
+  GlossaryRef,
+  GlossaryRefResult,
+  GlossaryTable,
+  GlossaryWordEntry,
+} from './glossary.ts'
+export {
+  createGlossaryTable,
+  formatGlossaryDisplay,
+  resolveGlossaryRef,
+  selectGlossaryStageIndex,
+  toResolvedGlossaryTable,
+} from './glossary.ts'
 export { decodeCompiledChapter, encodeCompiledChapter } from './ir-codec.ts'
 export type {
   LayerBlockNode,

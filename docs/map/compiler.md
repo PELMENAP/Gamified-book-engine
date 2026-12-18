@@ -19,6 +19,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/cli-ids.ts` | `runBookIdsCli`: standalone `node packages/compiler/src/cli-ids.ts [bookDir] [--check]` entry (`book:ids`) |
 | `packages/compiler/src/expr.ts` | `parseExpr`, `printExprAst`, `formatExprError`, `positionAtOffset`, `ExprAst`, `ExprError` |
 | `packages/compiler/src/expr-compile.ts` | `compileExpr`, `compileExprAst`, `createExprSymbols`, `evaluateExprAst`, `ExprSymbols` |
+| `packages/compiler/src/glossary.ts` | `createGlossaryTable`, `resolveGlossaryRef`, `selectGlossaryStageIndex`, `formatGlossaryDisplay`, `toResolvedGlossaryTable` |
 | `packages/compiler/src/layer-parser.ts` | `parseLayerBmd`, `formatLayerError`, `LayerFileNode`, `LayerOpNode`, `LayerError` |
 | `packages/compiler/src/merge.ts` | `compileChapter`, `formatCompileError`, `CompileChapterInput`, `CompileChapterResult`, `CompileError` |
 | `packages/compiler/src/ir-codec.ts` | `encodeCompiledChapter`, `decodeCompiledChapter`: deterministic JSON IR codec under `IR_FORMAT = 1` |
@@ -37,6 +38,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/test/merge.test.ts` | Golden merge, IR codec round-trip/validation, negative merge conflicts, layer syntax errors |
 | `packages/compiler/test/fixtures/` | Neutral Russian fixture book (`book.yaml`, `deck.yaml`, `laws.yaml`, `parts/01/ch01/`, `golden/*.txt`) |
 | `packages/compiler/test/smoke.test.ts` | Smoke goldens per card/law/`decay`/`time.night`, CLI delegation, negative flags, `notes/` exclusion |
+| `packages/compiler/test/glossary.test.ts` | `{w word.form}` resolution, stage selection, formatter, negative positions, pipeline integration |
 | `packages/compiler/test/golden-json.ts` | Stable JSON with sorted keys |
 
 ## Data flow
@@ -66,7 +68,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - `serializeTombstones` double-quotes every `BLOCK_ID_PATTERN` value, sorts ascending, deduplicates, and ends with LF; `cli-ids.ts` skips `notes/` completely.
 - `compileExpr` uses 1-based `OP_LAW_EQ` value indices (`0` is `LAW_UNSET`), limits `run.n` to `0..32767`, and enforces `EXPR_MAX_LENGTH` and `EXPR_MAX_STACK`.
 - `parseLayerBmd` keeps `parseBmd` scene goldens untouched, infers omitted `layer=` from filename then `when`, and defaults `priority` to `0`.
-- `compileChapter` reserves `exprs[0]` for `OP_TRUE`, keeps `{w ...}` literal until 1.6, rejects missing targets, `core` removal/non-`core` replace, `time` on `core`, and equal-priority conflicts.
+- `compileChapter` sets `exprs[0] = OP_TRUE`, resolves `{w word.form}` via `GlossaryTable`, and rejects missing targets, `core` removal/non-`core` replace, `time` on `core`, and conflicts.
+- `createGlossaryTable` sorts words and form keys ascending, requires `nom` for bare `{w word}`, rejects duplicates, and builds stage templates without regex backtracking.
 - `runChapterPipeline` runs `parse → merge → validate → lint → build`, skips `notes/`, splits 1-dot scene files from multi-dot layer files, and reserves `encrypt` for 4.3.
 - `buildSnapshot` reads card/law indices from `deck.yaml`/`laws.yaml` (1-based laws); `renderChapterText` concatenates runs verbatim with blank-line breaks and trailing LF.
 

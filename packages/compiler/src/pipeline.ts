@@ -5,6 +5,7 @@ import type { CompiledChapter } from '@gbe/format'
 import { checkReleaseBlockIds, formatBlockIdError } from './block-ids.ts'
 import { loadBook } from './book-loader.ts'
 import { createExprSymbols } from './expr-compile.ts'
+import { createGlossaryTable, toResolvedGlossaryTable } from './glossary.ts'
 import { compileChapter, formatCompileError } from './merge.ts'
 import type { SourceFile } from './parser.ts'
 import { buildSnapshot, renderChapterText } from './text-output.ts'
@@ -156,6 +157,18 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
     loaded.deck.cards.map((card) => card.id),
     loaded.laws?.laws ?? [],
   )
+  const glossaryResult = createGlossaryTable(loaded.glossary)
+  if (glossaryResult.table === null || glossaryResult.errors.length > 0) {
+    return {
+      stages,
+      chapter: null,
+      output: null,
+      lintDiagnostics: [],
+      errors: glossaryResult.errors,
+    }
+  }
+  const glossary = glossaryResult.table
+
   const merged = compileChapter({
     chapterId: selected.chapterId,
     contentVersion: loaded.book.contentVersion,
@@ -164,6 +177,7 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
     symbols,
     speakers,
     themes,
+    glossary,
   })
   if (merged.chapter === null || merged.errors.length > 0) {
     return {
@@ -228,7 +242,11 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
   }
 
   const out = createResolvedChapter()
-  resolve(chapter, snapshotResult.snapshot, out)
+  const resolvedGlossary = toResolvedGlossaryTable(
+    glossary,
+    options.snapshot?.glossaryStage === undefined ? selected.chapterId : undefined,
+  )
+  resolve(chapter, snapshotResult.snapshot, out, resolvedGlossary)
   return {
     stages,
     chapter,
