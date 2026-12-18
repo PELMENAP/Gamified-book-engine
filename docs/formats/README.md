@@ -12,5 +12,6 @@ Every format has a version constant in `packages/format/src` or `packages/crypto
 | Manifest | `MANIFEST_FORMAT` | `Manifest`, `SignedManifest` | `packages/format/src/manifest.ts` |
 | Trace and scene codes | `TRACE_FORMAT` | `TraceCode`, `SceneCode` | `packages/format/src/trace.ts` |
 | Book source YAML | `SOURCE_FORMAT` | `BookMeta`, `DeckSource`, `LawSource` | `packages/format/src/book.ts` |
+| Tombstones YAML | `SOURCE_FORMAT` | `TombstonesFile` | [tombstones.md](tombstones.md) |
 
 The author-facing description of `.bmd` markup is `docs/SPEC.md` section 5 until the compiler exists.

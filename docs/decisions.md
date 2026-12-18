@@ -126,3 +126,13 @@ Checked on npm: `yaml` 2.9.1.
 Decision: add exact-pinned `"yaml": "2.9.1"` to `packages/compiler/package.json` dependencies.
 Reason: `yaml` parses into a full AST with `LineCounter`, preserves byte/character ranges on keys, items and scalars, has zero runtime dependencies, ships TypeScript types and is already allowed in `tools/boundaries.json` for `packages/compiler`.
 Revert: remove `yaml` from `packages/compiler/package.json`, run `pnpm install` and replace the parser wrapper in `packages/compiler/src/yaml-reader.ts`.
+
+## D-0020 · 2026-12-18 · `book ids` CLI entry, CSPRNG IDs and `tombstones.yaml` quoting
+Context: task 1.3 needs non-destructive block ID assignment, a release check and tombstone tracking before the full CLI in task 1.8.
+Decision:
+- `tombstones.yaml` stays under `SOURCE_FORMAT = 1` (`format`, `ids`) and `serializeTombstones` double-quotes every 4-char base36 ID, sorted ascending and unique.
+- `assignBlockIds` defaults to `node:crypto` `randomBytes` with unbiased rejection sampling (`byte < 252`) and accepts an injectable `nextId` for deterministic tests; deletion→tombstone recording uses an optional `previousIds` set rather than a hidden state file.
+- `packages/compiler/src/cli-ids.ts` is the minimal standalone entry (`node packages/compiler/src/cli-ids.ts [bookDir] [--check]`, wired as `book:ids`), strictly skipping `notes/` and using forward-slash relative paths.
+- `tombstones.yaml` in `book/` is created only when tombstones are present, keeping the repository clean when none exist.
+Reason: quoting prevents YAML 1.2 from parsing valid base36 IDs such as `0000`, `1e23`, `true` or `null` as non-strings; `randomBytes` avoids `Math.random` bias; skipping a hidden state file keeps git history and `tombstones.yaml` as the single source of truth; keeping `cli-ids.ts` narrow lets task 1.8 mount it into the unified `book` CLI without rework.
+Revert: delete `packages/compiler/src/cli-ids.ts`, `tombstones.ts`, `block-ids.ts`, `docs/formats/tombstones.md` and the `book:ids` script.

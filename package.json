@@ -14,6 +14,7 @@
     "check:leaks": "node tools/leakcheck.ts dist",
     "check:budget": "node tools/budget.ts dist/pwa",
     "docs:gen": "node tools/docmap.ts gen",
+    "book:ids": "node packages/compiler/src/cli-ids.ts",
     "typecheck": "tsc -b && tsc -p tools && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "probe": "pnpm --filter @gbe/probe dev"

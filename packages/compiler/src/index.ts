@@ -1,4 +1,13 @@
 export type * from './ast.ts'
+export type {
+  AssignBlockIdsOptions,
+  AssignBlockIdsResult,
+  AssignedFile,
+  BlockIdError,
+  BlockIdErrorCode,
+  ReleaseCheckResult,
+} from './block-ids.ts'
+export { assignBlockIds, checkReleaseBlockIds, formatBlockIdError } from './block-ids.ts'
 export type { LoadedBook } from './book-loader.ts'
 export { loadBook } from './book-loader.ts'
 export type { ParseError, ParseErrorCode } from './errors.ts'
@@ -7,6 +16,8 @@ export type { PlainToken, PlainTokenKind, SpanKind, SpanOpenToken, Token } from 
 export { lex } from './lexer.ts'
 export type { BlockIdRegistry, ChapterParseResult, ParseResult, SourceFile } from './parser.ts'
 export { parseBmd, parseChapter } from './parser.ts'
+export type { LoadedTombstones } from './tombstones.ts'
+export { loadTombstones, saveTombstones, serializeTombstones, validateTombstones } from './tombstones.ts'
 export type { YamlError, YamlErrorCode, YamlValidationResult } from './yaml-errors.ts'
 export { formatYamlError } from './yaml-errors.ts'
 export type {

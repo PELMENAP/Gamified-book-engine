@@ -1,4 +1,4 @@
-import type { CardId, CharacterId, ChapterId, LawId, LawValue, Locale, PartId, ThemeId } from './ids.ts'
+import type { BlockId, CardId, CharacterId, ChapterId, LawId, LawValue, Locale, PartId, ThemeId } from './ids.ts'
 
 export const SOURCE_FORMAT = 1
 
@@ -90,6 +90,11 @@ export interface EditionSource {
   time: { night: boolean }
   glossaryStage: 'final' | number
   replaceInteractive: 'print'
+}
+
+export interface TombstonesFile {
+  format: number
+  ids: BlockId[]
 }
 
 export type ChannelName = 'web' | 'ios' | 'android'

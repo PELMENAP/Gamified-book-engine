@@ -14,12 +14,16 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/yaml-reader.ts` | `YamlValidator`, `parseYaml`, `failValidation`, `finishValidation`, `pathProp`, `pathIndex` using `yaml` AST and `LineCounter` |
 | `packages/compiler/src/yaml-validate.ts` | Validators for book, deck, laws, themes, character, glossary, part and edition YAML; `LawsFile`, `ThemesFile` |
 | `packages/compiler/src/book-loader.ts` | `loadBook(rootDir)` and `LoadedBook`: loads `book/` files, skips absent optional files/dirs, cross-checks declared parts and ids |
+| `packages/compiler/src/tombstones.ts` | `validateTombstones`, `serializeTombstones`, `loadTombstones`, `saveTombstones`, `LoadedTombstones` |
+| `packages/compiler/src/block-ids.ts` | `assignBlockIds`, `checkReleaseBlockIds`, `formatBlockIdError`, `BlockIdError`, `AssignBlockIdsResult` |
+| `packages/compiler/src/cli-ids.ts` | `runBookIdsCli`: standalone `node packages/compiler/src/cli-ids.ts [bookDir] [--check]` entry (`book:ids`) |
 | `packages/compiler/src/index.ts` | The only public surface of the package |
 | `packages/compiler/test/golden/` | `*.bmd` inputs and `*.ast.json` dumps; `GOLDEN_UPDATE=1` rewrites the dumps |
 | `packages/compiler/test/parse.test.ts` | Golden comparison |
 | `packages/compiler/test/lexer.test.ts` | Round trip, position oracle, fuzz |
 | `packages/compiler/test/errors.test.ts` | One case per `ParseErrorCode` with exact line and column |
 | `packages/compiler/test/book-yaml.test.ts` | Real `book/` load, optional YAML fixtures, and negative cases with exact field paths and line numbers |
+| `packages/compiler/test/block-ids.test.ts` | Tombstones YAML, byte-exact `assignBlockIds`, idempotency, release check, and CLI `notes/` exclusion |
 | `packages/compiler/test/golden-json.ts` | Stable JSON with sorted keys |
 
 ## Data flow
@@ -45,6 +49,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - `validateDeck`: `availableByPart` limits are non-negative monotonic integers; declared `book.yaml` parts have entries (extra future-part limits allowed).
 - `validateDeck`: `excludes` are non-self, existing and strictly symmetric; every `sense` card sets `audioBus` or `presentationClass`.
 - `loadBook` requires `book.yaml`, skips missing optional dirs (`themes.yaml`, `characters/`, `glossary/`, `parts/`, `editions/`), checks filename/dir ids and skips `book/notes/`.
+- `assignBlockIds` inserts ` ^<id>` (or `^<id>` after trailing space/tab) before line end, preserving other bytes, skipping blanks/directives, retrying collisions.
+- `serializeTombstones` double-quotes every `BLOCK_ID_PATTERN` value, sorts ascending, deduplicates, and ends with LF; `cli-ids.ts` skips `notes/` completely.
 
 ## Hot paths
 None.

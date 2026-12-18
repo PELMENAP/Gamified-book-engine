@@ -13,7 +13,7 @@ Root: `packages/format/src`. Package: `@gbe/format`. Tests: `packages/format/tes
 | `packages/format/src/save.ts` | `SaveFile`, `SAVE_SCHEMA_VERSION`, `ReaderSettings`, `ReadingPosition` |
 | `packages/format/src/manifest.ts` | `Manifest`, `PackEntry`, `SignedManifest`, `MANIFEST_FORMAT` |
 | `packages/format/src/trace.ts` | `TraceCode`, `SceneCode`, `TRACE_MAX_BYTES`, `TRACE_FLAG_*` |
-| `packages/format/src/book.ts` | Source YAML: `BookMeta`, `DeckSource`, `CardSource`, `LawSource`, `GlossaryEntry`, `EditionSource`, `ChannelConfig` |
+| `packages/format/src/book.ts` | Source YAML: `BookMeta`, `DeckSource`, `CardSource`, `LawSource`, `GlossaryEntry`, `EditionSource`, `TombstonesFile`, `ChannelConfig` |
 
 ## Invariants
 
