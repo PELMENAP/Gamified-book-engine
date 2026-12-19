@@ -9,7 +9,7 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 | `apps/pwa/vite.config.ts` | Vite config (`base: './'`, `outDir: '../../dist/pwa'`, `target: 'es2022'`, `modulePreload: { polyfill: false }`) |
 | `apps/pwa/src/styles.css` | Accessible reader and disclosure styles, system theme/contrast/reduced-motion, 44 px targets |
 | `apps/pwa/src/main.ts` | Bootstraps `mountPwaApp` on `#app` |
-| `apps/pwa/src/app.ts` | `mountPwaApp`, `DISCLOSURE_TEXT`, `PRIVACY_TEXT`: disclosure screen, IndexedDB save/restore, reader lifecycle |
+| `apps/pwa/src/app.ts` | `mountPwaApp`, `DISCLOSURE_TEXT`, `PRIVACY_TEXT`: mounts `@gbe/shell`, wires IndexedDB, save import/export, and `@gbe/reader-dom` |
 | `apps/pwa/src/ir-decode.ts` | `decodeChapterIr`, `decodePwaMeta`, `PwaMeta`, `DecodeResult`: pure browser `IR_FORMAT = 1` decoder |
 | `apps/pwa/test/ir-decode.test.ts` | Positive/negative decoder tests and Russian disclosure/privacy notice checks |
 | `packages/compiler/src/export-json.ts` | `exportChapterJson`: build-time CLI writing fixture JSON and meta.json into apps/pwa/public/packs |
@@ -30,6 +30,8 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 - Text reaches the DOM only through `document.createTextNode` and `@gbe/reader-dom`; no `innerHTML` or `style=` attributes.
 - No `content-visibility: auto` and no `preventDefault` in any `copy` handler.
 - `apps/pwa` never imports `@gbe/compiler` or `node:*`; fixture JSON generation happens strictly at build time.
+- Settings apply via root CSS classes (`gbe-theme-*`, `gbe-contrast-high`, `gbe-font-simple`, `gbe-scale-*`, `gbe-lh-*`), zero inline styles.
+- Accessibility check: `pnpm check:a11y` runs `tools/check-a11y.ts` (axe, keyboard `Tab`, targets >= 44 px, zero CSP/console errors across 5 screens).
 - Generated apps/pwa/public/packs files are gitignored and never contain `book/notes/` or `book/demo/` text.
 - `decodeChapterIr` validates `IR_FORMAT = 1`, `EXPR_MAX_LENGTH`, `Int16Array` bounds, enum sets, and string/expression indices without throwing.
 

@@ -310,7 +310,9 @@ export async function runPwaBenchmark(options: CliOptions): Promise<BenchmarkRep
     await page.locator('.gbe-card').waitFor({ state: 'visible' })
     const coldStartToDisclosureMs = round2(performance.now() - coldStartBegin)
 
-    await page.locator('.gbe-select').selectOption('para')
+    await page.getByRole('button', { name: 'Настройки' }).click()
+    await page.locator('#gbe-pacing').selectOption('para')
+    await page.getByRole('button', { name: 'Закрыть' }).click()
     const openBegin = performance.now()
     await page.locator('.gbe-button-primary').click()
     await page.locator('.gbe-block').first().waitFor({ state: 'visible' })
@@ -319,11 +321,15 @@ export async function runPwaBenchmark(options: CliOptions): Promise<BenchmarkRep
     const blockCount = await page.locator('.gbe-block').count()
     const inputRes = (await page.evaluate(MEASURE_INPUT_PARAGRAPH_SCRIPT)) as InputProbeResult
 
-    await page.locator('.gbe-select').selectOption('flow')
+    await page.getByRole('button', { name: 'Настройки' }).click()
+    await page.locator('#gbe-pacing').selectOption('flow')
+    await page.getByRole('button', { name: 'Закрыть' }).click()
     const scrollRes = (await page.evaluate(MEASURE_SCROLL_SCRIPT)) as ScrollProbeResult
 
-    await page.locator('.gbe-select').selectOption('para')
-    await page.locator('nav .gbe-button').click()
+    await page.getByRole('button', { name: 'Настройки' }).click()
+    await page.locator('#gbe-pacing').selectOption('para')
+    await page.getByRole('button', { name: 'Закрыть' }).click()
+    await page.getByRole('button', { name: 'К началу' }).click()
     await page.locator('.gbe-card').waitFor({ state: 'visible' })
     await page.reload({ waitUntil: 'load' })
     await page.locator('.gbe-card').waitFor({ state: 'visible' })

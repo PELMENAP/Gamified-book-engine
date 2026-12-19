@@ -25,6 +25,7 @@ Read only what the task touches. The Philosophy and Project constraints below ar
 | Expression evaluator, core runtime (`@gbe/core`) | [docs/map/core.md](docs/map/core.md), [docs/formats/expr.md](docs/formats/expr.md) |
 | Platform ports, web adapters, save export/import (`@gbe/platform`) | [docs/map/platform.md](docs/map/platform.md), [docs/SECURITY.md](docs/SECURITY.md) |
 | Block rendering, pacing, observers, position restore (`@gbe/reader-dom`) | [docs/map/reader-dom.md](docs/map/reader-dom.md), [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) |
+| Preact shell, card picker, settings, safe error reports (`@gbe/shell`) | [docs/map/shell.md](docs/map/shell.md), [docs/SECURITY.md](docs/SECURITY.md) |
 | Repository checks: docmap, boundaries, guard, leakcheck, budget | [docs/map/tools.md](docs/map/tools.md) |
 | Stage 0 device probe | [docs/map/probe.md](docs/map/probe.md) |
 | Unencrypted PWA reader (`apps/pwa`) | [docs/map/pwa.md](docs/map/pwa.md), [docs/SECURITY.md](docs/SECURITY.md) |

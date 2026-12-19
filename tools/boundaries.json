@@ -45,11 +45,11 @@
       "forbid": ["capacitor"]
     },
     "apps/pwa": {
-      "imports": ["@gbe/format", "@gbe/core", "@gbe/platform", "@gbe/reader-dom", "vite"],
+      "imports": ["@gbe/format", "@gbe/core", "@gbe/platform", "@gbe/reader-dom", "@gbe/shell", "vite"],
       "forbid": ["capacitor"]
     },
     "tools": {
-      "imports": ["node:*", "vitest", "fast-check", "playwright"],
+      "imports": ["node:*", "vitest", "fast-check", "playwright", "@axe-core/playwright"],
       "forbid": ["dom"]
     }
   },

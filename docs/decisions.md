@@ -260,3 +260,16 @@ Decision:
 - `swapSenseCard` swaps two distinct `group === 'sense'` cards in place (preserving length and all non-Sense slots) and validates the resulting selection before accepting.
 Reason: keeps selection logic deterministic, book-agnostic, non-mutating, and safe against accidental slot loss.
 Revert: remove `packages/core/src/cards.ts`, `packages/core/test/cards.test.ts`, and its exports from `packages/core/src/index.ts`.
+
+## D-0032 · 2026-12-20 · Preact 11.3.0 shell, signals 2.12.0, `@axe-core/playwright` 4.14.1 and privacy-safe error reports
+Context: task 3.2 implements `@gbe/shell` with the 4-of-N card picker, always-accessible settings panel, manual privacy-safe error report view, and Playwright axe checks for `apps/pwa`.
+Checked on npm: `preact` 11.3.0 (was 11.2.0 in `D-0003`), `@preact/signals` 2.12.0 (was 2.11.4 in `D-0003`), `@axe-core/playwright` 4.14.1.
+Decision:
+- Pin `preact` `11.3.0` and `@preact/signals` `2.12.0` in `packages/shell/package.json` with `jsx: "react-jsx"` and `jsxImportSource: "preact"` in `packages/shell/tsconfig.json`.
+- Pin `@axe-core/playwright` `4.14.1` in root `devDependencies` and allow it in `tools.imports` in `tools/boundaries.json` (production package boundaries unchanged; `tools` keeps `forbid: ["dom"]`).
+- Allow `@gbe/shell` in `apps/pwa` imports in `tools/boundaries.json`.
+- Build shell state with `@preact/signals` delegating card operations strictly to `@gbe/core` (`getAvailableCards`, `preselectCards`, `toggleCard`, `swapSenseCard`, `validateCardSelection`). Preact never renders chapter paragraphs: it owns a plain DOM host node handed to `@gbe/reader-dom`.
+- Build error reports strictly through `buildSafeErrorReport`, emitting only error name/code, sanitized short message (truncated to 160 chars, control/line chars stripped, potential quote/text snippets redacted), app version, runtime label, `contentVersion`, `schemaVersion`, active card count, and boolean/enum settings flags. Never auto-send; always display the exact JSON before manual copy/export.
+- Apply reader settings (`theme`, `contrast`, `font`, `fontScale`, `lineHeight`) via root CSS classes in `apps/pwa/src/styles.css` (zero inline `style=` attributes, strict CSP preserved).
+Reason: keeps the shell small, accessible, CSP-safe, and free of book text leaks while meeting the 120 KB gzip JS budget.
+Revert: revert `packages/shell/src/`, `tools/check-a11y.ts`, `docs/map/shell.md`, and restore plain-DOM `apps/pwa/src/app.ts`; remove pinned dependencies from `package.json`, `packages/shell/package.json`, and `tools/boundaries.json`.

@@ -13,6 +13,7 @@
     "@gbe/format": "workspace:*",
     "@gbe/core": "workspace:*",
     "@gbe/platform": "workspace:*",
-    "@gbe/reader-dom": "workspace:*"
+    "@gbe/reader-dom": "workspace:*",
+    "@gbe/shell": "workspace:*"
   }
 }

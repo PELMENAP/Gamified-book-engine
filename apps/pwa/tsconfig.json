@@ -12,6 +12,7 @@
     { "path": "../../packages/format" },
     { "path": "../../packages/core" },
     { "path": "../../packages/platform" },
-    { "path": "../../packages/reader-dom" }
+    { "path": "../../packages/reader-dom" },
+    { "path": "../../packages/shell" }
   ]
 }

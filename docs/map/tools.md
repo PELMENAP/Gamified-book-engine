@@ -13,6 +13,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 | `pnpm check:leaks` | `tools/leakcheck.ts` | a fragment of `book/notes/` or book text found in `dist/`, `.gz` included |
 | `pnpm check:budget` | `tools/budget.ts` | gzip JS of `dist/pwa` over `tools/budgets.json` |
 | `pnpm bench:pwa` | `tools/bench-pwa.ts` | Playwright Chromium errors, CSP violations, position reload check, or missing `dist/pwa` |
+| `pnpm check:a11y` | `tools/check-a11y.ts` | axe violations, targets < 44 px, keyboard focus failure, CSP or console errors |
 
 ## Data
 

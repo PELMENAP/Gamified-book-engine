@@ -5,6 +5,8 @@
     "composite": false,
     "declaration": false,
     "lib": ["ES2023", "DOM"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "types": ["node"]
   },
   "include": ["packages/*/test/**/*.ts", "apps/*/test/**/*.ts"]

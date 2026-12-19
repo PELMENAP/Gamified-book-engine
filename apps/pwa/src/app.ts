@@ -1,6 +1,12 @@
 import { buildReaderSnapshot, createInitialSave, createResolvedChapter, migrateSave, resolve } from '@gbe/core'
 import type { CompiledChapter, ReaderSettings, SaveFile } from '@gbe/format'
-import { createIndexedDbStorage, createWebClock } from '@gbe/platform'
+import {
+  createIndexedDbStorage,
+  createWebClock,
+  createWebShare,
+  downloadSaveFile,
+  importSaveJson,
+} from '@gbe/platform'
 import {
   attachScrollFrame,
   captureReadingPosition,
@@ -11,51 +17,58 @@ import {
   restoreReadingPosition,
 } from '@gbe/reader-dom'
 import type { PacingController, RenderedChapter, VisibilityObserverHandle } from '@gbe/reader-dom'
+import { createShellState, renderShell } from '@gbe/shell'
 import { decodeChapterIr, decodePwaMeta } from './ir-decode.ts'
 import type { PwaMeta } from './ir-decode.ts'
 
 export const DISCLOSURE_TEXT = 'Текст в этой книге может меняться, когда вы возвращаетесь.'
 export const PRIVACY_TEXT = 'Журнал чтения, настройки и прогресс остаются только на этом устройстве.'
 
-const PACING_OPTIONS: readonly { value: ReaderSettings['pacing']; label: string }[] = [
-  { value: 'authored', label: 'Авторский темп' },
-  { value: 'flow', label: 'Всегда прокрутка' },
-  { value: 'para', label: 'Всегда по абзацам' },
+const SCALE_CLASSES: readonly string[] = [
+  'gbe-scale-90',
+  'gbe-scale-100',
+  'gbe-scale-115',
+  'gbe-scale-130',
+  'gbe-scale-150',
 ]
 
-function appendText(parent: HTMLElement, tag: string, className: string, text: string): HTMLElement {
-  const el = document.createElement(tag)
-  if (className.length > 0) el.className = className
-  el.appendChild(document.createTextNode(text))
-  parent.appendChild(el)
-  return el
+const LH_CLASSES: readonly string[] = [
+  'gbe-lh-140',
+  'gbe-lh-165',
+  'gbe-lh-190',
+  'gbe-lh-210',
+]
+
+const THEME_CLASSES: readonly string[] = [
+  'gbe-theme-light',
+  'gbe-theme-dark',
+  'gbe-theme-sepia',
+]
+
+function applySettingsClasses(settings: ReaderSettings): void {
+  const root = document.documentElement
+  for (const name of THEME_CLASSES) root.classList.remove(name)
+  if (settings.theme !== 'system') root.classList.add(`gbe-theme-${settings.theme}`)
+  root.classList.toggle('gbe-contrast-high', settings.contrast === 'high')
+  root.classList.toggle('gbe-font-simple', settings.font === 'simple')
+  for (const name of SCALE_CLASSES) root.classList.remove(name)
+  root.classList.add(`gbe-scale-${Math.round(settings.fontScale * 100)}`)
+  for (const name of LH_CLASSES) root.classList.remove(name)
+  root.classList.add(`gbe-lh-${Math.round(settings.lineHeight * 100)}`)
 }
 
-function renderError(root: HTMLElement, message: string): void {
+function renderFatalError(root: HTMLElement, message: string): void {
   root.replaceChildren()
   const box = document.createElement('section')
   box.className = 'gbe-error'
-  appendText(box, 'h1', 'gbe-title', 'Не удалось открыть главу')
-  appendText(box, 'p', '', message)
+  const heading = document.createElement('h1')
+  heading.className = 'gbe-title'
+  heading.appendChild(document.createTextNode('Не удалось открыть главу'))
+  const body = document.createElement('p')
+  body.appendChild(document.createTextNode(message))
+  box.appendChild(heading)
+  box.appendChild(body)
   root.appendChild(box)
-}
-
-function makePacingSelect(value: ReaderSettings['pacing'], onChange: (next: ReaderSettings['pacing']) => void): HTMLSelectElement {
-  const select = document.createElement('select')
-  select.className = 'gbe-select'
-  select.setAttribute('aria-label', 'Режим темпа')
-  for (const item of PACING_OPTIONS) {
-    const option = document.createElement('option')
-    option.value = item.value
-    option.selected = item.value === value
-    option.appendChild(document.createTextNode(item.label))
-    select.appendChild(option)
-  }
-  select.addEventListener('change', () => {
-    const next = select.value
-    if (next === 'authored' || next === 'flow' || next === 'para') onChange(next)
-  })
-  return select
 }
 
 function createNoopScrollFrameCallback() {
@@ -65,6 +78,7 @@ function createNoopScrollFrameCallback() {
 export async function mountPwaApp(root: HTMLElement): Promise<void> {
   const storage = createIndexedDbStorage()
   const clock = createWebClock()
+  const share = createWebShare()
   void storage.requestPersistence()
 
   let meta: PwaMeta
@@ -72,23 +86,23 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
   try {
     const [metaRes, chapterRes] = await Promise.all([fetch('./packs/meta.json'), fetch('./packs/ch01.json')])
     if (!metaRes.ok || !chapterRes.ok) {
-      renderError(root, 'Файлы главы недоступны.')
+      renderFatalError(root, 'Файлы главы недоступны.')
       return
     }
     const metaDecoded = decodePwaMeta(await metaRes.text())
     if (metaDecoded.value === null) {
-      renderError(root, metaDecoded.error ?? 'Некорректные метаданные книги.')
+      renderFatalError(root, metaDecoded.error ?? 'Некорректные метаданные книги.')
       return
     }
     const chapterDecoded = decodeChapterIr(await chapterRes.text())
     if (chapterDecoded.value === null) {
-      renderError(root, chapterDecoded.error ?? 'Некорректные данные главы.')
+      renderFatalError(root, chapterDecoded.error ?? 'Некорректные данные главы.')
       return
     }
     meta = metaDecoded.value
     chapter = chapterDecoded.value
   } catch {
-    renderError(root, 'Ошибка сети при загрузке главы.')
+    renderFatalError(root, 'Ошибка сети при загрузке главы.')
     return
   }
 
@@ -105,6 +119,15 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     save = createInitialSave(meta.bookId, meta.contentVersion, meta.defaultLocale)
   }
 
+  const shellState = createShellState({
+    deck: meta.deck,
+    partId: meta.partId,
+    unlockedAll: save.runN > 1,
+    previousSelection: save.cardsByPart[meta.partId] ?? [],
+    settings: save.settings,
+  })
+  applySettingsClasses(save.settings)
+
   let activeObserver: VisibilityObserverHandle | null = null
   let activePacing: PacingController | null = null
   let activeRendered: RenderedChapter | null = null
@@ -112,7 +135,9 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
   let persistTimer: number | null = null
 
   const persistSave = (): void => {
-    void storage.writeSave(save).catch(() => undefined)
+    void storage.writeSave(save).catch((err: unknown) => {
+      shellState.recordError(err, 'storage-write')
+    })
   }
 
   const scheduleSave = (): void => {
@@ -123,11 +148,21 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     }, 300)
   }
 
-  const cleanupReader = (): void => {
+  const captureAndSave = (): void => {
+    if (activeRendered === null) return
+    const pos = captureReadingPosition(activeRendered, 0)
+    if (pos !== null) {
+      save = { ...save, position: pos, lastOpenedAt: clock.nowMs() }
+      persistSave()
+    }
+  }
+
+  const unmountReader = (): void => {
     if (persistTimer !== null) {
       window.clearTimeout(persistTimer)
       persistTimer = null
     }
+    captureAndSave()
     detachScrollFrame()
     unbindInputs?.()
     unbindInputs = null
@@ -138,76 +173,15 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     activePacing = null
   }
 
-  const saveCurrentPosition = (): void => {
-    if (activeRendered === null) return
-    const pos = captureReadingPosition(activeRendered, 0)
-    if (pos !== null) {
-      save = { ...save, position: pos, lastOpenedAt: clock.nowMs() }
-      persistSave()
+  const mountReader = (host: HTMLElement): void => {
+    unmountReader()
+    const activeCards = shellState.selectedCards.value.slice()
+    save = {
+      ...save,
+      cardsByPart: { ...save.cardsByPart, [meta.partId]: activeCards },
+      settings: { ...shellState.settings.value },
+      lastOpenedAt: clock.nowMs(),
     }
-  }
-
-  const onVisibilityChange = (): void => {
-    if (document.visibilityState === 'hidden') saveCurrentPosition()
-  }
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('pagehide', saveCurrentPosition)
-
-  const openDisclosure = (): void => {
-    saveCurrentPosition()
-    cleanupReader()
-    root.replaceChildren()
-    const card = document.createElement('section')
-    card.className = 'gbe-card'
-    appendText(card, 'h1', 'gbe-title', meta.title)
-    appendText(card, 'p', '', DISCLOSURE_TEXT)
-    appendText(card, 'p', 'gbe-note', PRIVACY_TEXT)
-
-    const controls = document.createElement('div')
-    controls.className = 'gbe-toolbar'
-    const select = makePacingSelect(save.settings.pacing, (next) => {
-      save = { ...save, settings: { ...save.settings, pacing: next } }
-      scheduleSave()
-    })
-    const startButton = document.createElement('button')
-    startButton.type = 'button'
-    startButton.className = 'gbe-button gbe-button-primary'
-    startButton.appendChild(document.createTextNode(save.position !== null ? 'Продолжить' : 'Читать'))
-    startButton.addEventListener('click', () => {
-      void openReader()
-    })
-    controls.appendChild(select)
-    controls.appendChild(startButton)
-    card.appendChild(controls)
-    root.appendChild(card)
-  }
-
-  const openReader = async (): Promise<void> => {
-    cleanupReader()
-    root.replaceChildren()
-
-    const toolbar = document.createElement('nav')
-    toolbar.className = 'gbe-toolbar'
-    const backButton = document.createElement('button')
-    backButton.type = 'button'
-    backButton.className = 'gbe-button'
-    backButton.appendChild(document.createTextNode('К началу'))
-    backButton.addEventListener('click', openDisclosure)
-
-    const readerHost = document.createElement('article')
-    readerHost.className = 'gbe-reader'
-
-    const select = makePacingSelect(save.settings.pacing, (next) => {
-      save = { ...save, settings: { ...save.settings, pacing: next } }
-      activePacing?.setReaderSetting(next)
-      scheduleSave()
-    })
-    toolbar.appendChild(backButton)
-    toolbar.appendChild(select)
-    root.appendChild(toolbar)
-    root.appendChild(readerHost)
-
-    save = { ...save, lastOpenedAt: clock.nowMs() }
     const snapshot = buildReaderSnapshot({
       save,
       partId: meta.partId,
@@ -218,11 +192,11 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
       time: clock.getTimeState(),
       glossaryStage: 0,
       defaultLocale: meta.defaultLocale,
+      activeCards,
     })
-
     const resolved = createResolvedChapter()
     resolve(chapter, snapshot, resolved)
-    const rendered = renderChapter(readerHost, resolved)
+    const rendered = renderChapter(host, resolved)
     activeRendered = rendered
 
     const scenePace = chapter.scenes[0]?.pace ?? 'para'
@@ -232,15 +206,14 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
       scenePace,
     })
     activePacing = pacing
-    unbindInputs = pacing.bindInputs(readerHost)
-
+    unbindInputs = pacing.bindInputs(host)
     activeObserver = createVisibilityObserver({
       rendered,
       onChange: () => undefined,
     })
     attachScrollFrame(window, createNoopScrollFrameCallback())
 
-    await restoreReadingPosition(readerHost, rendered, save.position, meta.blockOrder, resolved, {
+    void restoreReadingPosition(host, rendered, save.position, meta.blockOrder, resolved, {
       scrollContainer: {
         get scrollTop() {
           return window.scrollY
@@ -255,5 +228,101 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     persistSave()
   }
 
-  openDisclosure()
+  const onVisibilityChange = (): void => {
+    if (document.visibilityState === 'hidden') captureAndSave()
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  window.addEventListener('pagehide', captureAndSave)
+
+  const handleSettingsChange = (next: ReaderSettings): void => {
+    save = { ...save, settings: { ...next } }
+    applySettingsClasses(next)
+    activePacing?.setReaderSetting(next.pacing)
+    scheduleSave()
+  }
+
+  const handleClearLog = (): void => {
+    void storage
+      .deleteLog(meta.bookId)
+      .then(() => {
+        save = { ...save, chapters: [], highlights: [], lastOpenedAt: 0 }
+        shellState.setNotice('Журнал чтения очищен.')
+      })
+      .catch((err: unknown) => {
+        shellState.recordError(err, 'log-clear')
+        shellState.setNotice('Не удалось очистить журнал.')
+      })
+  }
+
+  const handleExportSave = (): void => {
+    try {
+      downloadSaveFile(save, clock.nowMs())
+      shellState.setNotice('Файл сейва подготовлен к скачиванию.')
+    } catch (err: unknown) {
+      shellState.recordError(err, 'save-export')
+      shellState.setNotice('Не удалось экспортировать сейв.')
+    }
+  }
+
+  const handleImportSave = (file: File): void => {
+    void file
+      .text()
+      .then((text) => {
+        const res = importSaveJson<SaveFile>(text, {
+          validate: (parsed) => {
+            const migrated = migrateSave(parsed, {
+              defaultLocale: meta.defaultLocale,
+              expectedBookId: meta.bookId,
+            })
+            return {
+              save: migrated.save,
+              errors: migrated.errors.map((e) => e.message),
+            }
+          },
+        })
+        if (res.save === null) {
+          shellState.setNotice('Импорт отклонён: некорректный файл сейва.')
+          return
+        }
+        save = res.save
+        shellState.settings.value = { ...save.settings }
+        applySettingsClasses(save.settings)
+        persistSave()
+        shellState.setNotice('Сейв успешно импортирован.')
+      })
+      .catch((err: unknown) => {
+        shellState.recordError(err, 'save-import')
+        shellState.setNotice('Не удалось прочитать файл сейва.')
+      })
+  }
+
+  const handleCopyReport = (payload: string): void => {
+    void share
+      .copyText(payload)
+      .then((ok) => {
+        shellState.setNotice(ok ? 'Отчёт скопирован.' : 'Не удалось скопировать отчёт.')
+      })
+      .catch(() => {
+        shellState.setNotice('Не удалось скопировать отчёт.')
+      })
+  }
+
+  renderShell(root, {
+    state: shellState,
+    bookTitle: meta.title,
+    disclosureText: DISCLOSURE_TEXT,
+    privacyText: PRIVACY_TEXT,
+    hasPosition: save.position !== null,
+    appVersion: '0.0.0',
+    runtimeLabel: 'pwa-web',
+    contentVersion: meta.contentVersion,
+    locales: [meta.defaultLocale],
+    onMountReader: mountReader,
+    onUnmountReader: unmountReader,
+    onSettingsChange: handleSettingsChange,
+    onClearLog: handleClearLog,
+    onExportSave: handleExportSave,
+    onImportSave: handleImportSave,
+    onCopyErrorReport: handleCopyReport,
+  })
 }

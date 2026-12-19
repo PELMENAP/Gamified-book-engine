@@ -20,9 +20,11 @@
     "test": "vitest run",
     "probe": "pnpm --filter @gbe/probe dev",
     "pwa": "pnpm --filter @gbe/pwa dev",
-    "bench:pwa": "node tools/bench-pwa.ts"
+    "bench:pwa": "node tools/bench-pwa.ts",
+    "check:a11y": "node tools/check-a11y.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@types/node": "^22.19.0",
     "fake-indexeddb": "6.2.9",
     "fast-check": "^4.11.0",

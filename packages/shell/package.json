@@ -11,6 +11,8 @@
     "@gbe/core": "workspace:*",
     "@gbe/reader-dom": "workspace:*",
     "@gbe/audio": "workspace:*",
-    "@gbe/platform": "workspace:*"
+    "@gbe/platform": "workspace:*",
+    "preact": "11.3.0",
+    "@preact/signals": "2.12.0"
   }
 }
