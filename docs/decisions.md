@@ -192,3 +192,15 @@ Decision:
 - Whole-book data flow requires every `seen.<id>` and `fact.*` read to have a preceding source on the chapter/block path and warns when a `fact.*` block lacks an unconditional fallback run. Sensitive-theme portrait checks flag default or caller-supplied reproach patterns until full portrait mechanics land in task 6.2.
 Reason: keeps runtime free of lint matrix cost (`docs/OPTIMIZATION.md`), avoids spamming duplicate diagnostics across variants, and flags Russian span-boundary punctuation issues where the author wrote them.
 Revert: remove `packages/compiler/src/lint*.ts` and restore the empty lint hook in `packages/compiler/src/pipeline.ts`.
+
+## D-0026 · 2026-12-19 · `SaveFile` schema v2, pure base64 LE log codec and frozen snapshots
+Context: task 2.1 needs `ReaderSettings.locale`, untrusted save validation/migration, content-update log remapping, and frozen `ReaderSnapshot` assembly inside `@gbe/core` without DOM or Node globals.
+Decision:
+- Bump `SAVE_SCHEMA_VERSION` from `1` to `2` in `packages/format/src/save.ts` and add `locale: Locale` to `ReaderSettings`.
+- Step-by-step migration `v1 → v2` fills `settings.locale` with `options.defaultLocale` when absent or empty; `schemaVersion > SAVE_SCHEMA_VERSION` is rejected with `unsupported-version` without throwing.
+- `packages/core/src/save-log.ts` implements RFC 4648 base64 directly on `Uint8Array` (no `atob`/`btoa`/Buffer) and encodes `dwellMs` as little-endian `Uint32Array` (`4 * N` bytes) and `visits`, `flags`, `decayStage` as `Uint8Array` (`N` bytes).
+- `buildReaderSnapshot` copies `seen`, `marked`, `copied`, `facts`, `laws`, and `decayStages` into fresh containers so later save mutations never affect an open chapter; `time` is passed explicitly as input (never read from a clock). Unknown card IDs in `activeCards`/`cardsByPart` are safely ignored to tolerate deck updates without crashing saved state.
+- `resolveReadingPosition` keeps `offset` when `position.block` is visible, otherwise picks the nearest following visible block from `chapterBlockOrder` with `offset: 0`, falling back to the last visible block in `resolved` (or `null` if empty).
+- Validation bounds for `ReaderSettings`: `fontScale` in `0.5..3`, `lineHeight` in `1..3`, `lastOpenedAt >= 0` finite.
+Reason: keeps `@gbe/core` free of DOM/storage/clock/randomness, matches `docs/SECURITY.md` fail-closed save import rules, and prevents live mutation or lost reading positions across updates.
+Revert: revert `SAVE_SCHEMA_VERSION` to `1`, remove `locale` from `ReaderSettings`, and remove `save-log.ts`, `save.ts`, `snapshot.ts` from `@gbe/core`.

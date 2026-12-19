@@ -1,6 +1,6 @@
-import type { BlockId, CardId, ChapterId, LawId, LawValue, LockId, PartId } from './ids.ts'
+import type { BlockId, CardId, ChapterId, LawId, LawValue, Locale, LockId, PartId } from './ids.ts'
 
-export const SAVE_SCHEMA_VERSION = 1
+export const SAVE_SCHEMA_VERSION = 2
 
 export interface ReadingPosition {
   block: BlockId
@@ -37,6 +37,7 @@ export interface ReaderSettings {
   contrast: 'normal' | 'high'
   sound: boolean
   log: boolean
+  locale: Locale
 }
 
 export interface SaveFile {
