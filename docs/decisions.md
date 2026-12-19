@@ -273,3 +273,15 @@ Decision:
 - Apply reader settings (`theme`, `contrast`, `font`, `fontScale`, `lineHeight`) via root CSS classes in `apps/pwa/src/styles.css` (zero inline `style=` attributes, strict CSP preserved).
 Reason: keeps the shell small, accessible, CSP-safe, and free of book text leaks while meeting the 120 KB gzip JS budget.
 Revert: revert `packages/shell/src/`, `tools/check-a11y.ts`, `docs/map/shell.md`, and restore plain-DOM `apps/pwa/src/app.ts`; remove pinned dependencies from `package.json`, `packages/shell/package.json`, and `tools/boundaries.json`.
+
+## D-0033 · 2026-12-20 · Data-driven presentation layer (`faces`, `voices`, `threads`, `atlas`)
+Context: task 3.3 implements presentation cards using `CardSource.presentationClass` without affecting resolved text or hardcoding book card IDs in engine code.
+Decision:
+- Derive root presentation classes purely via `collectPresentationClasses(deck, activeCards, { simplifyVoices })` in `@gbe/core`, deduplicated and sorted lexicographically. When `simplifyVoices` is `true`, append `gbe-voices-simple` while keeping the card's own `presentationClass` active.
+- Build motif navigation purely via `buildMotifIndex` and `findPreviousMotifOccurrence` over `Block.themes` bits `0..30` across surviving blocks in `ResolvedChapter`.
+- Compute scene margin metadata purely via `buildAtlasEntries` from `CompiledChapter.scenes` and surviving blocks, omitting empty scenes.
+- Keep `SAVE_SCHEMA_VERSION = 2` unchanged; expose `simplifyVoices` as a free shell signal preference in `SettingsPanel` (not gated by any card).
+- Attach DOM decorations via `attachPresentationDecorations` in `@gbe/reader-dom` using text nodes only (zero `innerHTML`, zero inline `style=`, zero external images). Its `dispose()` removes only added nodes/attributes/classes, restoring original block text byte-for-byte.
+- Add `applyPresentationClasses` managing only its own class set on a root element via a `WeakMap` so toggling cards never clobbers theme/contrast/pacing classes and never re-runs `resolve`.
+Reason: satisfies `docs/SPEC.md` sections 6, 7, and 11 with strict CSP safety, accessibility, and zero text mutation.
+Revert: remove `packages/core/src/presentation.ts`, `packages/reader-dom/src/presentation.ts`, their tests, the `simplifyVoices` toggle in `@gbe/shell`, and the presentation CSS blocks in `apps/pwa/src/styles.css`.

@@ -28,6 +28,7 @@ Root: `packages/shell/src`. Package: `@gbe/shell`. Tests: `packages/shell/test/`
 - Zero `innerHTML`, zero raw HTML injection, zero inline `style=` attributes, zero storage or Capacitor imports.
 - Zero hardcoded book card IDs; titles, blurbs, groups, and exclusions come strictly from `DeckSource`.
 - Every accessibility setting is free to every reader and never gated by a card.
+- `simplifyVoices` is a free signal toggle that adds `gbe-voices-simple` without removing any active card.
 - `buildSafeErrorReport` strips quotes and Cyrillic text snippets and excludes `facts`, `highlights`, `chapters`, `locks`, and `position`.
 - Error reports never auto-send; every interactive control meets >= 44 CSS px touch target and keyboard focus rules.
 

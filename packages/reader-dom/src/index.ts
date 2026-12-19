@@ -4,6 +4,15 @@ export type { PacingController, PacingControllerOptions, PacingState } from './p
 export { createPacingController, resolveEffectivePace } from './pacing.ts'
 export type { RestorePositionOptions, ScrollTarget } from './position.ts'
 export { captureReadingPosition, restoreReadingPosition } from './position.ts'
+export type {
+  AtlasDecorationOptions,
+  FacesDecorationOptions,
+  PresentationDecorationsHandle,
+  PresentationDecorationsOptions,
+  ThreadsDecorationOptions,
+  VoicesDecorationOptions,
+} from './presentation.ts'
+export { applyPresentationClasses, attachPresentationDecorations } from './presentation.ts'
 export type { RenderedChapter, RenderOptions } from './render.ts'
 export { DEFAULT_VIRTUALIZE_ABOVE_BLOCKS, DEFAULT_WINDOW_RADIUS, renderChapter } from './render.ts'
 export type { RafSchedule, ScrollFrameCallback, ScrollListenerTarget } from './scroll-frame.ts'

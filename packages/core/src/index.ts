@@ -8,6 +8,15 @@ export type {
 } from './cards.ts'
 export { getAvailableCards, preselectCards, swapSenseCard, toggleCard, validateCardSelection } from './cards.ts'
 export { evaluate } from './expr-eval.ts'
+export type { AtlasEntry, AtlasLabels, CollectPresentationOptions, MotifIndex, MotifOccurrence } from './presentation.ts'
+export {
+  buildAtlasEntries,
+  buildMotifIndex,
+  collectPresentationClasses,
+  findPreviousMotifOccurrence,
+  MAX_THEME_BITS,
+  SIMPLIFY_VOICES_CLASS,
+} from './presentation.ts'
 export type { ResolvedGlossaryEntry, ResolvedGlossaryForm, ResolvedGlossaryTable } from './resolve.ts'
 export { createResolvedChapter, resolve } from './resolve.ts'
 export type { DecodeChapterLogResult, RemapChapterLogResult } from './save-log.ts'

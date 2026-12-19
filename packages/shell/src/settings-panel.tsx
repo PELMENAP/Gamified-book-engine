@@ -5,6 +5,7 @@ export interface SettingsPanelProps {
   state: ShellState
   locales: readonly Locale[]
   onSettingsChange(next: ReaderSettings): void
+  onSimplifyVoicesChange?: ((next: boolean) => void) | undefined
   onClearLog(): void
   onExportSave(): void
   onImportSave(file: File): void
@@ -19,6 +20,7 @@ export function SettingsPanel({
   state,
   locales,
   onSettingsChange,
+  onSimplifyVoicesChange,
   onClearLog,
   onExportSave,
   onImportSave,
@@ -202,6 +204,18 @@ export function SettingsPanel({
           onClick={() => apply({ log: !settings.log })}
         >
           Журнал: {settings.log ? 'вкл' : 'выкл'}
+        </button>
+        <button
+          type="button"
+          class="gbe-button"
+          aria-pressed={state.simplifyVoices.value}
+          onClick={() => {
+            const next = !state.simplifyVoices.value
+            state.setSimplifyVoices(next)
+            onSimplifyVoicesChange?.(next)
+          }}
+        >
+          Упростить голоса: {state.simplifyVoices.value ? 'вкл' : 'выкл'}
         </button>
         <button type="button" class="gbe-button" onClick={onClearLog}>
           Очистить журнал

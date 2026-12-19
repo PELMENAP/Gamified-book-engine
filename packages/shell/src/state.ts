@@ -17,6 +17,7 @@ export interface ShellStateInit {
   unlockedAll: boolean
   previousSelection: readonly CardId[]
   settings: ReaderSettings
+  simplifyVoices?: boolean
   initialScreen?: ShellScreen
 }
 
@@ -33,6 +34,7 @@ export interface ShellState {
   unlockedAll: Signal<boolean>
   selectedCards: Signal<CardId[]>
   settings: Signal<ReaderSettings>
+  simplifyVoices: Signal<boolean>
   previewCardId: Signal<CardId | null>
   notice: Signal<string>
   lastError: Signal<RecordedShellError | null>
@@ -51,6 +53,7 @@ export interface ShellState {
   swapSense(removeCardId: CardId, addCardId: CardId): boolean
   setPreview(cardId: CardId | null): void
   updateSettings(patch: Partial<ReaderSettings>): void
+  setSimplifyVoices(value: boolean): void
   setNotice(text: string): void
   recordError(error: unknown, code?: string): void
   openErrorReport(): void
@@ -73,6 +76,7 @@ export function createShellState(init: ShellStateInit): ShellState {
   const initialSelection = preselectCards(init.deck, init.previousSelection, init.partId, init.unlockedAll)
   const selectedCards = signal<CardId[]>(initialSelection)
   const settings = signal<ReaderSettings>({ ...init.settings })
+  const simplifyVoices = signal<boolean>(init.simplifyVoices ?? false)
   const screen = signal<ShellScreen>(init.initialScreen ?? 'disclosure')
   const returnScreen = signal<ShellScreen>('disclosure')
   const initialAvailable = getAvailableCards(init.deck, init.partId, init.unlockedAll)
@@ -194,6 +198,11 @@ export function createShellState(init: ShellStateInit): ShellState {
     notice.value = 'Настройки обновлены.'
   }
 
+  const setSimplifyVoices = (value: boolean): void => {
+    simplifyVoices.value = value
+    notice.value = value ? 'Голоса упрощены.' : 'Оформление голосов восстановлено.'
+  }
+
   const setNotice = (text: string): void => {
     notice.value = text
   }
@@ -221,6 +230,7 @@ export function createShellState(init: ShellStateInit): ShellState {
     unlockedAll,
     selectedCards,
     settings,
+    simplifyVoices,
     previewCardId,
     notice,
     lastError,
@@ -239,6 +249,7 @@ export function createShellState(init: ShellStateInit): ShellState {
     swapSense,
     setPreview,
     updateSettings,
+    setSimplifyVoices,
     setNotice,
     recordError,
     openErrorReport,

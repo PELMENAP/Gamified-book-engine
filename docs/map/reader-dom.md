@@ -10,9 +10,11 @@ Root: `packages/reader-dom/src`. Package: `@gbe/reader-dom`. Tests: `packages/re
 | `packages/reader-dom/src/position.ts` | `captureReadingPosition`, `restoreReadingPosition`: batched read and post-`fonts.ready` restore |
 | `packages/reader-dom/src/pacing.ts` | `resolveEffectivePace`, `createPacingController`: 3 reader modes and manual `word` span stepping |
 | `packages/reader-dom/src/scroll-frame.ts` | `attachScrollFrame`, `detachScrollFrame`, `onScrollEvent`, `onScrollFrame`, `getScrollFrameState` |
+| `packages/reader-dom/src/presentation.ts` | `applyPresentationClasses`, `attachPresentationDecorations`: `faces`, `voices`, `threads`, `atlas` DOM layer |
 | `packages/reader-dom/src/index.ts` | The only public surface of the package |
 | `packages/reader-dom/test/fake-dom.ts` | Zero-dependency DOM stub for unit testing |
 | `packages/reader-dom/test/reader-dom.test.ts` | Text-node safety, virtualization, position fallback, pacing, `prefers-reduced-motion`, scroll-frame tests |
+| `packages/reader-dom/test/presentation.test.ts` | Presentation class isolation, text-node-only decorations, `threads` jump, clean `dispose()` |
 
 ## Data flow
 
@@ -29,6 +31,7 @@ Root: `packages/reader-dom/src`. Package: `@gbe/reader-dom`. Tests: `packages/re
 - Zero auto-advance timers in `pacing.ts`; every step comes from explicit reader input; `prefers-reduced-motion` shows `word` spans whole.
 - `scroll-frame.ts` allocates nothing and performs zero layout reads inside `onScrollEvent` and `onScrollFrame`.
 - `reader-dom` never registers a `copy` handler or calls `preventDefault` on copy events.
+- `attachPresentationDecorations` inserts text nodes only (zero inline styles or external images) and `dispose()` restores exact block text.
 
 ## Hot paths
 Listed in [docs/map/HOT_PATHS.md](HOT_PATHS.md): `packages/reader-dom/src/scroll-frame.ts` (`onScrollEvent`, `onScrollFrame`).

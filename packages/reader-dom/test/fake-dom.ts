@@ -29,8 +29,34 @@ export class FakeNode {
     this.nodeType = nodeType
   }
 
+  get firstChild(): FakeNode | null {
+    return this.childNodes[0] ?? null
+  }
+
   get textContent(): string {
     return this.childNodes.map((child) => child.textContent).join('')
+  }
+
+  insertBefore(node: FakeNode, ref: FakeNode | null): FakeNode {
+    if (ref === null) return this.appendChild(node)
+    if (node.parentNode !== null) {
+      const oldIdx = node.parentNode.childNodes.indexOf(node)
+      if (oldIdx >= 0) node.parentNode.childNodes.splice(oldIdx, 1)
+    }
+    const idx = this.childNodes.indexOf(ref)
+    if (idx < 0) return this.appendChild(node)
+    node.parentNode = this
+    this.childNodes.splice(idx, 0, node)
+    return node
+  }
+
+  removeChild(node: FakeNode): FakeNode {
+    const idx = this.childNodes.indexOf(node)
+    if (idx >= 0) {
+      this.childNodes.splice(idx, 1)
+      node.parentNode = null
+    }
+    return node
   }
 
   appendChild(node: FakeNode): FakeNode {
@@ -84,6 +110,8 @@ export class FakeElement extends FakeNode {
   rectHeight = 40
   appendCalls = 0
   scrollToCalls: { top: number; behavior?: string }[] = []
+  focusCalls = 0
+  private readonly listeners = new Map<string, Set<EventListener>>()
 
   constructor(tagName: string) {
     super(1)
@@ -112,6 +140,36 @@ export class FakeElement extends FakeNode {
 
   getAttribute(name: string): string | null {
     return this.attributes.get(name) ?? null
+  }
+
+  removeAttribute(name: string): void {
+    this.attributes.delete(name)
+  }
+
+  addEventListener(type: string, listener: EventListener): void {
+    let set = this.listeners.get(type)
+    if (set === undefined) {
+      set = new Set()
+      this.listeners.set(type, set)
+    }
+    set.add(listener)
+  }
+
+  removeEventListener(type: string, listener: EventListener): void {
+    this.listeners.get(type)?.delete(listener)
+  }
+
+  dispatch(type: string, event: Record<string, unknown> = {}): void {
+    const evt = { preventDefault: () => undefined, ...event } as unknown as Event
+    for (const listener of this.listeners.get(type) ?? []) listener(evt)
+  }
+
+  focus(): void {
+    this.focusCalls++
+  }
+
+  scrollIntoView(): void {
+    this.scrollToCalls.push({ top: this.rectTop })
   }
 
   override appendChild(node: FakeNode): FakeNode {

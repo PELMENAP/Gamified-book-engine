@@ -1,5 +1,14 @@
-import { buildReaderSnapshot, createInitialSave, createResolvedChapter, migrateSave, resolve } from '@gbe/core'
-import type { CompiledChapter, ReaderSettings, SaveFile } from '@gbe/format'
+import {
+  buildAtlasEntries,
+  buildMotifIndex,
+  buildReaderSnapshot,
+  collectPresentationClasses,
+  createInitialSave,
+  createResolvedChapter,
+  migrateSave,
+  resolve,
+} from '@gbe/core'
+import type { CompiledChapter, ReaderSettings, ResolvedChapter, SaveFile } from '@gbe/format'
 import {
   createIndexedDbStorage,
   createWebClock,
@@ -8,6 +17,8 @@ import {
   importSaveJson,
 } from '@gbe/platform'
 import {
+  applyPresentationClasses,
+  attachPresentationDecorations,
   attachScrollFrame,
   captureReadingPosition,
   createPacingController,
@@ -16,7 +27,12 @@ import {
   renderChapter,
   restoreReadingPosition,
 } from '@gbe/reader-dom'
-import type { PacingController, RenderedChapter, VisibilityObserverHandle } from '@gbe/reader-dom'
+import type {
+  PacingController,
+  PresentationDecorationsHandle,
+  RenderedChapter,
+  VisibilityObserverHandle,
+} from '@gbe/reader-dom'
 import { createShellState, renderShell } from '@gbe/shell'
 import { decodeChapterIr, decodePwaMeta } from './ir-decode.ts'
 import type { PwaMeta } from './ir-decode.ts'
@@ -131,8 +147,38 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
   let activeObserver: VisibilityObserverHandle | null = null
   let activePacing: PacingController | null = null
   let activeRendered: RenderedChapter | null = null
+  let activeResolved: ResolvedChapter | null = null
+  let activeDecorations: PresentationDecorationsHandle | null = null
   let unbindInputs: (() => void) | null = null
   let persistTimer: number | null = null
+
+  const applyActivePresentation = (activeCards: readonly string[]): void => {
+    const classes = collectPresentationClasses(meta.deck, activeCards, {
+      simplifyVoices: shellState.simplifyVoices.value,
+    })
+    applyPresentationClasses(document.documentElement, classes)
+    activeDecorations?.dispose()
+    activeDecorations = null
+    if (activeRendered === null || activeResolved === null) return
+    const classSet = new Set(classes)
+    const motifIndex = classSet.has('card-threads') ? buildMotifIndex(chapter, activeResolved) : null
+    const atlasEntries = classSet.has('card-atlas') ? buildAtlasEntries(chapter, activeResolved) : []
+    activeDecorations = attachPresentationDecorations(activeRendered.container, activeRendered, {
+      classes,
+      faces: { enabled: classSet.has('card-faces') },
+      voices: { enabled: classSet.has('card-voices') },
+      threads:
+        motifIndex !== null
+          ? {
+              enabled: true,
+              chapter,
+              resolved: activeResolved,
+              motifIndex,
+            }
+          : { enabled: false, chapter, resolved: activeResolved, motifIndex: { byTheme: new Map() } },
+      atlas: { enabled: classSet.has('card-atlas'), entries: atlasEntries },
+    })
+  }
 
   const persistSave = (): void => {
     void storage.writeSave(save).catch((err: unknown) => {
@@ -166,10 +212,13 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     detachScrollFrame()
     unbindInputs?.()
     unbindInputs = null
+    activeDecorations?.dispose()
+    activeDecorations = null
     activeObserver?.disconnect()
     activeObserver = null
     activeRendered?.destroy()
     activeRendered = null
+    activeResolved = null
     activePacing = null
   }
 
@@ -196,8 +245,10 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     })
     const resolved = createResolvedChapter()
     resolve(chapter, snapshot, resolved)
+    activeResolved = resolved
     const rendered = renderChapter(host, resolved)
     activeRendered = rendered
+    applyActivePresentation(activeCards)
 
     const scenePace = chapter.scenes[0]?.pace ?? 'para'
     const pacing = createPacingController({
@@ -239,6 +290,10 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     applySettingsClasses(next)
     activePacing?.setReaderSetting(next.pacing)
     scheduleSave()
+  }
+
+  const handleSimplifyVoicesChange = (): void => {
+    applyActivePresentation(shellState.selectedCards.value)
   }
 
   const handleClearLog = (): void => {
@@ -320,6 +375,7 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     onMountReader: mountReader,
     onUnmountReader: unmountReader,
     onSettingsChange: handleSettingsChange,
+    onSimplifyVoicesChange: handleSimplifyVoicesChange,
     onClearLog: handleClearLog,
     onExportSave: handleExportSave,
     onImportSave: handleImportSave,

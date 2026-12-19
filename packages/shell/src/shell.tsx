@@ -21,6 +21,7 @@ export interface ShellProps {
   onMountReader(host: HTMLElement): void
   onUnmountReader(): void
   onSettingsChange(next: ReaderSettings): void
+  onSimplifyVoicesChange?: ((next: boolean) => void) | undefined
   onClearLog(): void
   onExportSave(): void
   onImportSave(file: File): void
@@ -41,6 +42,7 @@ export function Shell({
   onMountReader,
   onUnmountReader,
   onSettingsChange,
+  onSimplifyVoicesChange,
   onClearLog,
   onExportSave,
   onImportSave,
@@ -114,6 +116,7 @@ export function Shell({
           state={state}
           locales={locales}
           onSettingsChange={onSettingsChange}
+          onSimplifyVoicesChange={onSimplifyVoicesChange}
           onClearLog={onClearLog}
           onExportSave={onExportSave}
           onImportSave={onImportSave}
