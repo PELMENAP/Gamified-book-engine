@@ -10,4 +10,5 @@ When a change adds a function to a per-frame path, add it here in the same commi
 | Area | File | Hot functions |
 |---|---|---|
 | Probe scroll | `apps/probe/src/probes/scroll.ts` | `onFrame` |
+| Reader scroll | `packages/reader-dom/src/scroll-frame.ts` | `onScrollEvent`, `onScrollFrame` |
 

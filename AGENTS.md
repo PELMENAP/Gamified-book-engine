@@ -24,6 +24,7 @@ Read only what the task touches. The Philosophy and Project constraints below ar
 | `.bmd` lexer, parser, AST, parse errors, compiler golden files | [docs/map/compiler.md](docs/map/compiler.md), [docs/SPEC.md](docs/SPEC.md) section 5 |
 | Expression evaluator, core runtime (`@gbe/core`) | [docs/map/core.md](docs/map/core.md), [docs/formats/expr.md](docs/formats/expr.md) |
 | Platform ports, web adapters, save export/import (`@gbe/platform`) | [docs/map/platform.md](docs/map/platform.md), [docs/SECURITY.md](docs/SECURITY.md) |
+| Block rendering, pacing, observers, position restore (`@gbe/reader-dom`) | [docs/map/reader-dom.md](docs/map/reader-dom.md), [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) |
 | Repository checks: docmap, boundaries, guard, leakcheck, budget | [docs/map/tools.md](docs/map/tools.md) |
 | Stage 0 device probe | [docs/map/probe.md](docs/map/probe.md) |
 | Book data, markup, demo chapter, notes | [docs/map/book.md](docs/map/book.md) |

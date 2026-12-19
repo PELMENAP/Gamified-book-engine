@@ -217,3 +217,14 @@ Decision:
 - `createWebShare` uses `navigator.share` (mapping `AbortError` to `'cancelled'`) and `navigator.clipboard.writeText` without touching `copy` event handlers or calling `preventDefault`.
 Reason: covers all Stage 2 web storage/clock/share requirements with deterministic unit tests and strict security boundaries.
 Revert: remove `fake-indexeddb` from `package.json` and `tools/boundaries.json`, and revert `packages/platform/src/`.
+
+## D-0028 · 2026-12-19 · Plain-DOM reader, virtualization window, pacing and zero-dependency fake DOM
+Context: task 2.3 implements `@gbe/reader-dom` rendering, `IntersectionObserver` visibility, position restore, pacing modes, and the zero-allocation scroll frame handler.
+Decision:
+- Render chapters in one `DocumentFragment` using `createTextNode` only; apply presentation via classes (`gbe-block`, `gbe-line`, `gbe-core`, `gbe-word`, `gbe-tempo`, `gbe-ghost`) with zero inline styles and no `content-visibility: auto`.
+- Virtualization uses `DEFAULT_VIRTUALIZE_ABOVE_BLOCKS = 350` and `DEFAULT_WINDOW_RADIUS = 80` wrapper slots (`.gbe-vslot`), disabled whenever `screenReaderMode` is `true`.
+- `resolveEffectivePace` lets reader settings `'flow'` and `'para'` override scene pace, while `'authored'` uses `scenePace`. Under `'para'` and `'word'`, stepping happens strictly on explicit reader input (keyboard, wheel, click/tap, vertical swipe) with zero timers; `prefers-reduced-motion: reduce` marks `word` spans complete immediately.
+- `scroll-frame.ts` keeps all per-frame state in module-level `Float64Array(4)` and `Uint8Array(2)` with named module-level handlers (`onScrollEvent`, `onScrollFrame`) and zero layout reads.
+- Unit tests use a zero-dependency DOM stub (`packages/reader-dom/test/fake-dom.ts`) rather than adding `jsdom` or `happy-dom`.
+Reason: meets CSP, accessibility, and allocation rules with zero new runtime or test dependencies.
+Revert: revert `packages/reader-dom/` and remove the `reader-dom` rows from `AGENTS.md`, `docs/map/README.md`, and `docs/map/HOT_PATHS.md`.
