@@ -23,6 +23,12 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/layer-parser.ts` | `parseLayerBmd`, `formatLayerError`, `LayerFileNode`, `LayerOpNode`, `LayerError` |
 | `packages/compiler/src/merge.ts` | `compileChapter`, `formatCompileError`, `CompileChapterInput`, `CompileChapterResult`, `CompileError` |
 | `packages/compiler/src/ir-codec.ts` | `encodeCompiledChapter`, `decodeCompiledChapter`: deterministic JSON IR codec under `IR_FORMAT = 1` |
+| `packages/compiler/src/lint-types.ts` | `LintDiagnostic`, `ChapterSourceMap`, `CardCostEntry`, `MatrixStats`, `ChapterLintReport`, `BookLintReport`, `formatLintDiagnostic` |
+| `packages/compiler/src/lint-text.ts` | `checkPunctuation`, `checkResolvedVariant`, `countWordsInText`, `textOfResolvedBlock` |
+| `packages/compiler/src/lint-matrix.ts` | `runMatrixLint`, `MAX_MATRIX_VARIANTS` (4096): global matrix and card word-cost report |
+| `packages/compiler/src/lint-local.ts` | `runLocalLint`: exhaustive (`<= 8` predicates) and pairwise (`> 8`) local predicate checks |
+| `packages/compiler/src/lint-dataflow.ts` | `runDataflowLint`: cross-chapter `seen.*`/`fact.*` reads, fallbacks, sensitive-theme checks |
+| `packages/compiler/src/lint.ts` | `lintChapter`, `lintBook`: aggregates matrix, local, dataflow and card coverage reports |
 | `packages/compiler/src/text-output.ts` | `buildSnapshot`, `renderChapterText`: validated snapshot builder and plain-text renderer |
 | `packages/compiler/src/pipeline.ts` | `runChapterPipeline`: `parse → merge → validate → lint → build` pipeline (`encrypt` stubbed for 4.3) |
 | `packages/compiler/src/cli.ts` | `runBookCli`: unified `book` CLI mounting `ids` and `build --target=text` |
@@ -39,6 +45,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/test/fixtures/` | Neutral Russian fixture book (`book.yaml`, `deck.yaml`, `laws.yaml`, `parts/01/ch01/`, `golden/*.txt`) |
 | `packages/compiler/test/smoke.test.ts` | Smoke goldens per card/law/`decay`/`time.night`, CLI delegation, negative flags, `notes/` exclusion |
 | `packages/compiler/test/glossary.test.ts` | `{w word.form}` resolution, stage selection, formatter, negative positions, pipeline integration |
+| `packages/compiler/test/lint.test.ts` | Punctuation, empty scene, missing core, local/pairwise, dataflow, card cost, 9-card matrix timing |
 | `packages/compiler/test/golden-json.ts` | Stable JSON with sorted keys |
 
 ## Data flow
@@ -72,6 +79,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - `createGlossaryTable` sorts words and form keys ascending, requires `nom` for bare `{w word}`, rejects duplicates, and builds stage templates without regex backtracking.
 - `runChapterPipeline` runs `parse → merge → validate → lint → build`, skips `notes/`, splits 1-dot scene files from multi-dot layer files, and reserves `encrypt` for 4.3.
 - `buildSnapshot` reads card/law indices from `deck.yaml`/`laws.yaml` (1-based laws); `renderChapterText` concatenates runs verbatim with blank-line breaks and trailing LF.
+- Linter reads sidecar `ChapterSourceMap` without changing `IR_FORMAT = 1`, never edits punctuation, reuses one `ResolvedChapter`, caps matrix at `4096`, and warns on pairwise fallback.
 
 ## Hot paths
 None.

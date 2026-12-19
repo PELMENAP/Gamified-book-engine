@@ -181,3 +181,14 @@ Decision:
 - In `pipeline.ts`, omitting `snapshot.glossaryStage` selects each word's active stage for the chapter via `selectGlossaryStageIndex`; specifying `snapshot.glossaryStage` overrides the stage uniformly across all words.
 Reason: keeps `IR_FORMAT = 1` backward-compatible, prevents silent fallback on missing Russian cases, and preserves numeric word IDs for tap-to-define in task 5.2.
 Revert: remove `packages/compiler/src/glossary.ts` and the optional `glossary` parameter from `resolve`.
+
+## D-0025 · 2026-12-19 · Compiler linter scopes, punctuation rules and pairwise fallback
+Context: task 1.7 implements the three-scope linter (global matrix, local predicates, whole-book data flow), Russian punctuation boundary checks, and card word-cost reports without modifying `IR_FORMAT = 1`.
+Decision:
+- Source locations for diagnostics come from a sidecar `ChapterSourceMap` returned by `compileChapter` (`blockPos`, `scenePos`, `modPos`), keeping `CompiledChapter` and `IR_FORMAT = 1` unchanged.
+- Global matrix enumerates valid card sets of size `0..MAX_ACTIVE_CARDS` over `affectsText` cards respecting `excludes`, multiplies by referenced law values (`1..N`, with `LAW_UNSET` always covered in baseline), extreme `decay` stages (`0` and max), and `time.night`, pruning unreferenced axes and capping at `MAX_MATRIX_VARIANTS = 4096`.
+- Local predicate checks enumerate all combinations up to 8 predicates (and product `<= 256`; `run.n` uses `1` and `2`, `time.season` uses `SEASON_*`, `factEq` tests unset plus referenced values); above that threshold they switch to a deterministic greedy pairwise covering array with a `pairwise-fallback` warning.
+- Punctuation checks report only (never mutate text): space before `, . ! ? : ; ) »`, doubled punctuation except ellipsis (`...` / `…`) and expressive `!?` / `?!`, missing space after `. ! ? …` before a letter, and empty dialogue dashes (`—` / `–` with no word chars).
+- Whole-book data flow requires every `seen.<id>` and `fact.*` read to have a preceding source on the chapter/block path and warns when a `fact.*` block lacks an unconditional fallback run. Sensitive-theme portrait checks flag default or caller-supplied reproach patterns until full portrait mechanics land in task 6.2.
+Reason: keeps runtime free of lint matrix cost (`docs/OPTIMIZATION.md`), avoids spamming duplicate diagnostics across variants, and flags Russian span-boundary punctuation issues where the author wrote them.
+Revert: remove `packages/compiler/src/lint*.ts` and restore the empty lint hook in `packages/compiler/src/pipeline.ts`.

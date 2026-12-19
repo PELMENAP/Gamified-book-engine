@@ -44,6 +44,21 @@ export type {
 export { formatLayerError, parseLayerBmd } from './layer-parser.ts'
 export type { CompileChapterInput, CompileChapterResult, CompileError, CompileErrorCode } from './merge.ts'
 export { compileChapter, formatCompileError } from './merge.ts'
+export type { LintBookChapterInput, LintBookInput, LintChapterInput } from './lint.ts'
+export { lintBook, lintChapter } from './lint.ts'
+export type { DataflowChapterInput, DataflowLintOptions, FactSourceEntry, PortraitCheckEntry } from './lint-dataflow.ts'
+export type {
+  BookLintReport,
+  CardCostEntry,
+  ChapterLintReport,
+  ChapterSourceMap,
+  LintCode,
+  LintDiagnostic,
+  LintSeverity,
+  MatrixStats,
+} from './lint-types.ts'
+export { formatLintDiagnostic } from './lint-types.ts'
+export { MAX_MATRIX_VARIANTS } from './lint-matrix.ts'
 export type { PlainToken, PlainTokenKind, SpanKind, SpanOpenToken, Token } from './lexer.ts'
 export { lex } from './lexer.ts'
 export type { BlockIdRegistry, ChapterParseResult, ParseResult, SourceFile } from './parser.ts'

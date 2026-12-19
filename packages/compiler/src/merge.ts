@@ -27,6 +27,7 @@ import type {
 } from '@gbe/format'
 import type { BlockNode, InlineNode, ParagraphNode, Position, RawText } from './ast.ts'
 import { formatPosition } from './errors.ts'
+import type { ChapterSourceMap } from './lint-types.ts'
 import { compileExpr } from './expr-compile.ts'
 import type { ExprSymbols } from './expr-compile.ts'
 import { resolveGlossaryRef } from './glossary.ts'
@@ -67,6 +68,7 @@ export interface CompileChapterInput {
 
 export interface CompileChapterResult {
   chapter: CompiledChapter | null
+  sourceMap?: ChapterSourceMap
   errors: CompileError[]
 }
 
@@ -174,6 +176,9 @@ class ChapterCompiler {
   readonly scenes: Scene[] = []
   readonly cues: Cue[] = []
   readonly mods: Mod[] = []
+  readonly blockPos = new Map<string, Position>()
+  readonly scenePos = new Map<string, Position>()
+  readonly modPos: Position[] = []
   private nextBlockIndex = 0
   private synthIdCounter = 0
 
@@ -381,6 +386,7 @@ class ChapterCompiler {
       if (node.kind === 'paragraph') {
         const block = this.lowerParagraph(node, kind, core, optional, themes)
         out.push(block)
+        this.blockPos.set(block.id, node.id?.pos ?? node.pos)
         if (registerTargets && node.id !== null) {
           this.blockById.set(block.id, { block, pos: node.id.pos })
         }
@@ -477,6 +483,7 @@ class ChapterCompiler {
         if (child.kind === 'scene') {
           const firstBlock = this.blocks.length
           const scene = this.compileSceneParams(child.params, firstBlock)
+          if (scene.id.length > 0) this.scenePos.set(scene.id, child.pos)
           this.lowerBlocks(child.children, 'p', false, false, scene.themes, this.blocks, true)
           scene.blockCount = this.blocks.length - firstBlock
           this.scenes.push(scene)
@@ -560,6 +567,7 @@ class ChapterCompiler {
         }
         if (op.kind !== 'remove') mod.blocks = modBlocks
         this.mods.push(mod)
+        this.modPos.push(op.pos)
       }
     }
 
@@ -576,6 +584,11 @@ class ChapterCompiler {
         blocks: this.blocks,
         mods: this.mods,
         cues: this.cues,
+      },
+      sourceMap: {
+        blockPos: this.blockPos,
+        scenePos: this.scenePos,
+        modPos: this.modPos,
       },
       errors: [],
     }

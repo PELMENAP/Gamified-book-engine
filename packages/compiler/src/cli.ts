@@ -8,8 +8,9 @@ import type { SnapshotOptions } from './text-output.ts'
 const USAGE = [
   'Usage:',
   '  book ids [bookDir] [--check]',
+  '  book lint [--book=<dir>] [--chapter=<id>] [--strict]',
   '  book build --target=text [--book=<dir>] [--chapter=<id>] [--cards=a,b] [--laws=k=v,...]',
-  '             [--decay=<n>] [--night] [--season=<name>] [--run=<n>] [--locale=<loc>] [--release]',
+  '             [--decay=<n>] [--night] [--season=<name>] [--run=<n>] [--locale=<loc>] [--release] [--strict]',
   '',
 ].join('\n')
 
@@ -43,6 +44,7 @@ function runBuildCli(argv: readonly string[]): number {
   let bookDir = 'book'
   let chapterId: string | undefined
   let release = false
+  let strict = false
   const snapshot: SnapshotOptions = {}
 
   for (const arg of argv) {
@@ -50,6 +52,8 @@ function runBuildCli(argv: readonly string[]): number {
       snapshot.night = true
     } else if (arg === '--release') {
       release = true
+    } else if (arg === '--strict') {
+      strict = true
     } else if (arg.startsWith('--target=')) {
       const value = arg.slice('--target='.length)
       if (value === 'text' || value === 'encrypt') {
@@ -105,6 +109,7 @@ function runBuildCli(argv: readonly string[]): number {
     bookDir,
     target,
     release,
+    strict,
     snapshot,
     ...(chapterId !== undefined ? { chapterId } : {}),
   })
@@ -117,6 +122,48 @@ function runBuildCli(argv: readonly string[]): number {
   return 0
 }
 
+function runLintCli(argv: readonly string[]): number {
+  let bookDir = 'book'
+  let chapterId: string | undefined
+  let strict = false
+
+  for (const arg of argv) {
+    if (arg === '--strict') {
+      strict = true
+    } else if (arg.startsWith('--book=')) {
+      bookDir = arg.slice('--book='.length)
+    } else if (arg.startsWith('--chapter=')) {
+      chapterId = arg.slice('--chapter='.length)
+    } else {
+      process.stderr.write(`book lint: unknown option "${arg}"\n${USAGE}`)
+      return 1
+    }
+  }
+
+  const result = runChapterPipeline({
+    bookDir,
+    target: 'text',
+    strict,
+    ...(chapterId !== undefined ? { chapterId } : {}),
+  })
+
+  for (const line of result.lintDiagnostics) process.stderr.write(`${line}\n`)
+  if (result.lintReport !== undefined) {
+    const report = result.lintReport
+    const costs = report.cardCosts.map((c) => `${c.cardId}:+${c.addedWords}/-${c.removedWords}`).join(',')
+    process.stdout.write(
+      `lint: ${report.chapterId} variants=${report.matrix.variantsChecked}/${report.matrix.theoreticalVariants} time=${report.matrix.durationMs}ms cards=${costs}\n`,
+    )
+  }
+  if (result.errors.length > 0) {
+    if (result.lintDiagnostics.length === 0) {
+      for (const error of result.errors) process.stderr.write(`${error}\n`)
+    }
+    return 1
+  }
+  return 0
+}
+
 export function runBookCli(argv: readonly string[]): number {
   const command = argv[0]
   if (command === undefined || command === '--help' || command === '-h') {
@@ -125,6 +172,9 @@ export function runBookCli(argv: readonly string[]): number {
   }
   if (command === 'ids') {
     return runBookIdsCli(argv.slice(1))
+  }
+  if (command === 'lint') {
+    return runLintCli(argv.slice(1))
   }
   if (command === 'build') {
     return runBuildCli(argv.slice(1))

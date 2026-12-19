@@ -6,6 +6,9 @@ import { checkReleaseBlockIds, formatBlockIdError } from './block-ids.ts'
 import { loadBook } from './book-loader.ts'
 import { createExprSymbols } from './expr-compile.ts'
 import { createGlossaryTable, toResolvedGlossaryTable } from './glossary.ts'
+import { lintChapter } from './lint.ts'
+import { formatLintDiagnostic } from './lint-types.ts'
+import type { ChapterLintReport } from './lint-types.ts'
 import { compileChapter, formatCompileError } from './merge.ts'
 import type { SourceFile } from './parser.ts'
 import { buildSnapshot, renderChapterText } from './text-output.ts'
@@ -21,6 +24,7 @@ export interface ChapterPipelineOptions {
   chapterId?: string
   target: PipelineTarget
   release?: boolean
+  strict?: boolean
   snapshot?: SnapshotOptions
 }
 
@@ -29,6 +33,7 @@ export interface ChapterPipelineResult {
   chapter: CompiledChapter | null
   output: string | null
   lintDiagnostics: string[]
+  lintReport?: ChapterLintReport
   errors: string[]
 }
 
@@ -215,7 +220,30 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
   }
 
   stages.push('lint')
-  const lintDiagnostics: string[] = []
+  const resolvedGlossary = toResolvedGlossaryTable(
+    glossary,
+    options.snapshot?.glossaryStage === undefined ? selected.chapterId : undefined,
+  )
+  const lintReport = lintChapter({
+    chapter,
+    deck: loaded.deck,
+    laws: loaded.laws?.laws ?? [],
+    defaultLocale: loaded.book.defaultLocale,
+    glossary: resolvedGlossary,
+    ...(merged.sourceMap !== undefined ? { sourceMap: merged.sourceMap } : {}),
+  })
+  const lintDiagnostics = lintReport.diagnostics.map(formatLintDiagnostic)
+  const lintFailed = lintReport.errors.length > 0 || (options.strict === true && lintReport.warnings.length > 0)
+  if (lintFailed) {
+    return {
+      stages,
+      chapter,
+      output: null,
+      lintDiagnostics,
+      lintReport,
+      errors: lintDiagnostics,
+    }
+  }
 
   stages.push('build')
   if (options.target === 'encrypt') {
@@ -224,6 +252,7 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
       chapter,
       output: null,
       lintDiagnostics,
+      lintReport,
       errors: ['target encrypt is not implemented yet; see task 4.3'],
     }
   }
@@ -238,20 +267,17 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
     loaded.laws?.laws ?? [],
   )
   if (snapshotResult.snapshot === null || snapshotResult.errors.length > 0) {
-    return { stages, chapter, output: null, lintDiagnostics, errors: snapshotResult.errors }
+    return { stages, chapter, output: null, lintDiagnostics, lintReport, errors: snapshotResult.errors }
   }
 
   const out = createResolvedChapter()
-  const resolvedGlossary = toResolvedGlossaryTable(
-    glossary,
-    options.snapshot?.glossaryStage === undefined ? selected.chapterId : undefined,
-  )
   resolve(chapter, snapshotResult.snapshot, out, resolvedGlossary)
   return {
     stages,
     chapter,
     output: renderChapterText(out),
     lintDiagnostics,
+    lintReport,
     errors: [],
   }
 }
