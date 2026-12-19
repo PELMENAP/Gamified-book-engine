@@ -49,5 +49,5 @@
       "forbid": ["dom"]
     }
   },
-  "testImports": ["vitest", "fast-check", "node:*"]
+  "testImports": ["vitest", "fast-check", "node:*", "fake-indexeddb", "fake-indexeddb/*"]
 }

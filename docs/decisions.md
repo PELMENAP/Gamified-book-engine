@@ -204,3 +204,16 @@ Decision:
 - Validation bounds for `ReaderSettings`: `fontScale` in `0.5..3`, `lineHeight` in `1..3`, `lastOpenedAt >= 0` finite.
 Reason: keeps `@gbe/core` free of DOM/storage/clock/randomness, matches `docs/SECURITY.md` fail-closed save import rules, and prevents live mutation or lost reading positions across updates.
 Revert: revert `SAVE_SCHEMA_VERSION` to `1`, remove `locale` from `ReaderSettings`, and remove `save-log.ts`, `save.ts`, `snapshot.ts` from `@gbe/core`.
+
+## D-0027 · 2026-12-19 · Platform ports, web adapters, export interval and `fake-indexeddb` 6.2.9
+Context: task 2.2 defines all 9 platform ports and implements the Stage 2 web adapters (`StoragePort`, `ClockPort`, `SharePort`) plus safe save export/import helpers in `@gbe/platform`.
+Checked on npm: `fake-indexeddb` 6.2.9.
+Decision:
+- Pin `"fake-indexeddb": "6.2.9"` in root `devDependencies` and allow it in `tools/boundaries.json` `testImports` only (production boundaries unchanged).
+- Keep `@gbe/platform` decoupled from `@gbe/core`: `importSaveJson` accepts a caller-supplied `validate` callback and enforces a default 1 MiB UTF-8 byte cap before `JSON.parse`.
+- `createIndexedDbStorage` stores `SaveFile` records in database `gbe-reader` (object store `saves`, version `1`) with serialized write transactions; `deleteLog(bookId)` atomically clears `chapters`, `highlights`, and `lastOpenedAt` while preserving `settings` and `locks`.
+- `createWebClock` treats local hours `< 6 || >= 22` as `night: true` and maps months `12,1,2` → winter, `3,4,5` → spring, `6,7,8` → summer, `9,10,11` → autumn.
+- `shouldPromptSaveExport` defaults to a 7-day reminder interval (`7 * 24 * 60 * 60 * 1000` ms).
+- `createWebShare` uses `navigator.share` (mapping `AbortError` to `'cancelled'`) and `navigator.clipboard.writeText` without touching `copy` event handlers or calling `preventDefault`.
+Reason: covers all Stage 2 web storage/clock/share requirements with deterministic unit tests and strict security boundaries.
+Revert: remove `fake-indexeddb` from `package.json` and `tools/boundaries.json`, and revert `packages/platform/src/`.
