@@ -49,7 +49,7 @@
       "forbid": ["capacitor"]
     },
     "tools": {
-      "imports": ["node:*", "vitest", "fast-check"],
+      "imports": ["node:*", "vitest", "fast-check", "playwright"],
       "forbid": ["dom"]
     }
   },

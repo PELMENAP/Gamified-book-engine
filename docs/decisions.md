@@ -239,3 +239,13 @@ Decision:
 - Show the disclosure warning (text may change on return) and device-only privacy notice on the first screen alongside a persisted pacing selector (`authored`, `flow`, `para`).
 Reason: proves the unencrypted browser reader end to end within strict CSP, privacy, and bundle-size boundaries without coupling browser code to compiler or Node APIs.
 Revert: remove `apps/pwa/`, `packages/compiler/src/export-json.ts`, the `apps/pwa` entries in `tsconfig.json`, `tsconfig.test.json`, `tools/boundaries.json`, `.github/workflows/ci.yml`, `.gitignore`, `AGENTS.md`, `docs/map/README.md`, and delete `docs/map/pwa.md`.
+
+## D-0030 · 2026-12-19 · Playwright 1.66.1 benchmark harness and honest Stage 2 gate
+Context: task 2.5 adds a reproducible headless Chromium benchmark (`tools/bench-pwa.ts`) for `apps/pwa` to track cold start, chapter open time, input-to-next-paragraph latency under `para` pacing, longest main-thread task while scrolling, CSP/console errors, and optional heap delta.
+Checked on npm: `playwright` 1.66.1 (updated from 1.65.1 noted in `D-0003`).
+Decision:
+- Pin `"playwright": "1.66.1"` in root `devDependencies` and add `"playwright"` to `tools.imports` in `tools/boundaries.json` (keeping `forbid: ["dom"]` for `tools` and all production package rules unchanged).
+- Implement `tools/bench-pwa.ts` using an ephemeral `127.0.0.1:0` HTTP server with strict MIME types, always closed in `finally`. Pass browser-side probe snippets as string expressions to `page.evaluate` so `tools` keeps zero `DOM` lib dependency and stays free of forbidden globals under `tools/boundaries.ts`.
+- Treat all desktop/Playwright timings strictly as desktop/headless hints (`docs/OPTIMIZATION.md` section 1). Keep task 2.5 open in `docs/ROADMAP.md` until the author measures the same budgets on a mid-range Android device.
+Reason: provides a deterministic regression check for CSP, errors, pacing, and rendering latency while keeping Stage 2 claims honest.
+Revert: remove `playwright` from `package.json` and `tools/boundaries.json`, delete `tools/bench-pwa.ts`, and remove its rows from `docs/map/tools.md` and `docs/map/pwa.md`.

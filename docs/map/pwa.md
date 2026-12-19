@@ -35,3 +35,10 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 
 ## Hot paths
 Uses `attachScrollFrame` / `detachScrollFrame` from `@gbe/reader-dom` (`docs/map/HOT_PATHS.md`).
+
+## Benchmark and Android handoff
+
+- Desktop headless harness: `pnpm bench:pwa` (runs `tools/bench-pwa.ts` against `dist/pwa`, optional `--json <path>`).
+- Checks cold start, chapter open, `para` input latency, scroll `longtask`, DOM stability, heap delta, reload survival, and zero CSP/console errors.
+- Desktop/Playwright numbers are hints only (`docs/OPTIMIZATION.md` section 1), never proof of Stage 2 budgets.
+- Android run: build `dist/pwa`, serve it over HTTPS or LAN (or open via WebView/Chrome on a mid-range Android), capture the same metrics in DevTools/Trace and record them in the Stage 2 report.

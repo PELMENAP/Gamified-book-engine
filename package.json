@@ -19,12 +19,14 @@
     "typecheck": "tsc -b && tsc -p tools && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "probe": "pnpm --filter @gbe/probe dev",
-    "pwa": "pnpm --filter @gbe/pwa dev"
+    "pwa": "pnpm --filter @gbe/pwa dev",
+    "bench:pwa": "node tools/bench-pwa.ts"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",
     "fake-indexeddb": "6.2.9",
     "fast-check": "^4.11.0",
+    "playwright": "1.66.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.2"
