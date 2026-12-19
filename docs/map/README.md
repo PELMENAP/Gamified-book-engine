@@ -11,6 +11,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/platform.md` | `@gbe/platform`: 9 platform ports, IndexedDB/clock/share web adapters, save import/export |
 | `docs/map/reader-dom.md` | `@gbe/reader-dom`: single-fragment DOM renderer, observers, pacing, position restore, scroll-frame |
 | `docs/map/shell.md` | `@gbe/shell`: Preact card picker, accessibility settings, manual privacy-safe error reports |
+| `docs/map/audio.md` | `@gbe/audio`: lazy Web Audio engine, zero-alloc envelopes, visual pulse fallback |
 | `docs/map/crypto.md` | `@gbe/crypto`: pack header layout, answer normalization, base32, golden vectors |
 | `docs/map/tools.md` | Repository checks under `tools/` and CI |
 | `docs/map/probe.md` | `apps/probe`: stage 0 measurements of the platform |

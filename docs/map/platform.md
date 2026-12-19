@@ -9,9 +9,12 @@ Root: `packages/platform/src`. Package: `@gbe/platform`. Tests: `packages/platfo
 | `packages/platform/src/web-storage.ts` | `createIndexedDbStorage`: `StoragePort` over IndexedDB with `persist()` and atomic `deleteLog` |
 | `packages/platform/src/web-clock.ts` | `createWebClock`: `ClockPort` mapping local hour and month to `TimeState` |
 | `packages/platform/src/web-share.ts` | `createWebShare`: `SharePort` over Web Share API and `navigator.clipboard.writeText` |
+| `packages/platform/src/web-haptics.ts` | `createWebHaptics`: `HapticsPort` over `navigator.vibrate`, suppressed under `prefers-reduced-motion` |
+| `packages/platform/src/web-audio-session.ts` | `createWebAudioSession`: `AudioSessionPort` over `visibilitychange`, `pagehide`, and optional `devicechange` |
 | `packages/platform/src/save-file.ts` | `exportSaveJson`, `importSaveJson`, `buildSaveExport`, `createSaveExportFilename`, `shouldPromptSaveExport`, `downloadSaveFile` |
 | `packages/platform/src/index.ts` | The only public surface of the package |
 | `packages/platform/test/web-adapters.test.ts` | `fake-indexeddb` storage tests, clock night/season tests, share tests, save import/export tests |
+| `packages/platform/test/web-audio-haptics.test.ts` | `createWebHaptics` and `createWebAudioSession` event and cleanup tests |
 
 ## Data flow
 
@@ -27,6 +30,7 @@ Root: `packages/platform/src`. Package: `@gbe/platform`. Tests: `packages/platfo
 - `createWebClock` treats local hours `< 6 || >= 22` as `night: true` and maps months `12,1,2` → winter, `3,4,5` → spring, `6,7,8` → summer, `9,10,11` → autumn.
 - `createWebShare` never registers a `copy` handler or calls `preventDefault`; `AbortError` maps to `'cancelled'`.
 - `shouldPromptSaveExport` defaults to a 7-day interval (`DEFAULT_EXPORT_INTERVAL_MS`).
+- `createWebAudioSession` never requests microphone access and removes every event listener on `dispose()`.
 
 ## Hot paths
 None.

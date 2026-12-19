@@ -32,6 +32,7 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 - `apps/pwa` never imports `@gbe/compiler` or `node:*`; fixture JSON generation happens strictly at build time.
 - Settings apply via root CSS classes (`gbe-theme-*`, `gbe-contrast-high`, `gbe-font-simple`, `gbe-scale-*`, `gbe-lh-*`), zero inline styles.
 - Presentation cards apply via `collectPresentationClasses` / `applyPresentationClasses` / `attachPresentationDecorations` without re-running `resolve`.
+- Audio/pulse wire `@gbe/audio`, `createWebHaptics`, and `createWebAudioSession`, unlocking only on user click and using `.gbe-pulse-static` under `prefers-reduced-motion`.
 - Accessibility check: `pnpm check:a11y` runs `tools/check-a11y.ts` (axe, keyboard `Tab`, targets >= 44 px, zero CSP/console errors across 5 screens).
 - Generated apps/pwa/public/packs files are gitignored and never contain `book/notes/` or `book/demo/` text.
 - `decodeChapterIr` validates `IR_FORMAT = 1`, `EXPR_MAX_LENGTH`, `Int16Array` bounds, enum sets, and string/expression indices without throwing.

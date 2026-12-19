@@ -11,4 +11,5 @@ When a change adds a function to a per-frame path, add it here in the same commi
 |---|---|---|
 | Probe scroll | `apps/probe/src/probes/scroll.ts` | `onFrame` |
 | Reader scroll | `packages/reader-dom/src/scroll-frame.ts` | `onScrollEvent`, `onScrollFrame` |
+| Audio envelopes | `packages/audio/src/envelope-frame.ts` | `stepEnvelopes` |
 

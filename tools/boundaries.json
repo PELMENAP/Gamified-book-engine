@@ -45,7 +45,7 @@
       "forbid": ["capacitor"]
     },
     "apps/pwa": {
-      "imports": ["@gbe/format", "@gbe/core", "@gbe/platform", "@gbe/reader-dom", "@gbe/shell", "vite"],
+      "imports": ["@gbe/format", "@gbe/core", "@gbe/platform", "@gbe/reader-dom", "@gbe/audio", "@gbe/shell", "vite"],
       "forbid": ["capacitor"]
     },
     "tools": {

@@ -37,6 +37,9 @@ importers:
 
   apps/pwa:
     dependencies:
+      '@gbe/audio':
+        specifier: workspace:*
+        version: link:../../packages/audio
       '@gbe/core':
         specifier: workspace:*
         version: link:../../packages/core

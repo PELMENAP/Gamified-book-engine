@@ -285,3 +285,14 @@ Decision:
 - Add `applyPresentationClasses` managing only its own class set on a root element via a `WeakMap` so toggling cards never clobbers theme/contrast/pacing classes and never re-runs `resolve`.
 Reason: satisfies `docs/SPEC.md` sections 6, 7, and 11 with strict CSP safety, accessibility, and zero text mutation.
 Revert: remove `packages/core/src/presentation.ts`, `packages/reader-dom/src/presentation.ts`, their tests, the `simplifyVoices` toggle in `@gbe/shell`, and the presentation CSS blocks in `apps/pwa/src/styles.css`.
+
+## D-0034 · 2026-12-20 · Audio engine fades, zero-alloc envelopes, lazy buffers and visual pulse fallback
+Context: task 3.4 implements `@gbe/audio` and the web adapters for `HapticsPort` and `AudioSessionPort` in `@gbe/platform`.
+Decision:
+- Store all envelope state in module-level typed arrays in `packages/audio/src/envelope-frame.ts` (`BUS_AMBIENCE = 0`, `BUS_MUSIC = 1`, `BUS_PULSE = 2`, `BUS_COUNT = 3`) using smoothstep arithmetic inside `stepEnvelopes(dtMs)` with zero per-frame allocations. Mid-fade retargeting always starts from `CURRENT_GAIN` so redirects never click.
+- Default crossfade duration is `800 ms`; interrupt/resume fade duration is `120 ms`.
+- Never instantiate or resume `AudioContext` until `unlock()` is called from an explicit user gesture. Cache decoded audio buffers lazily by track key and deduplicate in-flight loads.
+- `createPulseController` always drives a visual pulse callback alongside optional haptics (`navigator.vibrate`), capping intensity and using a static indicator class under `prefers-reduced-motion`.
+- `createWebAudioSession` listens to `visibilitychange`, `pagehide`, and optional `navigator.mediaDevices` `devicechange` without ever calling `getUserMedia`.
+Reason: keeps sound strictly optional, click-free, low-memory, and accessible on devices without headphones or vibration.
+Revert: remove `packages/audio/src/` (restore empty `index.ts`), `packages/platform/src/web-haptics.ts`, `packages/platform/src/web-audio-session.ts`, their tests, and the audio rows in `AGENTS.md`, `docs/map/README.md`, and `docs/map/HOT_PATHS.md`.

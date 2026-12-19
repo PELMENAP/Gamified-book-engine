@@ -29,8 +29,17 @@ export {
   importSaveJson,
   shouldPromptSaveExport,
 } from './save-file.ts'
+export type {
+  DocumentEventLike,
+  MediaDevicesEventLike,
+  WebAudioSessionOptions,
+  WindowEventLike,
+} from './web-audio-session.ts'
+export { createWebAudioSession } from './web-audio-session.ts'
 export type { WebClockOptions } from './web-clock.ts'
 export { createWebClock } from './web-clock.ts'
+export type { WebHapticsOptions } from './web-haptics.ts'
+export { createWebHaptics } from './web-haptics.ts'
 export type { ShareNavigatorLike, WebShareOptions } from './web-share.ts'
 export { createWebShare } from './web-share.ts'
 export type { IndexedDbStorageOptions, StorageNavigatorLike } from './web-storage.ts'

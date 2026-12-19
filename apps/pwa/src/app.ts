@@ -1,3 +1,5 @@
+import { createAudioEngine, createPulseController } from '@gbe/audio'
+import type { AudioBusName } from '@gbe/audio'
 import {
   buildAtlasEntries,
   buildMotifIndex,
@@ -11,7 +13,9 @@ import {
 import type { CompiledChapter, ReaderSettings, ResolvedChapter, SaveFile } from '@gbe/format'
 import {
   createIndexedDbStorage,
+  createWebAudioSession,
   createWebClock,
+  createWebHaptics,
   createWebShare,
   downloadSaveFile,
   importSaveJson,
@@ -95,6 +99,32 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
   const storage = createIndexedDbStorage()
   const clock = createWebClock()
   const share = createWebShare()
+  const haptics = createWebHaptics()
+  const audioSession = createWebAudioSession()
+  const audioEngine = createAudioEngine()
+  const pulseController = createPulseController({
+    haptics,
+    onVisualPulse: (active) => {
+      const rootEl = document.documentElement
+      if (!active) {
+        rootEl.classList.remove('gbe-pulse-active', 'gbe-pulse-static')
+        return
+      }
+      if (pulseController.isReducedMotion()) {
+        rootEl.classList.remove('gbe-pulse-active')
+        rootEl.classList.add('gbe-pulse-static')
+      } else {
+        rootEl.classList.remove('gbe-pulse-static')
+        rootEl.classList.add('gbe-pulse-active')
+      }
+    },
+  })
+  audioSession.onInterrupt(() => {
+    audioEngine.pauseForInterrupt()
+  })
+  audioSession.onResume(() => {
+    audioEngine.resumeFromInterrupt()
+  })
   void storage.requestPersistence()
 
   let meta: PwaMeta
@@ -152,7 +182,24 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
   let unbindInputs: (() => void) | null = null
   let persistTimer: number | null = null
 
+  const syncAudioBuses = (activeCards: readonly string[], soundEnabled: boolean): void => {
+    const activeSet = new Set(activeCards)
+    const activeBuses = new Set<string>()
+    for (let i = 0; i < meta.deck.cards.length; i++) {
+      const card = meta.deck.cards[i]
+      if (card !== undefined && activeSet.has(card.id) && card.audioBus !== null && card.audioBus.length > 0) {
+        activeBuses.add(card.audioBus)
+      }
+    }
+    const busNames: readonly AudioBusName[] = ['ambience', 'music', 'pulse']
+    for (const bus of busNames) {
+      audioEngine.setBusEnabled(bus, soundEnabled && activeBuses.has(bus))
+    }
+    if (!soundEnabled || !activeBuses.has('pulse')) pulseController.clear()
+  }
+
   const applyActivePresentation = (activeCards: readonly string[]): void => {
+    syncAudioBuses(activeCards, shellState.settings.value.sound)
     const classes = collectPresentationClasses(meta.deck, activeCards, {
       simplifyVoices: shellState.simplifyVoices.value,
     })
@@ -248,6 +295,7 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     activeResolved = resolved
     const rendered = renderChapter(host, resolved)
     activeRendered = rendered
+    if (save.settings.sound) void audioEngine.unlock()
     applyActivePresentation(activeCards)
 
     const scenePace = chapter.scenes[0]?.pace ?? 'para'
@@ -289,6 +337,8 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     save = { ...save, settings: { ...next } }
     applySettingsClasses(next)
     activePacing?.setReaderSetting(next.pacing)
+    if (next.sound) void audioEngine.unlock()
+    syncAudioBuses(shellState.selectedCards.value, next.sound)
     scheduleSave()
   }
 
