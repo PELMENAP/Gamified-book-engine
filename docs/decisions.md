@@ -249,3 +249,14 @@ Decision:
 - Treat all desktop/Playwright timings strictly as desktop/headless hints (`docs/OPTIMIZATION.md` section 1). Keep task 2.5 open in `docs/ROADMAP.md` until the author measures the same budgets on a mid-range Android device.
 Reason: provides a deterministic regression check for CSP, errors, pacing, and rendering latency while keeping Stage 2 claims honest.
 Revert: remove `playwright` from `package.json` and `tools/boundaries.json`, delete `tools/bench-pwa.ts`, and remove its rows from `docs/map/tools.md` and `docs/map/pwa.md`.
+
+## D-0031 · 2026-12-19 · Pure card selection rules, part caps and explicit exclusion rejection
+Context: task 3.1 implements deck selection logic (`getAvailableCards`, `validateCardSelection`, `preselectCards`, `toggleCard`, `swapSenseCard`) in `@gbe/core` driven solely by `DeckSource`.
+Decision:
+- Parse `partId` strictly with `PART_ID_PATTERN` (`/^[0-9]{2}$/`) via base-10 `parseInt`; invalid `partId` yields no available cards unless `unlockedAll` is `true` (post-finale unlocks all cards while keeping `MAX_ACTIVE_CARDS = 4`).
+- Filter eligible cards by `card.unlockPart <= partNumber` preserving `deck.cards` order, then cap to `deck.availableByPart[partId]` when that property is a non-negative integer smaller than the eligible count.
+- Check exclusions symmetrically (`a.excludes.includes(b.id) || b.excludes.includes(a.id)`) even if source data is asymmetric.
+- `toggleCard` rejects adding an excluded card with `{ ok: false, error: { code: 'excluded', cardId, otherCardId } }` rather than silently removing an already chosen card. Removing a selected card always succeeds and never mutates input arrays.
+- `swapSenseCard` swaps two distinct `group === 'sense'` cards in place (preserving length and all non-Sense slots) and validates the resulting selection before accepting.
+Reason: keeps selection logic deterministic, book-agnostic, non-mutating, and safe against accidental slot loss.
+Revert: remove `packages/core/src/cards.ts`, `packages/core/test/cards.test.ts`, and its exports from `packages/core/src/index.ts`.

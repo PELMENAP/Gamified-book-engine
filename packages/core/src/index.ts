@@ -1,3 +1,12 @@
+export type {
+  CardChangeError,
+  CardChangeErrorCode,
+  CardChangeResult,
+  CardValidationError,
+  CardValidationErrorCode,
+  CardValidationResult,
+} from './cards.ts'
+export { getAvailableCards, preselectCards, swapSenseCard, toggleCard, validateCardSelection } from './cards.ts'
 export { evaluate } from './expr-eval.ts'
 export type { ResolvedGlossaryEntry, ResolvedGlossaryForm, ResolvedGlossaryTable } from './resolve.ts'
 export { createResolvedChapter, resolve } from './resolve.ts'

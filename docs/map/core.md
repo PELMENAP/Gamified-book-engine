@@ -10,11 +10,13 @@ Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. F
 | `packages/core/src/save-log.ts` | `encodeBase64`, `decodeBase64`, `encodeChapterLog`, `decodeChapterLog`, `remapChapterLog` |
 | `packages/core/src/save.ts` | `createDefaultSettings`, `createInitialSave`, `migrateSave`, `SaveError`, `MigrateSaveResult` |
 | `packages/core/src/snapshot.ts` | `buildReaderSnapshot`, `resolveReadingPosition`: frozen snapshot and fallback position |
+| `packages/core/src/cards.ts` | `getAvailableCards`, `validateCardSelection`, `preselectCards`, `toggleCard`, `swapSenseCard` |
 | `packages/core/src/index.ts` | The only public surface of the package |
 | `packages/core/test/expr-eval.test.ts` | Per-opcode unit tests and fail-closed checks on malformed bytecode |
 | `packages/core/test/resolve.test.ts` | Layer ordering, priority, whitespace, `core` invariants, decay clamping, `fast-check` properties |
 | `packages/core/test/save.test.ts` | Base64 LE codec, log remapping, v1→v2 migration, future version and corrupt save rejection |
 | `packages/core/test/snapshot.test.ts` | Frozen `ReaderSnapshot` semantics and `resolveReadingPosition` fallback cases |
+| `packages/core/test/cards.test.ts` | Unit and `fast-check` property tests for deck availability, exclusions, preselect, and Sense swaps |
 
 ## Data flow
 
@@ -36,6 +38,9 @@ Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. F
 - `decayStage` clamps `snapshot.decayStages[block.index] ?? 0` to `[0, maxStage]` present among a block's `when`-matching runs.
 - When `glossary` is passed, step 8 substitutes `stages[clamp(snapshot.glossaryStage, 0, stages.length - 1)]` and preserves `ResolvedRun.word`.
 - `buildReaderSnapshot` copies all sets, maps, and typed arrays so later save mutations never affect an open chapter.
+- Card selection rules read `group`, `unlockPart`, `excludes`, and `availableByPart` solely from `DeckSource` (zero hardcoded card IDs).
+- `unlockedAll` exposes all cards while still capping selections at `MAX_ACTIVE_CARDS` (`4`); `toggleCard` rejects conflicts without mutating inputs.
+- `swapSenseCard` replaces one selected `group === 'sense'` card with another available `sense` card in place, preserving all other slots.
 
 ## Hot paths
 None yet; `evaluate` allocates nothing and `resolve` reuses `out.blocks`, `out.runs`, and module-level scratch arrays.
