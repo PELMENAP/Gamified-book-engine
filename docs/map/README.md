@@ -13,6 +13,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/crypto.md` | `@gbe/crypto`: pack header layout, answer normalization, base32, golden vectors |
 | `docs/map/tools.md` | Repository checks under `tools/` and CI |
 | `docs/map/probe.md` | `apps/probe`: stage 0 measurements of the platform |
+| `docs/map/pwa.md` | `apps/pwa`: unencrypted Vite reader, strict CSP, browser IR decoder |
 | `docs/map/book.md` | `book/`: data files, notes exclusion, demo chapter |
 | `docs/map/HOT_PATHS.md` | Code under the zero-allocation rule |
 | `docs/map/INDEX.md` | Generated: packages, workspace deps, lib |

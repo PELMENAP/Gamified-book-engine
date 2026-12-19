@@ -228,3 +228,14 @@ Decision:
 - Unit tests use a zero-dependency DOM stub (`packages/reader-dom/test/fake-dom.ts`) rather than adding `jsdom` or `happy-dom`.
 Reason: meets CSP, accessibility, and allocation rules with zero new runtime or test dependencies.
 Revert: revert `packages/reader-dom/` and remove the `reader-dom` rows from `AGENTS.md`, `docs/map/README.md`, and `docs/map/HOT_PATHS.md`.
+
+## D-0029 · 2026-12-19 · Unencrypted PWA reader, strict CSP and build-time fixture JSON
+Context: task 2.4 creates `apps/pwa` to read a compiled JSON chapter in the browser without encryption, with strict CSP and a 120 KB gzip JS budget.
+Decision:
+- Configure `apps/pwa/vite.config.ts` with `base: './'`, `outDir: '../../dist/pwa'`, `emptyOutDir: true`, `target: 'es2022'`, and `modulePreload: { polyfill: false }`.
+- Enforce a strict CSP meta tag in `apps/pwa/index.html` (`default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'`); all UI and chapter content are built with `createTextNode` and external CSS, with zero inline scripts/styles and no `content-visibility: auto`.
+- Generate chapter JSON (ch01.json) and meta.json under apps/pwa/public/packs at build time from the neutral Russian fixture `packages/compiler/test/fixtures/` via standalone `packages/compiler/src/export-json.ts`; keep that generated directory gitignored so no stale build artifacts or `book/notes/`/`book/demo/` text enter git or `dist/pwa`.
+- Decode IR in the browser with pure `apps/pwa/src/ir-decode.ts` (`decodeChapterIr`, `decodePwaMeta`) validating `IR_FORMAT = 1`, `EXPR_MAX_LENGTH`, `Int16Array` ranges, enum sets, and array bounds fail-closed, keeping `apps/pwa` free of `@gbe/compiler` and `node:*`.
+- Show the disclosure warning (text may change on return) and device-only privacy notice on the first screen alongside a persisted pacing selector (`authored`, `flow`, `para`).
+Reason: proves the unencrypted browser reader end to end within strict CSP, privacy, and bundle-size boundaries without coupling browser code to compiler or Node APIs.
+Revert: remove `apps/pwa/`, `packages/compiler/src/export-json.ts`, the `apps/pwa` entries in `tsconfig.json`, `tsconfig.test.json`, `tools/boundaries.json`, `.github/workflows/ci.yml`, `.gitignore`, `AGENTS.md`, `docs/map/README.md`, and delete `docs/map/pwa.md`.

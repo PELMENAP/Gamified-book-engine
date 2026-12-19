@@ -27,7 +27,11 @@ jobs:
         run: pnpm test
       - name: Build the probe
         run: pnpm --filter @gbe/probe build
-      - name: Size budget
+      - name: Probe size budget
         run: node tools/budget.ts dist/probe
+      - name: Build the PWA
+        run: pnpm --filter @gbe/pwa build
+      - name: PWA size budget
+        run: node tools/budget.ts dist/pwa
       - name: No plaintext in dist
         run: node tools/leakcheck.ts dist --require

@@ -29,6 +29,21 @@ importers:
 
   apps/probe: {}
 
+  apps/pwa:
+    dependencies:
+      '@gbe/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@gbe/format':
+        specifier: workspace:*
+        version: link:../../packages/format
+      '@gbe/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@gbe/reader-dom':
+        specifier: workspace:*
+        version: link:../../packages/reader-dom
+
   packages/audio:
     dependencies:
       '@gbe/format':

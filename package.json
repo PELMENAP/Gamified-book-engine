@@ -18,7 +18,8 @@
     "book:ids": "node packages/compiler/src/cli-ids.ts",
     "typecheck": "tsc -b && tsc -p tools && tsc -p tsconfig.test.json",
     "test": "vitest run",
-    "probe": "pnpm --filter @gbe/probe dev"
+    "probe": "pnpm --filter @gbe/probe dev",
+    "pwa": "pnpm --filter @gbe/pwa dev"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+apps/pwa/public/packs/
 *.tsbuildinfo
 .vite/
 playwright-report/

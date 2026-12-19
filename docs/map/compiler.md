@@ -32,6 +32,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/text-output.ts` | `buildSnapshot`, `renderChapterText`: validated snapshot builder and plain-text renderer |
 | `packages/compiler/src/pipeline.ts` | `runChapterPipeline`: `parse → merge → validate → lint → build` pipeline (`encrypt` stubbed for 4.3) |
 | `packages/compiler/src/cli.ts` | `runBookCli`: unified `book` CLI mounting `ids` and `build --target=text` |
+| `packages/compiler/src/export-json.ts` | `exportChapterJson`: standalone CLI exporting compiled IR JSON and `meta.json` for `apps/pwa` |
 | `packages/compiler/src/index.ts` | The only public surface of the package |
 | `packages/compiler/test/golden/` | `*.bmd` inputs and `*.ast.json` dumps; `GOLDEN_UPDATE=1` rewrites the dumps |
 | `packages/compiler/test/parse.test.ts` | Golden comparison |

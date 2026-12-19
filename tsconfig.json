@@ -9,6 +9,7 @@
     { "path": "packages/audio" },
     { "path": "packages/platform" },
     { "path": "packages/shell" },
-    { "path": "apps/probe" }
+    { "path": "apps/probe" },
+    { "path": "apps/pwa" }
   ]
 }

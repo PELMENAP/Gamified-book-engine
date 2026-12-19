@@ -1,0 +1,37 @@
+# Unencrypted PWA reader
+Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pwa`. Budget: 122 880 bytes gzip JS excluding `packs/`, `audio/`, `v/`.
+
+## Entry points
+
+| File | Defines |
+|---|---|
+| `apps/pwa/index.html` | Strict CSP meta tag, external stylesheet and module entry (`lang="ru"`) |
+| `apps/pwa/vite.config.ts` | Vite config (`base: './'`, `outDir: '../../dist/pwa'`, `target: 'es2022'`, `modulePreload: { polyfill: false }`) |
+| `apps/pwa/src/styles.css` | Accessible reader and disclosure styles, system theme/contrast/reduced-motion, 44 px targets |
+| `apps/pwa/src/main.ts` | Bootstraps `mountPwaApp` on `#app` |
+| `apps/pwa/src/app.ts` | `mountPwaApp`, `DISCLOSURE_TEXT`, `PRIVACY_TEXT`: disclosure screen, IndexedDB save/restore, reader lifecycle |
+| `apps/pwa/src/ir-decode.ts` | `decodeChapterIr`, `decodePwaMeta`, `PwaMeta`, `DecodeResult`: pure browser `IR_FORMAT = 1` decoder |
+| `apps/pwa/test/ir-decode.test.ts` | Positive/negative decoder tests and Russian disclosure/privacy notice checks |
+| `packages/compiler/src/export-json.ts` | `exportChapterJson`: build-time CLI writing fixture JSON and meta.json into apps/pwa/public/packs |
+
+## Data flow
+
+1. `prepare:content` runs `packages/compiler/src/export-json.ts` on `packages/compiler/test/fixtures/` to emit gitignored packs/ch01.json and packs/meta.json.
+2. `mountPwaApp` creates IndexedDB storage (`createIndexedDbStorage`) and clock (`createWebClock`), requests persistence, and fetches packs/meta.json and packs/ch01.json.
+3. `decodePwaMeta` and `decodeChapterIr` validate both payloads fail-closed and reconstruct `Int16Array` expression bytecodes.
+4. Saved state is loaded and validated with `migrateSave` (falling back to `createInitialSave`).
+5. First screen shows `DISCLOSURE_TEXT`, `PRIVACY_TEXT`, pacing selector (`authored` / `flow` / `para`), and a start/continue button.
+6. Opening the chapter builds a frozen `ReaderSnapshot`, calls `resolve` and `renderChapter`, binds pacing/observer/scroll-frame, and calls `restoreReadingPosition`.
+7. Position is captured and saved on `visibilitychange` (`hidden`), `pagehide`, and returning to the disclosure screen; pacing changes debounce-save in IndexedDB.
+
+## Invariants
+
+- CSP forbids `unsafe-inline`, `unsafe-eval`, inline scripts/styles, external origins, `object-src`, and form actions.
+- Text reaches the DOM only through `document.createTextNode` and `@gbe/reader-dom`; no `innerHTML` or `style=` attributes.
+- No `content-visibility: auto` and no `preventDefault` in any `copy` handler.
+- `apps/pwa` never imports `@gbe/compiler` or `node:*`; fixture JSON generation happens strictly at build time.
+- Generated apps/pwa/public/packs files are gitignored and never contain `book/notes/` or `book/demo/` text.
+- `decodeChapterIr` validates `IR_FORMAT = 1`, `EXPR_MAX_LENGTH`, `Int16Array` bounds, enum sets, and string/expression indices without throwing.
+
+## Hot paths
+Uses `attachScrollFrame` / `detachScrollFrame` from `@gbe/reader-dom` (`docs/map/HOT_PATHS.md`).

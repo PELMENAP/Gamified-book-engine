@@ -44,6 +44,10 @@
       "imports": ["vite"],
       "forbid": ["capacitor"]
     },
+    "apps/pwa": {
+      "imports": ["@gbe/format", "@gbe/core", "@gbe/platform", "@gbe/reader-dom", "vite"],
+      "forbid": ["capacitor"]
+    },
     "tools": {
       "imports": ["node:*", "vitest", "fast-check"],
       "forbid": ["dom"]
