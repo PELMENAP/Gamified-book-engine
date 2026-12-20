@@ -1,17 +1,18 @@
 import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  DEFAULT_MAX_DECOMPRESSED_BYTES, deriveCek, deriveChunkIdHash, derivePackFilename, encodeKeyring, encryptPack,
-  KEYRING_MAX_ENTRIES, sha256Hex, signManifest, verifySignedManifest, type KeyringEntry,
+  decodeKeyring, DEFAULT_MAX_DECOMPRESSED_BYTES, deriveCek, deriveChunkIdHash, derivePackFilename, encodeKeyring,
+  encryptPack, KEYRING_MAX_ENTRIES, sha256Hex, signManifest, verifyPackDigest, verifySignedManifest, type KeyringEntry,
 } from '@gbe/crypto'
 import { MANIFEST_FORMAT, type ChannelConfig, type Manifest } from '@gbe/format'
 import { chapterMeta } from './chapter-meta.ts'
 import { encodeCompiledChapter } from './ir-codec.ts'
 import { compileEncryptedBook } from './pipeline.ts'
-import { loadOrCreateTestKeys } from './test-keys.ts'
+import { loadExistingTestKeys, loadOrCreateTestKeys } from './test-keys.ts'
 
+const WEB: ChannelConfig = { channel: 'web', license: 'code', packs: 'downloaded', serviceWorker: true, edition: 'full' }
 const CHANNELS: readonly ChannelConfig[] = [
-  { channel: 'web', license: 'code', packs: 'downloaded', serviceWorker: true, edition: 'full' },
+  WEB,
   { channel: 'ios', license: 'store-paid', packs: 'bundled', serviceWorker: false, edition: 'full' },
   { channel: 'android', license: 'store-paid', packs: 'bundled', serviceWorker: false, edition: 'full' },
 ]
@@ -21,36 +22,65 @@ const PUBLIC_KEY = 'signing-public.jwk.json'
 const CHANNEL = 'channel.json'
 const KEYRING = 'keyring.bin'
 const MIN_RUNTIME = '1.0'
-type TestKeys = Awaited<ReturnType<typeof loadOrCreateTestKeys>>
+const MAX_ENVELOPE_BYTES = 2 * 1024 * 1024
+type TestKeys = Awaited<ReturnType<typeof loadExistingTestKeys>>
 
-function channelDirectory(root: string, config: ChannelConfig): string {
+function channelDirectory(root: string, config: ChannelConfig, create: boolean): string {
   const dist = join(root, 'dist')
   const target = join(dist, config.channel)
   for (const dir of [dist, target]) {
-    if (!lstatSync(dir, { throwIfNoEntry: false })) mkdirSync(dir)
+    if (create && !lstatSync(dir, { throwIfNoEntry: false })) mkdirSync(dir)
     if (!lstatSync(dir).isDirectory()) throw new Error('Invalid channel directory')
   }
   return target
 }
 
-async function previousPacks(dir: string, config: ChannelConfig, manifest: Manifest, keys: TestKeys) {
+async function readTrustedBuild(dir: string, config: ChannelConfig, bookId: string, keys: TestKeys) {
   const files = readdirSync(dir, { withFileTypes: true })
-  if (!files.length) return []
+  if (!files.length) return null
   const envelope = files.find((item) => item.name === MANIFEST)
-  if (!envelope?.isFile()) throw new Error('Unmanaged output directory')
+  if (!envelope?.isFile() || lstatSync(join(dir, MANIFEST)).size > MAX_ENVELOPE_BYTES) {
+    throw new Error('Unmanaged output directory')
+  }
   const previous = await verifySignedManifest(
     JSON.parse(readFileSync(join(dir, MANIFEST), 'utf8')),
     new Map([[keys.keyId, keys.publicKey]]),
-    { expectedBookId: manifest.bookId },
+    { expectedBookId: bookId },
   )
-  if (!previous.ok || previous.manifest.contentVersion > manifest.contentVersion) throw new Error('Invalid previous build')
+  if (!previous.ok) throw new Error('Invalid previous build')
   const old = previous.manifest.packs.map((entry) => entry.file)
   const allowed = new Set([MANIFEST, PUBLIC_KEY, CHANNEL, KEYRING, ...old])
   for (const file of files) {
     if (file.isDirectory() && file.name === 'v' && config.license === 'code') continue
     if (!file.isFile() || !allowed.has(file.name)) throw new Error('Unmanaged output file')
   }
-  return old
+  return previous.manifest
+}
+
+export async function verifyTestWebBuild(root: string, bookId: string, contentVersion: number) {
+  const dir = channelDirectory(root, WEB, false)
+  const keys = await loadExistingTestKeys(root, bookId, WEB.edition)
+  const manifest = await readTrustedBuild(dir, WEB, bookId, keys)
+  if (!manifest || manifest.contentVersion !== contentVersion || !manifest.packs.length) {
+    throw new Error('Missing matching web build')
+  }
+  let validChannel = false
+  let validKeyring = false
+  for (const entry of [...manifest.assets, ...manifest.packs]) {
+    const path = join(dir, entry.file)
+    const info = lstatSync(path)
+    if (!info.isFile() || info.size !== entry.size) throw new Error('Invalid web build file')
+    const bytes = readFileSync(path)
+    if (!(await verifyPackDigest(bytes, entry)).ok) throw new Error('Wrong file digest')
+    if (entry.file === CHANNEL) validChannel = bytes.toString('utf8') === JSON.stringify(WEB)
+    if (entry.file === KEYRING) {
+      const ring = await decodeKeyring(bytes, keys.ek)
+      validKeyring = ring.ok && ring.entries.length === manifest.packs.length &&
+        ring.entries.every((item) => item.contentVersion === contentVersion && !item.isPreview)
+    }
+  }
+  if (!validChannel || !validKeyring) throw new Error('Invalid web build')
+  return { dir, master: keys.master, ek: keys.ek }
 }
 
 function writeBuild(dir: string, files: Map<string, Uint8Array>, old: string[]): void {
@@ -76,12 +106,13 @@ export async function buildTestChannel(root: string, bookDir: string, channel: s
   const { book, deck, parts, laws, chapters } = compileEncryptedBook(bookDir, strict)
   if (chapters.length * 2 > KEYRING_MAX_ENTRIES) throw new Error('Too many chapters')
   const keys = await loadOrCreateTestKeys(root, book.id, config.edition)
-  const dir = channelDirectory(root, config)
+  const dir = channelDirectory(root, config, true)
   const { contentVersion } = book
   const manifest: Manifest = {
     format: MANIFEST_FORMAT, bookId: book.id, contentVersion, minRuntime: MIN_RUNTIME, packs: [], assets: [],
   }
-  const old = await previousPacks(dir, config, manifest, keys)
+  const previous = await readTrustedBuild(dir, config, book.id, keys)
+  if (previous && previous.contentVersion > contentVersion) throw new Error('Invalid previous build')
   const files = new Map<string, Uint8Array>()
   const entries: KeyringEntry[] = []
 
@@ -112,5 +143,5 @@ export async function buildTestChannel(root: string, bookDir: string, channel: s
   if (!checked.ok) throw new Error('Invalid signing key pair')
   files.set(PUBLIC_KEY, UTF8.encode(JSON.stringify({ ...keys.publicJwk, kid: keys.keyId })))
   files.set(MANIFEST, UTF8.encode(JSON.stringify(signed)))
-  writeBuild(dir, files, old)
+  writeBuild(dir, files, previous?.packs.map((pack) => pack.file) ?? [])
 }

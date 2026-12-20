@@ -1,5 +1,5 @@
 import { toHex } from './hex.ts'
-import { importAesGcmKey, toArrayBufferBytes } from './keys.ts'
+import { importAesGcmKey, isEditionKey, toArrayBufferBytes } from './keys.ts'
 import {
   KEYRING_CIPHERTEXT_OFFSET,
   KEYRING_ENTRY_COUNT_OFFSET,
@@ -122,6 +122,15 @@ export async function encodeKeyring(
 }
 
 export async function decodeKeyring(bytes: Uint8Array, ekBytes: Uint8Array): Promise<DecodeKeyringResult> {
+  return readKeyring(bytes, ekBytes)
+}
+
+export async function decodeKeyringWithKey(bytes: Uint8Array, ek: CryptoKey): Promise<DecodeKeyringResult> {
+  if (!isEditionKey(ek)) return { ok: false, error: 'auth-failed' }
+  return readKeyring(bytes, ek)
+}
+
+async function readKeyring(bytes: Uint8Array, ek: Uint8Array | CryptoKey): Promise<DecodeKeyringResult> {
   if (bytes.byteLength < KEYRING_MIN_SIZE) return { ok: false, error: 'too-short' }
   for (let i = 0; i < KEYRING_MAGIC_SIZE; i++) {
     if (bytes[KEYRING_MAGIC_OFFSET + i] !== KEYRING_MAGIC.charCodeAt(i)) {
@@ -134,12 +143,15 @@ export async function decodeKeyring(bytes: Uint8Array, ekBytes: Uint8Array): Pro
   const headerView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const entryCount = headerView.getUint16(KEYRING_ENTRY_COUNT_OFFSET, true)
   if (entryCount > KEYRING_MAX_ENTRIES) return { ok: false, error: 'too-many-entries' }
+  if (bytes.byteLength !== KEYRING_MIN_SIZE + entryCount * KEYRING_ENTRY_SIZE) {
+    return { ok: false, error: 'auth-failed' }
+  }
 
   const nonce = bytes.subarray(KEYRING_NONCE_OFFSET, KEYRING_NONCE_OFFSET + KEYRING_NONCE_SIZE)
   const header = bytes.subarray(0, KEYRING_HEADER_SIZE)
   let payload: Uint8Array
   try {
-    const aesKey = await importAesGcmKey(ekBytes, ['decrypt'])
+    const aesKey = ek instanceof Uint8Array ? await importAesGcmKey(ek, ['decrypt']) : ek
     const decrypted = await globalThis.crypto.subtle.decrypt(
       {
         name: 'AES-GCM',
@@ -155,10 +167,17 @@ export async function decodeKeyring(bytes: Uint8Array, ekBytes: Uint8Array): Pro
     return { ok: false, error: 'auth-failed' }
   }
 
+  try {
+    return parseKeyringEntries(payload, entryCount)
+  } finally {
+    payload.fill(0)
+  }
+}
+
+function parseKeyringEntries(payload: Uint8Array, entryCount: number): DecodeKeyringResult {
   if (payload.byteLength !== entryCount * KEYRING_ENTRY_SIZE) {
     return { ok: false, error: 'invalid-payload' }
   }
-
   const payloadView = new DataView(payload.buffer, payload.byteOffset, payload.byteLength)
   const seen = new Set<string>()
   const entries: KeyringEntry[] = []
@@ -170,6 +189,7 @@ export async function decodeKeyring(bytes: Uint8Array, ekBytes: Uint8Array): Pro
     )
     const contentVersion = payloadView.getUint32(base + KEYRING_ENTRY_VERSION_OFFSET, true)
     const flags = payload[base + KEYRING_ENTRY_FLAGS_OFFSET] ?? 0
+    if (flags !== 0 && flags !== KEYRING_ENTRY_FLAG_PREVIEW) return { ok: false, error: 'invalid-payload' }
     const key = payload.slice(
       base + KEYRING_ENTRY_KEY_OFFSET,
       base + KEYRING_ENTRY_KEY_OFFSET + KEYRING_ENTRY_KEY_SIZE,

@@ -370,3 +370,18 @@ The gate requires a saved reading position and reports counts without echoing ma
 Use `pnpm check:leaks dist/web --fixture --reader` for the local fixture check after building the web channel and PWA.
 
 To revert, remove the test channel command and its CI steps together, retaining the general output scan.
+
+## D-0041 · 2026-12-20 · Activation on static hosting
+
+Task 4.4 uses a separate 128-bit random code for every activation file. The [activation format](formats/activation.md) reuses the authenticated keyring layout.
+The web adapter requests only the hashed name under `/v/` and bypasses the HTTP cache. Service workers must also bypass this directory.
+The local edition key is a non-extractable AES-GCM key in IndexedDB scoped by book and edition.
+Removing a hosted file stops new activations once the change reaches the host. Existing devices can still read offline.
+Code sharing is an accepted risk.
+
+Run `pnpm book codes --book=packages/compiler/test/fixtures --count=2 --test-keys` against a verified web test build.
+The author selected a UTF-8 text export with one grouped code per line. Each batch also has an encrypted copy under a distinct key derived from MASTER.
+Both files stay in the ignored local test key directory. Only encrypted activation files enter the web channel.
+Treat the sales export as a secret and remove it after transfer to the sales platform.
+
+To revert, remove the code command, activation codec and web adapters. Retain the author's private exports and key material.

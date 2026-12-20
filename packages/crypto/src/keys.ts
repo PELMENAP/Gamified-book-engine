@@ -2,6 +2,7 @@ import { base32Encode } from './base32.ts'
 import { PACK_CHUNK_ID_HASH_SIZE, PACK_NONCE_SIZE } from './pack-layout.ts'
 
 export const KEY_SIZE_BYTES = 32
+export const ACTIVATION_CODE_BYTES = 16
 export const PACK_FILENAME_HMAC_BYTES = 16
 
 const UTF8 = new TextEncoder()
@@ -12,10 +13,17 @@ export function toArrayBufferBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   return copy
 }
 
-function assertKeyLength(bytes: Uint8Array, label: string): void {
-  if (bytes.byteLength !== KEY_SIZE_BYTES) {
-    throw new RangeError(`${label} must be ${KEY_SIZE_BYTES} bytes`)
+function assertKeyLength(bytes: Uint8Array, label: string, length = KEY_SIZE_BYTES): void {
+  if (bytes.byteLength !== length) {
+    throw new RangeError(`${label} must be ${length} bytes`)
   }
+}
+
+export function isEditionKey(key: unknown): key is CryptoKey {
+  return typeof CryptoKey !== 'undefined' && key instanceof CryptoKey && key.type === 'secret' &&
+    !key.extractable && key.algorithm.name === 'AES-GCM' && 'length' in key.algorithm &&
+    key.algorithm.length === KEY_SIZE_BYTES * 8 && key.usages.length === 2 &&
+    key.usages.includes('encrypt') && key.usages.includes('decrypt')
 }
 
 export async function importAesGcmKey(
@@ -36,8 +44,9 @@ async function deriveHkdfKeyBytes(
   secretBytes: Uint8Array,
   saltText: string,
   infoText: string,
+  inputBytes = KEY_SIZE_BYTES,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  assertKeyLength(secretBytes, 'HKDF input key')
+  assertKeyLength(secretBytes, 'HKDF input key', inputBytes)
   const baseKey = await globalThis.crypto.subtle.importKey(
     'raw',
     toArrayBufferBytes(secretBytes),
@@ -80,6 +89,10 @@ export async function deriveWrapKey(
   purpose: string,
 ): Promise<Uint8Array<ArrayBuffer>> {
   return deriveHkdfKeyBytes(ekBytes, bookId, `gbe:wrap:v1|${purpose}`)
+}
+
+export function deriveActivationWrapKey(code: Uint8Array, bookId: string): Promise<Uint8Array<ArrayBuffer>> {
+  return deriveHkdfKeyBytes(code, bookId, 'gbe:wrap:v1|wrap', ACTIVATION_CODE_BYTES)
 }
 
 export async function deriveChunkIdHash(chunkId: string): Promise<Uint8Array<ArrayBuffer>> {

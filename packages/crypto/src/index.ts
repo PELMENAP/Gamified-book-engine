@@ -1,6 +1,10 @@
 export * from './pack-layout.ts'
 export * from './pack-header.ts'
-export * from './keys.ts'
+export {
+  KEY_SIZE_BYTES, PACK_FILENAME_HMAC_BYTES, toArrayBufferBytes, importAesGcmKey, isEditionKey,
+  deriveCek, derivePreviewKey, deriveWrapKey, deriveChunkIdHash, derivePackFilename, generateRandomNonce,
+} from './keys.ts'
+export * from './activation.ts'
 export * from './compression.ts'
 export * from './pack.ts'
 export * from './keyring-layout.ts'

@@ -31,10 +31,11 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/lint.ts` | `lintChapter`, `lintBook`: aggregates matrix, local, dataflow and card coverage reports |
 | `packages/compiler/src/text-output.ts` | `buildSnapshot`, `renderChapterText`: validated snapshot builder and plain-text renderer |
 | `packages/compiler/src/pipeline.ts` | `runChapterPipeline`: parse, merge, validate, lint and build. `compileEncryptedBook` collects the full IR of each declared chapter in reading order |
-| `packages/compiler/src/cli.ts` | `runBookCli`: unified `book` CLI for ids, lint, text and encrypted channel builds |
+| `packages/compiler/src/cli.ts` | `runBookCli`: unified `book` CLI for ids, lint, text, encrypted channel builds and codes |
+| `packages/compiler/src/codes.ts` | `runCodesCli`, `issueTestCodes`: grouped sales export, encrypted ledger and one static activation file per code |
 | `packages/compiler/src/chapter-meta.ts` | `chapterMeta` shares reader metadata between JSON export and encryption |
-| `packages/compiler/src/test-keys.ts` | `loadOrCreateTestKeys`, `loadExistingTestKeys`: local test keys scoped to book and edition, never distributed |
-| `packages/compiler/src/encrypt.ts` | `buildTestChannel`: web, iOS and Android profiles, encrypted packs, keyring, signed manifest and separate public JWK for app embedding |
+| `packages/compiler/src/test-keys.ts` | `testKeyDirectory`, `loadOrCreateTestKeys`, `loadExistingTestKeys`: local test keys scoped to book and edition, never distributed |
+| `packages/compiler/src/encrypt.ts` | `buildTestChannel`, `verifyTestWebBuild`: channel profiles, encrypted packs, keyring, signed manifest and separate public JWK for app embedding |
 | `packages/compiler/src/export-json.ts` | `exportChapterJson`: standalone CLI exporting compiled IR JSON and `meta.json` for `apps/pwa` |
 | `packages/compiler/src/previews.ts` | `validateCardPreviews`, `formatCardCostReport`, `formatPreviewError`: preview checks and cost summary |
 | `packages/compiler/src/index.ts` | The only public surface of the package |
@@ -50,6 +51,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/test/fixtures/` | Neutral Russian fixture book (`book.yaml`, `deck.yaml`, `laws.yaml`, `parts/01/ch01/`, `golden/*.txt`) |
 | `packages/compiler/test/smoke.test.ts` | Smoke goldens per card/law/`decay`/`time.night`, CLI delegation, negative flags, `notes/` exclusion |
 | `packages/compiler/test/encrypt.test.ts` | Temporary test builds, signature and digest verification, keyring and IR decryption, metadata, key reuse and nonce rotation |
+| `packages/compiler/test/codes.test.ts` | Batch creation, sales and ledger round trip, code activation, tampering and missing keys |
 | `packages/compiler/test/glossary.test.ts` | `{w word.form}` resolution, stage selection, formatter, negative positions, pipeline integration |
 | `packages/compiler/test/lint.test.ts` | Punctuation, empty scene, missing core, local/pairwise, dataflow, card cost, 9-card matrix timing |
 | `packages/compiler/test/previews.test.ts` | All 16 real `book/previews/` checks, path traversal/brace/syntax negatives, cost report |
@@ -89,6 +91,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - Each chapter gets two packs in manifest order. Chunk ids are `chapter:<id>` for the IR and `deck:<id>` for the matching reader metadata.
 - The signed assets include the keyring and channel configuration. The app pins the public JWK locally before accepting downloads.
 - A rebuild verifies the previous manifest, preserves web activation files and removes only obsolete packs from that manifest.
+- `book codes --count=2 --test-keys` checks the existing web signature, content version, digests, profile and edition key before issuing 1–1000 test codes.
+- The author keeps one grouped code per line and an encrypted copy under ignored local keys. Only wrapped keys go to the web activation directory.
 - `buildSnapshot` reads card/law indices from `deck.yaml`/`laws.yaml` (1-based laws); `renderChapterText` concatenates runs verbatim with blank-line breaks and trailing LF.
 - Linter reads sidecar `ChapterSourceMap` without changing `IR_FORMAT = 1`, never edits punctuation, reuses one `ResolvedChapter`, caps matrix at `4096`, and warns on pairwise fallback.
 

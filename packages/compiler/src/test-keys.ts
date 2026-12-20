@@ -10,7 +10,7 @@ const SIGNING_ALGORITHM = { name: 'ECDSA', namedCurve: 'P-256' }
 const MAX_KEY_FILE_BYTES = 4096
 type Edition = ChannelConfig['edition']
 
-function keyDirectory(root: string, create: boolean): string {
+export function testKeyDirectory(root: string, create: boolean): string {
   let directory = root
   for (const name of ['keys', 'gbe-test']) {
     directory = join(directory, name)
@@ -26,7 +26,7 @@ function readSecret(value: unknown): Uint8Array<ArrayBuffer> {
 }
 
 async function openTestKeys(root: string, bookId: string, edition: Edition, create: boolean) {
-  const directory = keyDirectory(root, create)
+  const directory = testKeyDirectory(root, create)
   const scope = await sha256Hex(new TextEncoder().encode(JSON.stringify([bookId, edition])))
   const path = join(directory, `${scope}.test.json`)
   const previous = lstatSync(path, { throwIfNoEntry: false })
@@ -61,8 +61,8 @@ async function openTestKeys(root: string, bookId: string, edition: Edition, crea
 }
 
 export async function loadExistingTestKeys(root: string, bookId: string, edition: Edition) {
-  const { master, ek } = await openTestKeys(root, bookId, edition, false)
-  return { master, ek }
+  const { master, ek, publicKey, keyId } = await openTestKeys(root, bookId, edition, false)
+  return { master, ek, publicKey, keyId }
 }
 
 export async function loadOrCreateTestKeys(root: string, bookId: string, edition: Edition) {
