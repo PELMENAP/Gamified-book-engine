@@ -1,3 +1,5 @@
+export type { AnnounceAudioKind, AnnounceLockState, LiveAnnouncer, LiveAnnouncerOptions } from './announcer.ts'
+export { createLiveAnnouncer } from './announcer.ts'
 export type { VisibilityObserverHandle, VisibilityObserverOptions, VisibilitySample } from './observer.ts'
 export { createVisibilityObserver } from './observer.ts'
 export type { PacingController, PacingControllerOptions, PacingState } from './pacing.ts'

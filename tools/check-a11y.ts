@@ -96,6 +96,17 @@ const CHECK_TARGETS_SCRIPT = `
 })()
 `
 
+const CHECK_LANDMARKS_SCRIPT = `
+(() => {
+  const d = globalThis.document;
+  return {
+    hasMain: d.querySelector('main') !== null,
+    hasH1: d.querySelector('h1') !== null,
+    hasPoliteLive: d.querySelector('[role="status"][aria-live="polite"]') !== null,
+  };
+})()
+`
+
 const INIT_CSP_SCRIPT = `
 (() => {
   const w = globalThis;
@@ -161,6 +172,21 @@ export async function runA11yCheck(dir = 'dist/pwa'): Promise<void> {
     await page.getByRole('button', { name: 'Сообщить об ошибке' }).click()
     await page.getByRole('dialog', { name: 'Отчёт об ошибке' }).waitFor({ state: 'visible' })
     results.push(await inspectScreen(page, 'error-dialog'))
+    await page.getByRole('dialog', { name: 'Отчёт об ошибке' }).getByRole('button', { name: 'Закрыть' }).click()
+
+    await page.getByRole('button', { name: /Режим скринридера/ }).click()
+    await page.getByRole('button', { name: 'Закрыть' }).click()
+    await page.locator('.gbe-block').first().waitFor({ state: 'visible' })
+    results.push(await inspectScreen(page, 'reader-sr-mode'))
+
+    const landmarks = (await page.evaluate(CHECK_LANDMARKS_SCRIPT)) as {
+      hasMain: boolean
+      hasH1: boolean
+      hasPoliteLive: boolean
+    }
+    if (!landmarks.hasMain) throw new Error('missing <main> landmark')
+    if (!landmarks.hasH1) throw new Error('missing <h1> heading in reader screen-reader mode')
+    if (!landmarks.hasPoliteLive) throw new Error('missing polite live region ([role="status"][aria-live="polite"])')
 
     const cspViolations = (await page.evaluate('globalThis.__gbeCspViolations || []')) as string[]
     const errors: string[] = []
@@ -173,7 +199,7 @@ export async function runA11yCheck(dir = 'dist/pwa'): Promise<void> {
     if (consoleErrors.length > 0) errors.push(`console errors: ${consoleErrors.join('; ')}`)
     if (pageErrors.length > 0) errors.push(`page errors: ${pageErrors.join('; ')}`)
     if (errors.length > 0) throw new Error(errors.join('\n'))
-    console.log('a11y: ok (0 violations across 5 screens, keyboard reachable, targets >= 44px, 0 CSP/console errors)')
+    console.log('a11y: ok (0 violations across 6 screens, landmarks + live region ok, keyboard reachable, targets >= 44px, 0 CSP/console errors)')
   } finally {
     if (browser !== null) await browser.close()
     await stopServer(server)

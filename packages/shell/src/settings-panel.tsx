@@ -6,6 +6,7 @@ export interface SettingsPanelProps {
   locales: readonly Locale[]
   onSettingsChange(next: ReaderSettings): void
   onSimplifyVoicesChange?: ((next: boolean) => void) | undefined
+  onScreenReaderModeChange?: ((next: boolean) => void) | undefined
   onClearLog(): void
   onExportSave(): void
   onImportSave(file: File): void
@@ -21,6 +22,7 @@ export function SettingsPanel({
   locales,
   onSettingsChange,
   onSimplifyVoicesChange,
+  onScreenReaderModeChange,
   onClearLog,
   onExportSave,
   onImportSave,
@@ -216,6 +218,18 @@ export function SettingsPanel({
           }}
         >
           Упростить голоса: {state.simplifyVoices.value ? 'вкл' : 'выкл'}
+        </button>
+        <button
+          type="button"
+          class="gbe-button"
+          aria-pressed={state.screenReaderMode.value}
+          onClick={() => {
+            const next = !state.screenReaderMode.value
+            state.setScreenReaderMode(next)
+            onScreenReaderModeChange?.(next)
+          }}
+        >
+          Режим скринридера: {state.screenReaderMode.value ? 'вкл' : 'выкл'}
         </button>
         <button type="button" class="gbe-button" onClick={onClearLog}>
           Очистить журнал

@@ -199,4 +199,26 @@ describe('createShellState', () => {
     expect(formatCardCostLabel(costs.get('b')!)).toBe('−8 слов')
     expect(formatCardCostLabel(costs.get('c')!)).toContain('нет материала')
   })
+
+  it('toggles screenReaderMode freely without modifying selected cards and simplifies voices', () => {
+    const state = createShellState({
+      deck: makeDeck(),
+      partId: '01',
+      unlockedAll: false,
+      previousSelection: ['a', 'd', 'f'],
+      settings: makeSettings(),
+    })
+
+    expect(state.screenReaderMode.value).toBe(false)
+    expect(state.simplifyVoices.value).toBe(false)
+    state.setScreenReaderMode(true)
+    expect(state.screenReaderMode.value).toBe(true)
+    expect(state.simplifyVoices.value).toBe(true)
+    expect(state.selectedCards.value).toEqual(['a', 'd', 'f'])
+    expect(state.notice.value).toContain('Режим скринридера включён')
+
+    state.setScreenReaderMode(false)
+    expect(state.screenReaderMode.value).toBe(false)
+    expect(state.selectedCards.value).toEqual(['a', 'd', 'f'])
+  })
 })

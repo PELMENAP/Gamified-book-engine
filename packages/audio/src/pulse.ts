@@ -6,6 +6,7 @@ export interface PulseHapticsLike {
 export interface PulseControllerOptions {
   haptics?: PulseHapticsLike | null
   onVisualPulse?: (active: boolean, intensity: number) => void
+  onTextAlternative?: (text: string) => void
   reducedMotion?: boolean
 }
 
@@ -34,6 +35,7 @@ export function createPulseController(options: PulseControllerOptions = {}): Pul
     }
     const visualIntensity = reducedMotion ? Math.min(clamped, REDUCED_INTENSITY_CAP) : clamped
     options.onVisualPulse?.(true, visualIntensity)
+    options.onTextAlternative?.(reducedMotion ? 'Спокойный ритм' : 'Пульс сцены')
   }
 
   const clear = (): void => {

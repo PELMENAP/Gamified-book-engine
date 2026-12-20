@@ -22,6 +22,7 @@ export interface ShellProps {
   onUnmountReader(): void
   onSettingsChange(next: ReaderSettings): void
   onSimplifyVoicesChange?: ((next: boolean) => void) | undefined
+  onScreenReaderModeChange?: ((next: boolean) => void) | undefined
   onClearLog(): void
   onExportSave(): void
   onImportSave(file: File): void
@@ -43,6 +44,7 @@ export function Shell({
   onUnmountReader,
   onSettingsChange,
   onSimplifyVoicesChange,
+  onScreenReaderModeChange,
   onClearLog,
   onExportSave,
   onImportSave,
@@ -117,6 +119,7 @@ export function Shell({
           locales={locales}
           onSettingsChange={onSettingsChange}
           onSimplifyVoicesChange={onSimplifyVoicesChange}
+          onScreenReaderModeChange={onScreenReaderModeChange}
           onClearLog={onClearLog}
           onExportSave={onExportSave}
           onImportSave={onImportSave}

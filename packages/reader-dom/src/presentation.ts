@@ -7,6 +7,7 @@ export interface FacesDecorationOptions {
   enabled: boolean
   moods?: ReadonlyMap<string, string>
   speakerLabels?: readonly string[]
+  screenReaderMode?: boolean
 }
 
 export interface VoicesDecorationOptions {
@@ -131,7 +132,13 @@ export function attachPresentationDecorations(
       badge.setAttribute('data-speaker', speakerAttr)
       const mood = options.faces.moods?.get(rendered.blockIds[i] ?? '')
       if (mood !== undefined && mood.length > 0) badge.setAttribute('data-mood', mood)
-      badge.setAttribute('aria-hidden', 'true')
+      if (options.faces.screenReaderMode === true || options.faces.speakerLabels !== undefined) {
+        const moodSuffix = mood !== undefined && mood.length > 0 ? `, настроение: ${mood}` : ''
+        badge.setAttribute('role', 'img')
+        badge.setAttribute('aria-label', `Говорит: ${label}${moodSuffix}`)
+      } else {
+        badge.setAttribute('aria-hidden', 'true')
+      }
       badge.appendChild(doc.createTextNode(label.slice(0, 2).toUpperCase()))
       insertBeforeNode(el, badge, el.firstChild)
       addedNodes.push(badge)
@@ -174,7 +181,7 @@ export function attachPresentationDecorations(
         const button = doc.createElement('button')
         button.setAttribute('type', 'button')
         button.className = 'gbe-thread-jump'
-        button.setAttribute('aria-label', `Предыдущее появление: ${themeName}`)
+        button.setAttribute('aria-label', `Перейти к предыдущему появлению мотива: ${themeName}`)
         button.appendChild(doc.createTextNode('↑'))
         const listener: EventListener = () => {
           const targetEl = rendered.elementById.get(prev.blockId) ?? rendered.blocks[prev.blockIndex]

@@ -25,6 +25,7 @@ import {
   attachPresentationDecorations,
   attachScrollFrame,
   captureReadingPosition,
+  createLiveAnnouncer,
   createPacingController,
   createVisibilityObserver,
   detachScrollFrame,
@@ -102,8 +103,15 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
   const haptics = createWebHaptics()
   const audioSession = createWebAudioSession()
   const audioEngine = createAudioEngine()
+  const shellHost = document.createElement('div')
+  shellHost.className = 'gbe-shell-root'
+  root.replaceChildren(shellHost)
+  const announcer = createLiveAnnouncer(root)
   const pulseController = createPulseController({
     haptics,
+    onTextAlternative: (label) => {
+      announcer.announceAudioCue('pulse', label)
+    },
     onVisualPulse: (active) => {
       const rootEl = document.documentElement
       if (!active) {
@@ -212,7 +220,7 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     const atlasEntries = classSet.has('card-atlas') ? buildAtlasEntries(chapter, activeResolved) : []
     activeDecorations = attachPresentationDecorations(activeRendered.container, activeRendered, {
       classes,
-      faces: { enabled: classSet.has('card-faces') },
+      faces: { enabled: classSet.has('card-faces'), screenReaderMode: shellState.screenReaderMode.value },
       voices: { enabled: classSet.has('card-voices') },
       threads:
         motifIndex !== null
@@ -293,10 +301,18 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     const resolved = createResolvedChapter()
     resolve(chapter, snapshot, resolved)
     activeResolved = resolved
-    const rendered = renderChapter(host, resolved)
+    const srMode = shellState.screenReaderMode.value
+    const rendered = renderChapter(host, resolved, { screenReaderMode: srMode })
     activeRendered = rendered
     if (save.settings.sound) void audioEngine.unlock()
     applyActivePresentation(activeCards)
+    announcer.announceCardChange(`активных ${activeCards.length}`)
+    for (let i = 0; i < resolved.runCount; i++) {
+      if (resolved.runs[i]?.ghost === true) {
+        announcer.announceTextMutation()
+        break
+      }
+    }
 
     const scenePace = chapter.scenes[0]?.pace ?? 'para'
     const pacing = createPacingController({
@@ -344,6 +360,11 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
 
   const handleSimplifyVoicesChange = (): void => {
     applyActivePresentation(shellState.selectedCards.value)
+  }
+
+  const handleScreenReaderModeChange = (next: boolean): void => {
+    applyActivePresentation(shellState.selectedCards.value)
+    announcer.announceRaw(next ? 'Режим скринридера включён, виртуализация отключена.' : 'Режим скринридера выключен.')
   }
 
   const handleClearLog = (): void => {
@@ -412,7 +433,7 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
       })
   }
 
-  renderShell(root, {
+  renderShell(shellHost, {
     state: shellState,
     bookTitle: meta.title,
     disclosureText: DISCLOSURE_TEXT,
@@ -426,6 +447,7 @@ export async function mountPwaApp(root: HTMLElement): Promise<void> {
     onUnmountReader: unmountReader,
     onSettingsChange: handleSettingsChange,
     onSimplifyVoicesChange: handleSimplifyVoicesChange,
+    onScreenReaderModeChange: handleScreenReaderModeChange,
     onClearLog: handleClearLog,
     onExportSave: handleExportSave,
     onImportSave: handleImportSave,

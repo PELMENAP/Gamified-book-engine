@@ -317,3 +317,14 @@ Decision:
 - Bind Vite dev/preview server to `127.0.0.1` by default and enforce strict CSP (`default-src 'self'; script-src 'self'; style-src 'self'; ...`, zero `unsafe-inline`/`unsafe-eval`).
 Reason: gives instant zero-round-trip variant toggling in the browser while preserving strict package boundaries, leak safety, and CSP compliance.
 Revert: remove `apps/studio/`, its entries in `tsconfig.json`, `tools/boundaries.json`, `.gitignore`, `package.json`, `AGENTS.md`, `docs/map/README.md`, and delete `docs/map/studio.md`.
+
+## D-0037 · 2026-12-20 · Screen reader mode, polite live announcer and text alternatives
+Context: task 3.7 adds screen-reader mode (`screenReaderMode`) in `@gbe/shell` and `apps/pwa`, polite live-region announcements in `@gbe/reader-dom`, and Playwright accessibility-tree verification in `tools/check-a11y.ts`.
+Decision:
+- Keep `SAVE_SCHEMA_VERSION = 2` unchanged; expose `screenReaderMode` as a free shell signal preference in `SettingsPanel` (never gated by a card). Enabling it defaults `simplifyVoices` to `true` while keeping the `voices` card active and forces `renderChapter(..., { screenReaderMode: true })` (linear unvirtualized DOM even above `DEFAULT_VIRTUALIZE_ABOVE_BLOCKS`).
+- Add `createLiveAnnouncer(container)` using `.gbe-sr-only` (`role="status"`, `aria-live="polite"`, `aria-atomic="true"`, zero inline styles) with typed Russian announcement helpers for card changes, lock states, interrogations, mutated/ghost text, and audio/pulse cues. Repeat announcements alternate a trailing non-breaking space so screen readers re-read identical strings without timers.
+- When `screenReaderMode` is `true`, prepend a `.gbe-sr-only` prefix (`Прежняя версия: `) inside `gbe-ghost` runs so mutated history is clear without color/opacity cues.
+- Add an optional `onTextAlternative` hook on `createPulseController` so pulse events announce text alternatives via the live region.
+- Extend `tools/check-a11y.ts` to verify landmarks, `<h1>`, polite live regions, keyboard flow, >= 44×44 px targets, axe, CSP, and console errors across both standard and `screenReaderMode: true`. Manual VoiceOver (iOS) and TalkBack (Android) runs remain required on real mobile hardware before closing Stage 7.4.
+Reason: keeps every mechanic usable without sight, color, or sound while preserving strict CSP and honest hardware verification boundaries.
+Revert: remove `packages/reader-dom/src/announcer.ts`, `packages/reader-dom/test/announcer.test.ts`, the `screenReaderMode` toggle in `@gbe/shell` and `apps/pwa`, and the `screenReaderMode` pass in `tools/check-a11y.ts`.

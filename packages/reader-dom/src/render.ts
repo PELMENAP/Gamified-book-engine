@@ -41,7 +41,7 @@ function blockTagName(kind: BlockKind): string {
   }
 }
 
-function buildRunNode(doc: Document, run: ResolvedRun): Node {
+function buildRunNode(doc: Document, run: ResolvedRun, screenReaderMode: boolean): Node {
   let node: Node = doc.createTextNode(run.text)
   if (run.tempo) {
     const span = doc.createElement('span')
@@ -52,6 +52,12 @@ function buildRunNode(doc: Document, run: ResolvedRun): Node {
   if (run.ghost) {
     const span = doc.createElement('span')
     span.className = 'gbe-ghost'
+    if (screenReaderMode) {
+      const prefix = doc.createElement('span')
+      prefix.className = 'gbe-sr-only'
+      prefix.appendChild(doc.createTextNode('Прежняя версия: '))
+      span.appendChild(prefix)
+    }
     span.appendChild(node)
     node = span
   }
@@ -65,7 +71,13 @@ function buildRunNode(doc: Document, run: ResolvedRun): Node {
   return node
 }
 
-function buildBlockElement(doc: Document, block: ResolvedBlock, blockIndex: number, runs: readonly ResolvedRun[]): HTMLElement {
+function buildBlockElement(
+  doc: Document,
+  block: ResolvedBlock,
+  blockIndex: number,
+  runs: readonly ResolvedRun[],
+  screenReaderMode: boolean,
+): HTMLElement {
   const el = doc.createElement(blockTagName(block.kind))
   el.classList.add('gbe-block')
   if (block.kind === 'line') el.classList.add('gbe-line')
@@ -79,7 +91,7 @@ function buildBlockElement(doc: Document, block: ResolvedBlock, blockIndex: numb
 
   for (let i = 0; i < block.runCount; i++) {
     const run = runs[block.runStart + i]
-    if (run !== undefined) el.appendChild(buildRunNode(doc, run))
+    if (run !== undefined) el.appendChild(buildRunNode(doc, run, screenReaderMode))
   }
   return el
 }
@@ -108,7 +120,7 @@ export function renderChapter(
   for (let i = 0; i < resolved.blockCount; i++) {
     const block = resolved.blocks[i]
     if (block === undefined) continue
-    const el = buildBlockElement(doc, block, i, resolved.runs)
+    const el = buildBlockElement(doc, block, i, resolved.runs, screenReaderMode)
     blocks.push(el)
     blockIds.push(block.id)
     elementById.set(block.id, el)

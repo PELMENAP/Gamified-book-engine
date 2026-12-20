@@ -11,10 +11,12 @@ Root: `packages/reader-dom/src`. Package: `@gbe/reader-dom`. Tests: `packages/re
 | `packages/reader-dom/src/pacing.ts` | `resolveEffectivePace`, `createPacingController`: 3 reader modes and manual `word` span stepping |
 | `packages/reader-dom/src/scroll-frame.ts` | `attachScrollFrame`, `detachScrollFrame`, `onScrollEvent`, `onScrollFrame`, `getScrollFrameState` |
 | `packages/reader-dom/src/presentation.ts` | `applyPresentationClasses`, `attachPresentationDecorations`: `faces`, `voices`, `threads`, `atlas` DOM layer |
+| `packages/reader-dom/src/announcer.ts` | `createLiveAnnouncer`: polite `.gbe-sr-only` live region for cards, locks, interrogations, mutations, audio cues |
 | `packages/reader-dom/src/index.ts` | The only public surface of the package |
 | `packages/reader-dom/test/fake-dom.ts` | Zero-dependency DOM stub for unit testing |
 | `packages/reader-dom/test/reader-dom.test.ts` | Text-node safety, virtualization, position fallback, pacing, `prefers-reduced-motion`, scroll-frame tests |
 | `packages/reader-dom/test/presentation.test.ts` | Presentation class isolation, text-node-only decorations, `threads` jump, clean `dispose()` |
+| `packages/reader-dom/test/announcer.test.ts` | Polite live announcer templates, repeat alternation, unvirtualized `screenReaderMode` ghost prefix |
 
 ## Data flow
 
@@ -32,6 +34,7 @@ Root: `packages/reader-dom/src`. Package: `@gbe/reader-dom`. Tests: `packages/re
 - `scroll-frame.ts` allocates nothing and performs zero layout reads inside `onScrollEvent` and `onScrollFrame`.
 - `reader-dom` never registers a `copy` handler or calls `preventDefault` on copy events.
 - `attachPresentationDecorations` inserts text nodes only (zero inline styles or external images) and `dispose()` restores exact block text.
+- `screenReaderMode: true` disables virtualization and prefixes `gbe-ghost` runs with a `.gbe-sr-only` label (`Прежняя версия: `).
 
 ## Hot paths
 Listed in [docs/map/HOT_PATHS.md](HOT_PATHS.md): `packages/reader-dom/src/scroll-frame.ts` (`onScrollEvent`, `onScrollFrame`).

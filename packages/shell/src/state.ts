@@ -25,6 +25,7 @@ export interface ShellStateInit {
   previousSelection: readonly CardId[]
   settings: ReaderSettings
   simplifyVoices?: boolean
+  screenReaderMode?: boolean
   cardCosts?: ReadonlyMap<string, CardCostSummary>
   cardPreviews?: ReadonlyMap<string, string>
   initialScreen?: ShellScreen
@@ -44,6 +45,7 @@ export interface ShellState {
   selectedCards: Signal<CardId[]>
   settings: Signal<ReaderSettings>
   simplifyVoices: Signal<boolean>
+  screenReaderMode: Signal<boolean>
   cardCosts: Signal<ReadonlyMap<string, CardCostSummary>>
   cardPreviews: Signal<ReadonlyMap<string, string>>
   previewCardId: Signal<CardId | null>
@@ -65,6 +67,7 @@ export interface ShellState {
   setPreview(cardId: CardId | null): void
   updateSettings(patch: Partial<ReaderSettings>): void
   setSimplifyVoices(value: boolean): void
+  setScreenReaderMode(value: boolean): void
   setNotice(text: string): void
   recordError(error: unknown, code?: string): void
   openErrorReport(): void
@@ -88,6 +91,7 @@ export function createShellState(init: ShellStateInit): ShellState {
   const selectedCards = signal<CardId[]>(initialSelection)
   const settings = signal<ReaderSettings>({ ...init.settings })
   const simplifyVoices = signal<boolean>(init.simplifyVoices ?? false)
+  const screenReaderMode = signal<boolean>(init.screenReaderMode ?? false)
   const cardCosts = signal<ReadonlyMap<string, CardCostSummary>>(init.cardCosts ?? new Map())
   const cardPreviews = signal<ReadonlyMap<string, string>>(init.cardPreviews ?? new Map())
   const screen = signal<ShellScreen>(init.initialScreen ?? 'disclosure')
@@ -216,6 +220,12 @@ export function createShellState(init: ShellStateInit): ShellState {
     notice.value = value ? 'Голоса упрощены.' : 'Оформление голосов восстановлено.'
   }
 
+  const setScreenReaderMode = (value: boolean): void => {
+    screenReaderMode.value = value
+    if (value) simplifyVoices.value = true
+    notice.value = value ? 'Режим скринридера включён.' : 'Режим скринридера выключен.'
+  }
+
   const setNotice = (text: string): void => {
     notice.value = text
   }
@@ -244,6 +254,7 @@ export function createShellState(init: ShellStateInit): ShellState {
     selectedCards,
     settings,
     simplifyVoices,
+    screenReaderMode,
     cardCosts,
     cardPreviews,
     previewCardId,
@@ -265,6 +276,7 @@ export function createShellState(init: ShellStateInit): ShellState {
     setPreview,
     updateSettings,
     setSimplifyVoices,
+    setScreenReaderMode,
     setNotice,
     recordError,
     openErrorReport,
