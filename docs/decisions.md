@@ -339,3 +339,14 @@ Decision:
 - Keep all WebCrypto and `CompressionStream` calls behind replaceable helpers; real-device WKWebView checks (`task 0.2`) remain open before deciding whether a fallback behind `CryptoPort` is needed.
 Reason: provides strict authenticated encryption, opaque filenames, zip-bomb resistance, and zero literal offsets with WebCrypto only.
 Revert: remove `packages/crypto/src/keys.ts`, `compression.ts`, `pack.ts`, `keyring-layout.ts`, `keyring.ts`, `packages/crypto/vectors/pack-crypto.json`, `packages/crypto/test/pack-crypto.test.ts`, and `docs/formats/keyring.md`.
+
+## D-0039 · 2026-12-20 · Signed manifest v1
+Task 4.2 implements the existing `MANIFEST_FORMAT = 1` schema. The [wire format](formats/manifest.md) fixes field order and preserves array order.
+
+Use WebCrypto ECDSA P-256 with SHA-256 and encode the 64-byte IEEE P1363 signature as 128 lowercase hex digits to reuse the digest codec.
+Limit the UTF-8 document to 512 KiB by default and each file list to 2048 entries to bound verification and validation work.
+Select a trusted public key locally and verify the exact bytes before parsing JSON so unauthenticated fields cannot drive loading.
+Require unique basenames across packs and assets. Allow ASCII letters, digits, underscores, hyphens and interior single dots to exclude traversal, separators, drive prefixes and URL escapes.
+Check file length and SHA-256 before use or decryption.
+
+To revert, remove the manifest helpers, exports, tests and wire format documentation together.

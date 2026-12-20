@@ -10,7 +10,7 @@ Every format has a version constant in `packages/format/src` or `packages/crypto
 | Compiled chapter | `IR_FORMAT` | `CompiledChapter` | [ir.md](ir.md) |
 | Reading log | `LOG_FORMAT` | `ChapterLog` | [log.md](log.md) |
 | Save file | `SAVE_SCHEMA_VERSION` | `SaveFile` | [save.md](save.md) |
-| Manifest | `MANIFEST_FORMAT` | `Manifest`, `SignedManifest` | `packages/format/src/manifest.ts` |
+| Manifest | `MANIFEST_FORMAT` | `Manifest`, `SignedManifest` | [manifest.md](manifest.md) |
 | Trace and scene codes | `TRACE_FORMAT` | `TraceCode`, `SceneCode` | `packages/format/src/trace.ts` |
 | Book source YAML | `SOURCE_FORMAT` | `BookMeta`, `DeckSource`, `LawSource` | `packages/format/src/book.ts` |
 | Tombstones YAML | `SOURCE_FORMAT` | `TombstonesFile` | [tombstones.md](tombstones.md) |
