@@ -11,6 +11,13 @@ import type { CardId, CardSource, DeckSource, Locale, PartId, ReaderSettings } f
 
 export type ShellScreen = 'disclosure' | 'cards' | 'reader' | 'settings'
 
+export interface CardCostSummary {
+  addedWords: number
+  removedWords: number
+  netWords: number
+  covered: boolean
+}
+
 export interface ShellStateInit {
   deck: DeckSource
   partId: PartId
@@ -18,6 +25,8 @@ export interface ShellStateInit {
   previousSelection: readonly CardId[]
   settings: ReaderSettings
   simplifyVoices?: boolean
+  cardCosts?: ReadonlyMap<string, CardCostSummary>
+  cardPreviews?: ReadonlyMap<string, string>
   initialScreen?: ShellScreen
 }
 
@@ -35,6 +44,8 @@ export interface ShellState {
   selectedCards: Signal<CardId[]>
   settings: Signal<ReaderSettings>
   simplifyVoices: Signal<boolean>
+  cardCosts: Signal<ReadonlyMap<string, CardCostSummary>>
+  cardPreviews: Signal<ReadonlyMap<string, string>>
   previewCardId: Signal<CardId | null>
   notice: Signal<string>
   lastError: Signal<RecordedShellError | null>
@@ -77,6 +88,8 @@ export function createShellState(init: ShellStateInit): ShellState {
   const selectedCards = signal<CardId[]>(initialSelection)
   const settings = signal<ReaderSettings>({ ...init.settings })
   const simplifyVoices = signal<boolean>(init.simplifyVoices ?? false)
+  const cardCosts = signal<ReadonlyMap<string, CardCostSummary>>(init.cardCosts ?? new Map())
+  const cardPreviews = signal<ReadonlyMap<string, string>>(init.cardPreviews ?? new Map())
   const screen = signal<ShellScreen>(init.initialScreen ?? 'disclosure')
   const returnScreen = signal<ShellScreen>('disclosure')
   const initialAvailable = getAvailableCards(init.deck, init.partId, init.unlockedAll)
@@ -231,6 +244,8 @@ export function createShellState(init: ShellStateInit): ShellState {
     selectedCards,
     settings,
     simplifyVoices,
+    cardCosts,
+    cardPreviews,
     previewCardId,
     notice,
     lastError,

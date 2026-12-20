@@ -7,7 +7,7 @@ Root: `packages/shell/src`. Package: `@gbe/shell`. Tests: `packages/shell/test/`
 |---|---|
 | `packages/shell/src/state.ts` | `createShellState`, `ShellState`, `ShellScreen`, `RecordedShellError`: signal-backed shell state and card/settings actions |
 | `packages/shell/src/error-report.ts` | `buildSafeErrorReport`, `formatSafeErrorReport`, `SafeErrorReport`: sanitized JSON error report builder |
-| `packages/shell/src/card-picker.tsx` | `CardPicker`: 4-of-N card grid, preview slot, mutual-exclusion live notice, one-tap continue button |
+| `packages/shell/src/card-picker.tsx` | `CardPicker`, `formatCardCostLabel`: 4-of-N grid, preview slot, word-cost/uncovered notices, exclusion live notice |
 | `packages/shell/src/settings-panel.tsx` | `SettingsPanel`: always-free accessibility settings, log toggle/clear, save export/import, Sense-card swap |
 | `packages/shell/src/error-dialog.tsx` | `ErrorDialog`: read-only JSON preview modal with manual copy/close controls |
 | `packages/shell/src/shell.tsx` | `Shell`, `renderShell`: composes disclosure, cards, settings, reader host, and error dialog |
@@ -29,6 +29,7 @@ Root: `packages/shell/src`. Package: `@gbe/shell`. Tests: `packages/shell/test/`
 - Zero hardcoded book card IDs; titles, blurbs, groups, and exclusions come strictly from `DeckSource`.
 - Every accessibility setting is free to every reader and never gated by a card.
 - `simplifyVoices` is a free signal toggle that adds `gbe-voices-simple` without removing any active card.
+- Optional `cardCosts` and `cardPreviews` render as text nodes only and warn when `covered === false` so the reader never wastes a slot.
 - `buildSafeErrorReport` strips quotes and Cyrillic text snippets and excludes `facts`, `highlights`, `chapters`, `locks`, and `position`.
 - Error reports never auto-send; every interactive control meets >= 44 CSS px touch target and keyboard focus rules.
 

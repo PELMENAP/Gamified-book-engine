@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SAVE_SCHEMA_VERSION, SOURCE_FORMAT } from '@gbe/format'
 import type { CardGroup, CardSource, DeckSource, ReaderSettings } from '@gbe/format'
-import { buildSafeErrorReport, createShellState, formatSafeErrorReport } from '../src/index.ts'
+import { buildSafeErrorReport, createShellState, formatCardCostLabel, formatSafeErrorReport } from '../src/index.ts'
 
 function makeCard(
   id: string,
@@ -175,5 +175,28 @@ describe('createShellState', () => {
     expect(state.lastError.value?.code).toBe('idb-error')
     state.closeErrorReport()
     expect(state.errorDialogOpen.value).toBe(false)
+  })
+
+  it('surfaces preview text, word-cost labels, and zero-coverage warnings', () => {
+    const costs = new Map([
+      ['a', { addedWords: 12, removedWords: 0, netWords: 12, covered: true }],
+      ['b', { addedWords: 0, removedWords: 8, netWords: -8, covered: true }],
+      ['c', { addedWords: 0, removedWords: 0, netWords: 0, covered: false }],
+    ])
+    const previews = new Map([['a', 'Спокойный пример абзаца.']])
+    const state = createShellState({
+      deck: makeDeck(),
+      partId: '01',
+      unlockedAll: false,
+      previousSelection: ['a'],
+      settings: makeSettings(),
+      cardCosts: costs,
+      cardPreviews: previews,
+    })
+
+    expect(state.cardPreviews.value.get('a')).toBe('Спокойный пример абзаца.')
+    expect(formatCardCostLabel(costs.get('a')!)).toBe('+12 слов')
+    expect(formatCardCostLabel(costs.get('b')!)).toBe('−8 слов')
+    expect(formatCardCostLabel(costs.get('c')!)).toContain('нет материала')
   })
 })

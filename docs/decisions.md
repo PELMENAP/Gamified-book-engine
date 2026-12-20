@@ -296,3 +296,13 @@ Decision:
 - `createWebAudioSession` listens to `visibilitychange`, `pagehide`, and optional `navigator.mediaDevices` `devicechange` without ever calling `getUserMedia`.
 Reason: keeps sound strictly optional, click-free, low-memory, and accessible on devices without headphones or vibration.
 Revert: remove `packages/audio/src/` (restore empty `index.ts`), `packages/platform/src/web-haptics.ts`, `packages/platform/src/web-audio-session.ts`, their tests, and the audio rows in `AGENTS.md`, `docs/map/README.md`, and `docs/map/HOT_PATHS.md`.
+
+## D-0035 · 2026-12-20 · Neutral card previews, path containment and cost/coverage notices
+Context: task 3.5 adds 16 neutral spoiler-free Russian preview files (`book/previews/*.bmd`), compiler preview validation, and word-cost / uncovered-chapter notices in `@gbe/shell`.
+Decision:
+- Keep every preview file inside `book/previews/<id>.bmd` on a neutral spoiler-free snippet with zero literal `{`/`}`, valid `.bmd` syntax, and clean Russian punctuation. Never bundle `book/previews/` into `dist/pwa/` so `tools/leakcheck.ts` stays clean.
+- `validateCardPreviews(bookRoot, deck)` rejects absolute paths, drive-letter paths, and `..` traversal escaping `bookRoot`, parses every file with `parseBmd`, forbids literal braces, and checks Russian punctuation with `checkPunctuation`.
+- `formatCardCostReport(cardCosts, cardCoverage?)` outputs deterministic added/removed/net word counts and flags `covered: false` cards explicitly.
+- `CardPicker` accepts optional `cardCosts` and `cardPreviews` maps via props or `ShellState`, rendering text nodes only and displaying an advance warning when `covered === false` so the reader never wastes a slot.
+Reason: satisfies `docs/SPEC.md` section 7 balance and preview requirements without leaking `book/` plaintext into `dist/pwa` or hardcoding card IDs in `@gbe/shell`.
+Revert: remove `book/previews/`, `packages/compiler/src/previews.ts`, `packages/compiler/test/previews.test.ts`, and the optional `cardCosts`/`cardPreviews` hooks from `@gbe/shell`.

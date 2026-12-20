@@ -65,6 +65,8 @@ export type { BlockIdRegistry, ChapterParseResult, ParseResult, SourceFile } fro
 export { parseBmd, parseChapter } from './parser.ts'
 export type { ChapterPipelineOptions, ChapterPipelineResult, PipelineStage, PipelineTarget } from './pipeline.ts'
 export { runChapterPipeline } from './pipeline.ts'
+export type { PreviewError, PreviewErrorCode, PreviewValidationResult } from './previews.ts'
+export { formatCardCostReport, formatPreviewError, validateCardPreviews } from './previews.ts'
 export type { SnapshotBuildResult, SnapshotOptions } from './text-output.ts'
 export { buildSnapshot, renderChapterText } from './text-output.ts'
 export type { LoadedTombstones } from './tombstones.ts'

@@ -33,6 +33,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/pipeline.ts` | `runChapterPipeline`: `parse → merge → validate → lint → build` pipeline (`encrypt` stubbed for 4.3) |
 | `packages/compiler/src/cli.ts` | `runBookCli`: unified `book` CLI mounting `ids` and `build --target=text` |
 | `packages/compiler/src/export-json.ts` | `exportChapterJson`: standalone CLI exporting compiled IR JSON and `meta.json` for `apps/pwa` |
+| `packages/compiler/src/previews.ts` | `validateCardPreviews`, `formatCardCostReport`, `formatPreviewError`: preview checks and cost summary |
 | `packages/compiler/src/index.ts` | The only public surface of the package |
 | `packages/compiler/test/golden/` | `*.bmd` inputs and `*.ast.json` dumps; `GOLDEN_UPDATE=1` rewrites the dumps |
 | `packages/compiler/test/parse.test.ts` | Golden comparison |
@@ -47,6 +48,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/test/smoke.test.ts` | Smoke goldens per card/law/`decay`/`time.night`, CLI delegation, negative flags, `notes/` exclusion |
 | `packages/compiler/test/glossary.test.ts` | `{w word.form}` resolution, stage selection, formatter, negative positions, pipeline integration |
 | `packages/compiler/test/lint.test.ts` | Punctuation, empty scene, missing core, local/pairwise, dataflow, card cost, 9-card matrix timing |
+| `packages/compiler/test/previews.test.ts` | All 16 real `book/previews/` checks, path traversal/brace/syntax negatives, cost report |
 | `packages/compiler/test/golden-json.ts` | Stable JSON with sorted keys |
 
 ## Data flow

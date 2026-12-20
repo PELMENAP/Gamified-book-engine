@@ -1,12 +1,21 @@
 import { MAX_ACTIVE_CARDS } from '@gbe/format'
 import type { CardGroup } from '@gbe/format'
-import type { ShellState } from './state.ts'
+import type { CardCostSummary, ShellState } from './state.ts'
 
 export interface CardPickerProps {
   state: ShellState
   previews?: Readonly<Record<string, string>> | undefined
+  cardPreviews?: ReadonlyMap<string, string> | undefined
+  cardCosts?: ReadonlyMap<string, CardCostSummary> | undefined
   onContinue(): void
   onBack(): void
+}
+
+export function formatCardCostLabel(cost: CardCostSummary): string {
+  if (!cost.covered) return 'В этой главе нет материала для этой карты — слот лучше отдать другой.'
+  if (cost.netWords > 0) return `+${cost.netWords} слов`
+  if (cost.netWords < 0) return `−${Math.abs(cost.netWords)} слов`
+  return 'без изменений по словам'
 }
 
 const GROUP_LABELS: Record<CardGroup, string> = {
@@ -16,13 +25,17 @@ const GROUP_LABELS: Record<CardGroup, string> = {
   rule: 'Правило',
 }
 
-export function CardPicker({ state, previews, onContinue, onBack }: CardPickerProps) {
+export function CardPicker({ state, previews, cardPreviews, cardCosts, onContinue, onBack }: CardPickerProps) {
   const available = state.availableCards()
   const selected = state.selectedCards.value
   const selectedSet = new Set(selected)
   const previewId = state.previewCardId.value
   const previewCard = available.find((card) => card.id === previewId) ?? available[0] ?? null
-  const previewText = previewCard !== null ? previews?.[previewCard.id] : undefined
+  const previewMap = cardPreviews ?? state.cardPreviews.value
+  const costMap = cardCosts ?? state.cardCosts.value
+  const previewText =
+    previewCard !== null ? (previewMap.get(previewCard.id) ?? previews?.[previewCard.id]) : undefined
+  const previewCost = previewCard !== null ? costMap.get(previewCard.id) : undefined
 
   return (
     <section class="gbe-card" aria-labelledby="gbe-cards-heading">
@@ -47,6 +60,8 @@ export function CardPicker({ state, previews, onContinue, onBack }: CardPickerPr
           const blurb = state.cardBlurb(card)
           const groupLabel = GROUP_LABELS[card.group]
           const hasExclusions = card.excludes.length > 0
+          const cost = costMap.get(card.id)
+          const uncovered = cost !== undefined && !cost.covered
           return (
             <li key={card.id} class="gbe-card-item">
               <button
@@ -61,6 +76,9 @@ export function CardPicker({ state, previews, onContinue, onBack }: CardPickerPr
                   <span class="gbe-badge">{groupLabel}</span>
                 </span>
                 <span class="gbe-deck-blurb">{blurb}</span>
+                {cost !== undefined && (card.affectsText || uncovered) ? (
+                  <span class="gbe-deck-meta">{uncovered ? 'Нет материала в главе' : formatCardCostLabel(cost)}</span>
+                ) : null}
                 {hasExclusions ? (
                   <span class="gbe-deck-meta">Есть взаимоисключение</span>
                 ) : null}
@@ -80,6 +98,9 @@ export function CardPicker({ state, previews, onContinue, onBack }: CardPickerPr
               ? previewText
               : 'Для этой карты в текущей главе нет отдельного примера.'}
           </p>
+          {previewCost !== undefined && !previewCost.covered ? (
+            <p class="gbe-deck-meta">{formatCardCostLabel(previewCost)}</p>
+          ) : null}
         </section>
       ) : null}
 
