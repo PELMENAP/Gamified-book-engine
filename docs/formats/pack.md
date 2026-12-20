@@ -15,3 +15,6 @@ Constants: `packages/crypto/src/pack-layout.ts`. Vectors: `packages/crypto/vecto
 - Header size: `PACK_HEADER_SIZE` = 38. Minimum pack: `PACK_MIN_SIZE` = 54 (header plus tag).
 - The whole header is the AES-GCM additional data, so a changed header byte fails decryption.
 - Plaintext: `deflate-raw` of the serialized `CompiledChapter`.
+- Key derivation (`packages/crypto/src/keys.ts`): CEK uses HKDF-SHA256 with salt = UTF-8(`bookId`), info = UTF-8(`gbe:cek:v1|<chunkId>|<contentVersion>`).
+- Preview key `PK`: HKDF-SHA256 with salt = UTF-8(`bookId`), info = UTF-8(`gbe:pk:v1`).
+- Opaque pack filename: first 16 bytes of `HMAC-SHA256(masterKey, UTF-8(chunkId))` in lowercase base32 + `.bin`.

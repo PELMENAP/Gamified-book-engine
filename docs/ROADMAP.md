@@ -1,6 +1,6 @@
 # Gamified Book Engine — RoadMap
 
-Основание: `docs/SPEC.md` (разделы 1–12), `PHILOSOPHY.md`, карты `docs/map`. Состояние кода: ветка `main` (этап 0, задачи 1.1–1.8, 2.1–2.4, 3.1–3.7 код; 1.9 ждёт концепт, 2.5 ждёт замер на Android, ручной прогон VoiceOver/TalkBack в 3.7 ждёт устройства).
+Основание: `docs/SPEC.md` (разделы 1–12), `PHILOSOPHY.md`, карты `docs/map`. Состояние кода: ветка `main` (этап 0, задачи 1.1–1.8, 2.1–2.4, 3.1–3.7 код, 4.1; 1.9 ждёт концепт, 2.5 и ручной прогон 3.7 ждут устройства).
 Сроков нет. У задач указаны размер (S / M / L / XL) и зависимости. Этап закрыт, когда выполнен его критерий из `docs/SPEC.md`, раздел 12.
 
 Одна задача из этого файла соответствует одному промпту по `docs/PROMPT_TEMPLATE.md`. Поля задачи переносятся в промпт так:
@@ -18,7 +18,7 @@
 | Монорепозиторий, границы пакетов | Есть | `pnpm-workspace.yaml`, `tsconfig.json`, `tools/boundaries.json` |
 | Схемы данных | Есть, только типы | `packages/format/src` |
 | Заголовок пакета, нормализация ответа, base32 | Есть, с векторами | `packages/crypto/src`, `packages/crypto/vectors/pack-header.json` |
-| Шифрование пакетов, ключи, замки | Нет | этап 4 |
+| Шифрование пакетов, ключи, `keyring.bin` | Есть в `@gbe/crypto` (WebCrypto, векторы); замки — далее в этапе 4 | `packages/crypto/src`, `packages/crypto/vectors/` |
 | Стенд этапа 0 | Есть, проверен в headless Chromium | `apps/probe` |
 | Замеры на устройствах | Нет | задача 0.2 |
 | Проверки репозитория и CI | Есть | `tools/`, `.github/workflows/ci.yml` |
@@ -268,7 +268,7 @@
 Критерий: в файлах сборки нет открытого текста, чтение работает офлайн.
 Перед этапом прочитать `docs/SECURITY.md`. Все ключи — тестовые.
 
-### 4.1 Ключи и пакеты — M
+### 4.1 Ключи и пакеты — M (готово; замер 0.2 WKWebView ждёт устройство)
 Зависит от: 0.2. SPEC: 9 (Key hierarchy, Pack format).
 - HKDF CEK по `bookId` и `chunkId|contentVersion`; AES-256-GCM с заголовком как AAD; сжатие `deflate-raw`, затем шифрование; новый nonce при каждой сборке.
 - Имя файла `HMAC(MASTER, chunkId)` в base32; `keyring.bin` с CEK под EK; ключ превью PK.

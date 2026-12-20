@@ -5,6 +5,7 @@ Every format has a version constant in `packages/format/src` or `packages/crypto
 | Format | Version constant | Types | Table |
 |---|---|---|---|
 | Pack file | `PACK_VERSION` | `PackHeader` | [pack.md](pack.md) |
+| Keyring file | `KEYRING_VERSION` | `KeyringEntry` | [keyring.md](keyring.md) |
 | Expression program | `EXPR_FORMAT` | `OP_*` | [expr.md](expr.md) |
 | Compiled chapter | `IR_FORMAT` | `CompiledChapter` | [ir.md](ir.md) |
 | Reading log | `LOG_FORMAT` | `ChapterLog` | [log.md](log.md) |

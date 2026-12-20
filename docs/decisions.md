@@ -328,3 +328,14 @@ Decision:
 - Extend `tools/check-a11y.ts` to verify landmarks, `<h1>`, polite live regions, keyboard flow, >= 44×44 px targets, axe, CSP, and console errors across both standard and `screenReaderMode: true`. Manual VoiceOver (iOS) and TalkBack (Android) runs remain required on real mobile hardware before closing Stage 7.4.
 Reason: keeps every mechanic usable without sight, color, or sound while preserving strict CSP and honest hardware verification boundaries.
 Revert: remove `packages/reader-dom/src/announcer.ts`, `packages/reader-dom/test/announcer.test.ts`, the `screenReaderMode` toggle in `@gbe/shell` and `apps/pwa`, and the `screenReaderMode` pass in `tools/check-a11y.ts`.
+
+## D-0038 · 2026-12-20 · HKDF key hierarchy, pack codec, zip-bomb cap and `keyring.bin` layout
+Context: task 4.1 implements Stage 4 WebCrypto pack encryption/decryption and `keyring.bin` in `@gbe/crypto` without touching `packages/crypto/vectors/pack-header.json`.
+Decision:
+- Derive CEK with HKDF-SHA256 (`salt = UTF-8(bookId)`, `info = UTF-8("gbe:cek:v1|" + chunkId + "|" + contentVersion)`), preview key `PK` (`info = "gbe:pk:v1"`), and wrapping keys (`info = "gbe:wrap:v1|" + purpose`).
+- Derive opaque pack filenames from the first `16` bytes (`PACK_FILENAME_HMAC_BYTES`) of `HMAC-SHA256(masterKey, UTF-8(chunkId))` encoded with RFC 4648 lowercase base32 + `.bin`.
+- Cap `inflateRaw` output at `DEFAULT_MAX_DECOMPRESSED_BYTES = 4 MiB` (`4 * 1024 * 1024`) to stop decompression bombs, cancelling the stream and returning `oversize`.
+- Use a fixed binary `keyring.bin` format (`BKR1`, version `1`, `19 B` header as AES-256-GCM AAD, `53 B` fixed entries, max `1024` entries) defined solely in `packages/crypto/src/keyring-layout.ts` and documented in `docs/formats/keyring.md`.
+- Keep all WebCrypto and `CompressionStream` calls behind replaceable helpers; real-device WKWebView checks (`task 0.2`) remain open before deciding whether a fallback behind `CryptoPort` is needed.
+Reason: provides strict authenticated encryption, opaque filenames, zip-bomb resistance, and zero literal offsets with WebCrypto only.
+Revert: remove `packages/crypto/src/keys.ts`, `compression.ts`, `pack.ts`, `keyring-layout.ts`, `keyring.ts`, `packages/crypto/vectors/pack-crypto.json`, `packages/crypto/test/pack-crypto.test.ts`, and `docs/formats/keyring.md`.

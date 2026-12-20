@@ -1,0 +1,14 @@
+{
+  "note": "TEST ONLY - DO NOT USE IN PRODUCTION",
+  "testMasterKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "testNonceHex": "a0a1a2a3a4a5a6a7a8a9aaab",
+  "bookId": "test-book-v1",
+  "chunkId": "ch01",
+  "contentVersion": 3,
+  "plaintext": "Утро было тихим. Проверка шифрования.",
+  "expectedCekHex": "fa27fe142c136dd9f00761a5ac84d019e3031dc8a12e873bda67124549ef4c6d",
+  "expectedPreviewKeyHex": "cfa67f851ec50237975c316f1b9824e62ecd9678393875f68b1ae22e6286b27f",
+  "expectedChunkIdHashHex": "b26a364f6bf5d274a20687e5c4c8c595",
+  "expectedFilename": "fvkkoqlnplbbsyfjlbcwadcpl4.bin",
+  "expectedPackHex": "42504b31010103000000b26a364f6bf5d274a20687e5c4c8c595a0a1a2a3a4a5a6a7a8a9aaab27dd28a38bd207b73f78ba504e169cb8d58453f22f05c21964c086540cfd07be79ca57fc5b5a30fcd5f7bca1e7779862cc0d3cf0aba97480513892d6773cb8ba5eba2456a6029bec961267969c1aae5a7c"
+}
