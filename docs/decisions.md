@@ -350,3 +350,23 @@ Require unique basenames across packs and assets. Allow ASCII letters, digits, u
 Check file length and SHA-256 before use or decryption.
 
 To revert, remove the manifest helpers, exports, tests and wire format documentation together.
+
+## D-0040 · 2026-12-20 · Encrypted test channels and storage verification
+
+Task 4.3 builds a full edition with `pnpm book build --target=encrypt --book=packages/compiler/test/fixtures --channel=web --test-keys`.
+The web profile downloads packs with code licensing. The iOS and Android profiles bundle them with store-paid licensing and no service worker.
+These profiles select data packaging only. They do not issue production keys, implement purchases or publish a release.
+
+Scope local test keys to the book and edition under ignored `keys/gbe-test/` so rebuilding preserves the edition key and signing identity.
+Losing MASTER makes compatible updates impossible. The public JWK is a build input for pinning in the app.
+The reader must never take its trust anchor from the same untrusted download as the manifest.
+
+For each chapter in declared reading order, emit an encrypted IR pack followed by an encrypted metadata pack of kind `deck`.
+Use `chapter:<id>` and `deck:<id>` as chunk IDs. Sign the digests of both packs, the channel config and the keyring.
+Reject lock containers before lowering their contents into a regular pack. Only replace recognized outputs belonging to a verified prior build, keeping web activation files.
+
+CI checks all channels for private source fragments. A separate gate checks encrypted output and browser storage against the neutral compiler fixture.
+The gate requires a saved reading position and reports counts without echoing matched text.
+Use `pnpm check:leaks dist/web --fixture --reader` for the local fixture check after building the web channel and PWA.
+
+To revert, remove the test channel command and its CI steps together, retaining the general output scan.

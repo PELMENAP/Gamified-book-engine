@@ -1,8 +1,8 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runBookIdsCli } from './cli-ids.ts'
+import { buildTestChannel } from './encrypt.ts'
 import { runChapterPipeline } from './pipeline.ts'
-import type { PipelineTarget } from './pipeline.ts'
 import type { SnapshotOptions } from './text-output.ts'
 
 const USAGE = [
@@ -11,6 +11,7 @@ const USAGE = [
   '  book lint [--book=<dir>] [--chapter=<id>] [--strict]',
   '  book build --target=text [--book=<dir>] [--chapter=<id>] [--cards=a,b] [--laws=k=v,...]',
   '             [--decay=<n>] [--night] [--season=<name>] [--run=<n>] [--locale=<loc>] [--release] [--strict]',
+  '  book build --target=encrypt --channel=web|ios|android --test-keys [--book=<dir>] [--strict]',
   '',
 ].join('\n')
 
@@ -39,8 +40,36 @@ function parseIntArg(flag: string, raw: string): { value: number } | { error: st
   return { value: Number(raw) }
 }
 
+async function runEncryptCli(argv: readonly string[]): Promise<number> {
+  const options = new Map<string, string>()
+  for (const arg of argv) {
+    const name = arg.split('=', 1)[0] ?? ''
+    const valid = arg === '--target=encrypt' || arg === '--test-keys' || arg === '--strict' ||
+      arg.startsWith('--channel=') || arg.startsWith('--book=')
+    if (!valid || options.has(name)) {
+      process.stderr.write(`book build: unsupported or duplicate encryption option\n${USAGE}`)
+      return 1
+    }
+    options.set(name, arg.slice(name.length + 1))
+  }
+  const channel = options.get('--channel')
+  const bookDir = options.get('--book') ?? 'book'
+  if (!options.has('--test-keys') || !channel || !bookDir) {
+    process.stderr.write(`book build: encryption requires --channel and --test-keys\n${USAGE}`)
+    return 1
+  }
+  try {
+    await buildTestChannel(process.cwd(), bookDir, channel, options.has('--strict'))
+    process.stdout.write(`Encrypted test build: dist/${channel}\n`)
+    return 0
+  } catch {
+    process.stderr.write('book build: encryption failed. Check channel, source, test keys and output directory.\n')
+    return 1
+  }
+}
+
 function runBuildCli(argv: readonly string[]): number {
-  let target: PipelineTarget | null = null
+  let target: 'text' | null = null
   let bookDir = 'book'
   let chapterId: string | undefined
   let release = false
@@ -56,7 +85,7 @@ function runBuildCli(argv: readonly string[]): number {
       strict = true
     } else if (arg.startsWith('--target=')) {
       const value = arg.slice('--target='.length)
-      if (value === 'text' || value === 'encrypt') {
+      if (value === 'text') {
         target = value
       } else {
         process.stderr.write(`book build: invalid target "${value}" (expected text or encrypt)\n`)
@@ -164,7 +193,7 @@ function runLintCli(argv: readonly string[]): number {
   return 0
 }
 
-export function runBookCli(argv: readonly string[]): number {
+export async function runBookCli(argv: readonly string[]): Promise<number> {
   const command = argv[0]
   if (command === undefined || command === '--help' || command === '-h') {
     process.stderr.write(USAGE)
@@ -177,6 +206,7 @@ export function runBookCli(argv: readonly string[]): number {
     return runLintCli(argv.slice(1))
   }
   if (command === 'build') {
+    if (argv.includes('--target=encrypt')) return runEncryptCli(argv.slice(1))
     return runBuildCli(argv.slice(1))
   }
   process.stderr.write(`book: unknown command "${command}"\n${USAGE}`)
@@ -185,5 +215,5 @@ export function runBookCli(argv: readonly string[]): number {
 
 const isMain = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isMain) {
-  process.exitCode = runBookCli(process.argv.slice(2))
+  process.exitCode = await runBookCli(process.argv.slice(2))
 }

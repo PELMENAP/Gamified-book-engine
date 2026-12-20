@@ -48,6 +48,7 @@ export type CompileErrorCode =
   | 'core-replace'
   | 'time-modifies-core'
   | 'mod-conflict'
+  | 'unprotected-lock'
 
 export interface CompileError {
   code: CompileErrorCode
@@ -64,6 +65,7 @@ export interface CompileChapterInput {
   speakers?: ReadonlyMap<string, number>
   themes?: ReadonlyMap<string, number>
   glossary?: GlossaryTable
+  rejectLocks?: boolean
 }
 
 export interface CompileChapterResult {
@@ -396,6 +398,8 @@ class ChapterCompiler {
         this.lowerBlocks(node.children, kind, core, true, themes, out, registerTargets)
       } else if (node.kind === 'print') {
         continue
+      } else if (node.kind === 'lock' && this.input.rejectLocks) {
+        this.errors.push({ code: 'unprotected-lock', message: 'Locked text requires a separate key', pos: node.pos })
       } else {
         const nextKind = CONTAINER_BLOCK_KIND.get(node.kind) ?? kind
         this.lowerBlocks(node.children, nextKind, core, optional, themes, out, registerTargets)

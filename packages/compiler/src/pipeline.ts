@@ -4,6 +4,7 @@ import { createResolvedChapter, resolve } from '@gbe/core'
 import type { CompiledChapter } from '@gbe/format'
 import { checkReleaseBlockIds, formatBlockIdError } from './block-ids.ts'
 import { loadBook } from './book-loader.ts'
+import type { LoadedBook } from './book-loader.ts'
 import { createExprSymbols } from './expr-compile.ts'
 import { createGlossaryTable, toResolvedGlossaryTable } from './glossary.ts'
 import { lintChapter } from './lint.ts'
@@ -39,6 +40,7 @@ export interface ChapterPipelineResult {
 
 interface DiscoveredChapter {
   chapterId: string
+  partId: string
   relDir: string
 }
 
@@ -61,6 +63,7 @@ function discoverChapters(rootDir: string): DiscoveredChapter[] {
     for (const chapterEntry of chapterEntries) {
       found.push({
         chapterId: chapterEntry.name,
+        partId: partEntry.name,
         relDir: `parts/${partEntry.name}/${chapterEntry.name}`,
       })
     }
@@ -74,7 +77,7 @@ function collectChapterFiles(rootDir: string, relDir: string): { scenes: SourceF
   const layers: SourceFile[] = []
   const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareStrings(a.name, b.name))
   for (const entry of entries) {
-    if (entry.isDirectory()) continue
+    if (!entry.isFile()) continue
     if (!entry.name.endsWith('.bmd')) continue
     const relFile = `${relDir}/${entry.name}`
     const source = readFileSync(join(dir, entry.name), 'utf8')
@@ -99,15 +102,44 @@ function maxBlockIndex(chapter: CompiledChapter): number {
 }
 
 export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipelineResult {
-  const stages: PipelineStage[] = []
   const rootDir = resolvePath(options.bookDir)
-
-  stages.push('parse')
   if (!existsSync(rootDir)) {
-    return { stages, chapter: null, output: null, lintDiagnostics: [], errors: [`book directory not found: ${options.bookDir}`] }
+    return { stages: ['parse'], chapter: null, output: null, lintDiagnostics: [], errors: [`book directory not found: ${options.bookDir}`] }
   }
+  return runLoadedChapter(options, loadBook(rootDir), discoverChapters(rootDir))
+}
 
+export function compileEncryptedBook(bookDir: string, strict: boolean) {
+  const rootDir = resolvePath(bookDir)
   const loaded = loadBook(rootDir)
+  const { book, deck } = loaded
+  if (loaded.errors.length || !book || !deck) throw new Error('Invalid book metadata')
+  const discovered = discoverChapters(rootDir)
+  const chapters: CompiledChapter[] = []
+  const seen = new Set<string>()
+  for (const partId of book.parts) {
+    const part = loaded.parts.find((item) => item.id === partId)
+    if (!part) throw new Error('Missing part metadata')
+    for (const chapterId of part.chapters) {
+      const matches = discovered.filter((item) => item.chapterId === chapterId)
+      if (seen.has(chapterId) || matches.length !== 1 || matches[0]?.partId !== partId) {
+        throw new Error('Missing or ambiguous chapter')
+      }
+      seen.add(chapterId)
+      const result = runLoadedChapter({ bookDir, chapterId, target: 'encrypt', strict }, loaded, matches)
+      if (result.errors.length || !result.chapter) throw new Error('Chapter compilation failed')
+      chapters.push(result.chapter)
+    }
+  }
+  if (!chapters.length) throw new Error('No chapters declared')
+  return { book, deck, parts: loaded.parts, laws: loaded.laws?.laws ?? [], chapters }
+}
+
+function runLoadedChapter(
+  options: ChapterPipelineOptions, loaded: LoadedBook, chapters: DiscoveredChapter[],
+): ChapterPipelineResult {
+  const rootDir = loaded.root
+  const stages: PipelineStage[] = ['parse']
   if (loaded.errors.length > 0 || loaded.book === null) {
     return {
       stages,
@@ -121,7 +153,6 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
     return { stages, chapter: null, output: null, lintDiagnostics: [], errors: ['missing deck.yaml'] }
   }
 
-  const chapters = discoverChapters(rootDir)
   const selected =
     options.chapterId !== undefined
       ? chapters.find((item) => item.chapterId === options.chapterId)
@@ -183,6 +214,7 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
     speakers,
     themes,
     glossary,
+    rejectLocks: options.target === 'encrypt',
   })
   if (merged.chapter === null || merged.errors.length > 0) {
     return {
@@ -253,7 +285,7 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
       output: null,
       lintDiagnostics,
       lintReport,
-      errors: ['target encrypt is not implemented yet; see task 4.3'],
+      errors: [],
     }
   }
 

@@ -111,11 +111,11 @@ describe('unified book CLI', () => {
     expect(runCli(['build', '--target=text', `--book=${FIXTURES_DIR}`, '--chapter=ch99']).status).toBe(1)
   })
 
-  it('rejects invalid target, encrypt stub and unknown command', () => {
+  it('rejects invalid target, encryption without a channel or test keys and unknown command', () => {
     expect(runCli(['build', '--target=pdf', `--book=${FIXTURES_DIR}`]).status).toBe(1)
     const encrypt = runCli(['build', '--target=encrypt', `--book=${FIXTURES_DIR}`])
     expect(encrypt.status).toBe(1)
-    expect(encrypt.stderr).toContain('4.3')
+    expect(encrypt.stderr).toContain('--channel and --test-keys')
     expect(runCli(['unknown']).status).toBe(1)
   })
 

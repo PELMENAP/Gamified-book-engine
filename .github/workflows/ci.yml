@@ -33,5 +33,11 @@ jobs:
         run: pnpm --filter @gbe/pwa build
       - name: PWA size budget
         run: node tools/budget.ts dist/pwa
-      - name: No plaintext in dist
+      - name: Build encrypted web fixture with test keys
+        run: pnpm book build --target=encrypt --book=packages/compiler/test/fixtures --channel=web --test-keys
+      - name: No private book text in dist
         run: node tools/leakcheck.ts dist --require
+      - name: Install Chromium for the reading scenario
+        run: pnpm exec playwright install --with-deps chromium
+      - name: No plaintext in encrypted output or reader storage
+        run: node tools/leakcheck.ts dist/web --fixture --reader --include-book

@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadBook } from './book-loader.ts'
+import { chapterMeta } from './chapter-meta.ts'
 import { encodeCompiledChapter } from './ir-codec.ts'
 import { runChapterPipeline } from './pipeline.ts'
 
@@ -23,24 +24,11 @@ export function exportChapterJson(bookDir: string, chapterId: string, outDir: st
   }
 
   const chapter = result.chapter
-  const part = loaded.parts.find((item) => item.chapters.includes(chapter.chapterId))
-  const partId = part?.id ?? loaded.book.parts[0] ?? '01'
-  const title = loaded.book.title[loaded.book.defaultLocale] ?? loaded.book.id
   const targetDir = resolve(outDir)
   mkdirSync(targetDir, { recursive: true })
 
   writeFileSync(join(targetDir, `${chapter.chapterId}.json`), encodeCompiledChapter(chapter), 'utf8')
-  const meta = {
-    bookId: loaded.book.id,
-    title,
-    contentVersion: loaded.book.contentVersion,
-    defaultLocale: loaded.book.defaultLocale,
-    chapterId: chapter.chapterId,
-    partId,
-    deck: loaded.deck,
-    laws: loaded.laws?.laws ?? [],
-    blockOrder: chapter.blocks.map((block) => block.id),
-  }
+  const meta = chapterMeta(chapter, loaded.book, loaded.parts, loaded.deck, loaded.laws?.laws ?? [])
   writeFileSync(join(targetDir, 'meta.json'), `${JSON.stringify(meta, null, 2)}\n`, 'utf8')
   return 0
 }

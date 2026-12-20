@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import { fragmentsOf } from '../leakcheck.ts'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fixtureFragments, fragmentsOf, scanDirectory, scanStorage } from '../leakcheck.ts'
+import { collectStorage } from '../lib/reader-storage.ts'
+import { rel } from '../lib/repo.ts'
+
+const marker = 'Это синтетическая строка для проверки утечки'
 
 describe('leakcheck fragments', () => {
   it('drops markup and ids and keeps long phrases', () => {
@@ -11,5 +20,92 @@ describe('leakcheck fragments', () => {
 
   it('ignores short phrases', () => {
     expect(fragmentsOf('Мне хватит.')).toEqual([])
+  })
+})
+
+describe('encrypted fixture checks', () => {
+  let dir: string
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'gbe-leakcheck-'))
+  })
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('requires actual text fragments even when source names are available', () => {
+    writeFileSync(join(dir, 'source.bmd'), '::core\nДа. ^a111\n::end')
+    expect(() => fixtureFragments(rel(dir))).toThrow('No fixture text fragments')
+    writeFileSync(join(dir, 'source.bmd'), '{+detail: Небольшая фраза.} ^a111')
+    expect(fixtureFragments(rel(dir))).toEqual(['Небольшая фраза'])
+  })
+
+  it('requires a nonempty manifest and encrypted pack', () => {
+    const check = () => scanDirectory(dir, [marker], true)
+    expect(check().errors).toContain('Empty output directory')
+    writeFileSync(join(dir, 'manifest.json'), '{}')
+    writeFileSync(join(dir, 'keyring.bin'), 'data')
+    const pack = join(dir, 'a'.repeat(26) + '.bin')
+    writeFileSync(pack, '')
+    expect(check().errors).toContain('Missing encrypted fixture manifest or pack')
+    writeFileSync(pack, 'data')
+    expect(check().errors).toEqual([])
+    writeFileSync(pack, marker)
+    expect(check().errors).toHaveLength(1)
+  })
+
+  it('scans all channel trees and gzip without logging text or names', () => {
+    mkdirSync(join(dir, 'ios'))
+    mkdirSync(join(dir, 'android'))
+    writeFileSync(join(dir, 'ios', 'sensitive'), marker)
+    writeFileSync(join(dir, 'android', 'sensitive.gz'), gzipSync(marker))
+    const result = scanDirectory(dir, [marker], false)
+    expect(result.scanned).toBe(2)
+    expect(result.errors).toHaveLength(2)
+    expect(result.errors.join()).not.toContain(marker)
+    expect(result.errors.join()).not.toContain('sensitive')
+  })
+})
+
+describe('reader storage', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('rejects storage with no reading position and scans all stores and cache bodies', async () => {
+    const factory = new IDBFactory()
+    vi.stubGlobal('indexedDB', factory)
+    const cache = {
+      keys: async () => [new Request('https://example.invalid/pack')],
+      matchAll: async () => [new Response(marker)],
+    }
+    vi.stubGlobal('caches', { keys: async () => ['test'], open: async () => cache })
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open('gbe-reader')
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore('saves').put({ position: null }, 'save')
+        request.result.createObjectStore('other').put({ bytes: new TextEncoder().encode(marker) }, 'other')
+      }
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    try {
+      const storage = await collectStorage()
+      expect(storage.responses).toBe(1)
+      expect(scanStorage(storage, [marker])).toEqual([
+        'No reader save with a reading position',
+        'Plaintext in IndexedDB',
+        'Plaintext in Cache Storage',
+      ])
+      const tx = db.transaction(['saves', 'other'], 'readwrite')
+      tx.objectStore('other').clear()
+      tx.objectStore('saves').put({ position: { block: 'a111' } }, 'save')
+      const saved = await collectStorage()
+      expect(saved.saves).toBe(1)
+      expect(scanStorage(saved, [marker])).toEqual(['Plaintext in Cache Storage'])
+      expect(scanStorage(saved, ['clean'])).toEqual([])
+      db.transaction('saves', 'readwrite').objectStore('saves').put({ position: { block: 'a111' }, text: marker }, 'save')
+      expect(scanStorage(await collectStorage(), [marker])).toContain('Plaintext in IndexedDB')
+    } finally {
+      db.close()
+    }
   })
 })

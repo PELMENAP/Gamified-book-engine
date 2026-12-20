@@ -4,7 +4,7 @@
     "noEmit": true,
     "composite": false,
     "declaration": false,
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
   "include": ["**/*.ts"]

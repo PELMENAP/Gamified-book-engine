@@ -11,7 +11,7 @@
     "check:docs": "node tools/docmap.ts check --strict",
     "check:boundaries": "node tools/boundaries.ts",
     "check:guard": "node tools/guard.ts",
-    "check:leaks": "node tools/leakcheck.ts dist",
+    "check:leaks": "node tools/leakcheck.ts",
     "check:budget": "node tools/budget.ts dist/pwa",
     "docs:gen": "node tools/docmap.ts gen",
     "book": "node packages/compiler/src/cli.ts",
