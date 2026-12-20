@@ -20,6 +20,7 @@
     "test": "vitest run",
     "probe": "pnpm --filter @gbe/probe dev",
     "pwa": "pnpm --filter @gbe/pwa dev",
+    "studio": "pnpm --filter @gbe/studio dev",
     "bench:pwa": "node tools/bench-pwa.ts",
     "check:a11y": "node tools/check-a11y.ts"
   },

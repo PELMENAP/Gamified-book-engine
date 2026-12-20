@@ -16,6 +16,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/tools.md` | Repository checks under `tools/` and CI |
 | `docs/map/probe.md` | `apps/probe`: stage 0 measurements of the platform |
 | `docs/map/pwa.md` | `apps/pwa`: unencrypted Vite reader, strict CSP, browser IR decoder |
+| `docs/map/studio.md` | `apps/studio`: live variant controls, SSE hot rebuild, linter panel |
 | `docs/map/book.md` | `book/`: data files, notes exclusion, demo chapter |
 | `docs/map/HOT_PATHS.md` | Code under the zero-allocation rule |
 | `docs/map/INDEX.md` | Generated: packages, workspace deps, lib |

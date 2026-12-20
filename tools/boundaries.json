@@ -48,6 +48,14 @@
       "imports": ["@gbe/format", "@gbe/core", "@gbe/platform", "@gbe/reader-dom", "@gbe/audio", "@gbe/shell", "vite"],
       "forbid": ["capacitor"]
     },
+    "apps/studio": {
+      "imports": ["@gbe/format", "@gbe/core", "@gbe/compiler", "node:*", "vite"],
+      "forbid": ["capacitor", "storage"]
+    },
+    "apps/studio/src": {
+      "imports": ["@gbe/format", "@gbe/core", "@gbe/reader-dom", "preact", "preact/*", "@preact/signals"],
+      "forbid": ["capacitor", "storage"]
+    },
     "tools": {
       "imports": ["node:*", "vitest", "fast-check", "playwright", "@axe-core/playwright"],
       "forbid": ["dom"]

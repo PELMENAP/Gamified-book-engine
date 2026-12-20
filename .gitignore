@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 apps/pwa/public/packs/
+apps/studio/public/studio-data.json
 *.tsbuildinfo
 .vite/
 playwright-report/

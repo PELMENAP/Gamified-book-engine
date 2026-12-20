@@ -1,0 +1,21 @@
+{
+  "name": "@gbe/studio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@gbe/format": "workspace:*",
+    "@gbe/core": "workspace:*",
+    "@gbe/reader-dom": "workspace:*",
+    "preact": "11.3.0",
+    "@preact/signals": "2.12.0"
+  },
+  "devDependencies": {
+    "@gbe/compiler": "workspace:*"
+  }
+}

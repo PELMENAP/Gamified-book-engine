@@ -56,6 +56,28 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shell
 
+  apps/studio:
+    dependencies:
+      '@gbe/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@gbe/format':
+        specifier: workspace:*
+        version: link:../../packages/format
+      '@gbe/reader-dom':
+        specifier: workspace:*
+        version: link:../../packages/reader-dom
+      '@preact/signals':
+        specifier: 2.12.0
+        version: 2.12.0(preact@11.3.0)
+      preact:
+        specifier: 11.3.0
+        version: 11.3.0
+    devDependencies:
+      '@gbe/compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
+
   packages/audio:
     dependencies:
       '@gbe/format':

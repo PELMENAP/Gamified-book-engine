@@ -306,3 +306,14 @@ Decision:
 - `CardPicker` accepts optional `cardCosts` and `cardPreviews` maps via props or `ShellState`, rendering text nodes only and displaying an advance warning when `covered === false` so the reader never wastes a slot.
 Reason: satisfies `docs/SPEC.md` section 7 balance and preview requirements without leaking `book/` plaintext into `dist/pwa` or hardcoding card IDs in `@gbe/shell`.
 Revert: remove `book/previews/`, `packages/compiler/src/previews.ts`, `packages/compiler/test/previews.test.ts`, and the optional `cardCosts`/`cardPreviews` hooks from `@gbe/shell`.
+
+## D-0036 · 2026-12-20 · Author studio backend split, `GBE_BOOK_DIR`, SSE debounce and CI snapshot
+Context: task 3.6 builds `apps/studio` so the author can toggle cards, laws, decay stages, time of day, season, `run.n`, and glossary stages beside the live linter report with hot rebuild on `.bmd`/`.yaml` edits.
+Decision:
+- Keep `apps/studio/src/` 100% browser-pure (zero `@gbe/compiler` or `node:*` imports) enforced by a dedicated `apps/studio/src` rule in `tools/boundaries.json`, while Node-side compilation lives in `apps/studio/studio-backend.ts` and `apps/studio/vite.config.ts`.
+- Default `bookDir` to `packages/compiler/test/fixtures` and allow overriding via `GBE_BOOK_DIR` for local authoring; reject/skip any directory segment named `notes` at discovery, watch, and override time.
+- Debounce SSE `rebuild` events on `/api/studio/events` by `150 ms` (`STUDIO_DEBOUNCE_MS`) and serve `/api/studio` with `Cache-Control: no-store`.
+- During `vite build`, always emit the neutral fixture snapshot into gitignored `studio-data.json` so `dist/studio` works statically without bundling `book/demo/` or `book/notes/`.
+- Bind Vite dev/preview server to `127.0.0.1` by default and enforce strict CSP (`default-src 'self'; script-src 'self'; style-src 'self'; ...`, zero `unsafe-inline`/`unsafe-eval`).
+Reason: gives instant zero-round-trip variant toggling in the browser while preserving strict package boundaries, leak safety, and CSP compliance.
+Revert: remove `apps/studio/`, its entries in `tsconfig.json`, `tools/boundaries.json`, `.gitignore`, `package.json`, `AGENTS.md`, `docs/map/README.md`, and delete `docs/map/studio.md`.
