@@ -5,6 +5,7 @@ export {
   deriveCek, derivePreviewKey, deriveWrapKey, deriveChunkIdHash, derivePackFilename, generateRandomNonce,
 } from './keys.ts'
 export * from './activation.ts'
+export * from './locks.ts'
 export * from './compression.ts'
 export * from './pack.ts'
 export * from './keyring-layout.ts'

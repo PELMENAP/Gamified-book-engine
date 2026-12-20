@@ -18,6 +18,8 @@ export type {
   StorageEstimateInfo,
   StoragePort,
 } from './ports.ts'
+export type { LoadedLock, LoadLockOptions, LockReference } from './load-lock.ts'
+export { isLockReferences, loadLock } from './load-lock.ts'
 export type { ImportSaveOptions } from './save-file.ts'
 export {
   buildSaveExport,

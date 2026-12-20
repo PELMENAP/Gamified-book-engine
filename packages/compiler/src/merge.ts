@@ -35,7 +35,7 @@ import type { GlossaryTable } from './glossary.ts'
 import { parseLayerBmd } from './layer-parser.ts'
 import type { LayerBlockNode } from './layer-parser.ts'
 import { parseChapter } from './parser.ts'
-import type { SourceFile } from './parser.ts'
+import type { ChapterParseResult, SourceFile } from './parser.ts'
 
 export type CompileErrorCode =
   | 'parse-error'
@@ -476,8 +476,7 @@ class ChapterCompiler {
     return scene
   }
 
-  run(): CompileChapterResult {
-    const parsedScenes = parseChapter(this.input.scenes)
+  run(parsedScenes: ChapterParseResult): CompileChapterResult {
     for (const err of parsedScenes.errors) {
       this.errors.push({ code: 'parse-error', message: err.message, pos: err.pos })
     }
@@ -600,5 +599,9 @@ class ChapterCompiler {
 }
 
 export function compileChapter(input: CompileChapterInput): CompileChapterResult {
-  return new ChapterCompiler(input).run()
+  return compileParsedChapter(input, parseChapter(input.scenes))
+}
+
+export function compileParsedChapter(input: CompileChapterInput, parsed: ChapterParseResult): CompileChapterResult {
+  return new ChapterCompiler(input).run(parsed)
 }

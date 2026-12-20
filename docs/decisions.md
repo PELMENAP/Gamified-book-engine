@@ -385,3 +385,20 @@ Both files stay in the ignored local test key directory. Only encrypted activati
 Treat the sales export as a secret and remove it after transfer to the sales platform.
 
 To revert, remove the code command, activation codec and web adapters. Retain the author's private exports and key material.
+
+## D-0042 · 2026-12-21 · Knowledge locks in encrypted editions
+
+Task 4.5 separates lock paragraphs before the compiler interns strings. Their compiled IR has its own string table and authenticated pack.
+Regular chapter and deck pairs stay in reading order. Lock packs follow them and have no edition keyring entry.
+The regular IR keeps a structural marker at the first protected paragraph ID. The resolver still drops empty blocks.
+The compiler checks each protected scene independently, so the public marker does not have to supply visible text.
+
+The encrypted deck carries optional references to lock files and versioned copies of their content keys.
+A user-entered answer requires one PBKDF2-HMAC-SHA256 derivation. AES-GCM authenticates each copy against its book, lock, content version and purpose.
+A successful open stores only a newly wrapped content key in the existing save v2 lock entry.
+A stale or invalid wrapper cannot unlock different content. Short answers remain vulnerable to guessing.
+
+Require an explicit `--lock-iterations=<n>` on test builds containing locks. Accept 1 through 5,000,000 to bound work on imported records.
+Test values do not establish the target device's 500 ms setting. A release must use a measurement from the Android probe.
+
+To revert, restore the encrypted compiler's lock rejection and remove the lock codec, loader and associated tests.

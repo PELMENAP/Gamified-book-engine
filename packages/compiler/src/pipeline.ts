@@ -10,6 +10,7 @@ import { createGlossaryTable, toResolvedGlossaryTable } from './glossary.ts'
 import { lintChapter } from './lint.ts'
 import { formatLintDiagnostic } from './lint-types.ts'
 import type { ChapterLintReport } from './lint-types.ts'
+import { compileEncryptedChapter, type CompiledLock } from './locks.ts'
 import { compileChapter, formatCompileError } from './merge.ts'
 import type { SourceFile } from './parser.ts'
 import { buildSnapshot, renderChapterText } from './text-output.ts'
@@ -115,8 +116,9 @@ export function compileEncryptedBook(bookDir: string, strict: boolean) {
   const { book, deck } = loaded
   if (loaded.errors.length || !book || !deck) throw new Error('Invalid book metadata')
   const discovered = discoverChapters(rootDir)
-  const chapters: CompiledChapter[] = []
+  const chapters: { chapter: CompiledChapter; locks: CompiledLock[] }[] = []
   const seen = new Set<string>()
+  const lockIds = new Set<string>()
   for (const partId of book.parts) {
     const part = loaded.parts.find((item) => item.id === partId)
     if (!part) throw new Error('Missing part metadata')
@@ -126,9 +128,14 @@ export function compileEncryptedBook(bookDir: string, strict: boolean) {
         throw new Error('Missing or ambiguous chapter')
       }
       seen.add(chapterId)
-      const result = runLoadedChapter({ bookDir, chapterId, target: 'encrypt', strict }, loaded, matches)
+      const locks: CompiledLock[] = []
+      const result = runLoadedChapter({ bookDir, chapterId, target: 'encrypt', strict }, loaded, matches, locks)
       if (result.errors.length || !result.chapter) throw new Error('Chapter compilation failed')
-      chapters.push(result.chapter)
+      for (const { lockId } of locks) {
+        if (lockIds.has(lockId)) throw new Error('Duplicate lock id')
+        lockIds.add(lockId)
+      }
+      chapters.push({ chapter: result.chapter, locks })
     }
   }
   if (!chapters.length) throw new Error('No chapters declared')
@@ -136,7 +143,7 @@ export function compileEncryptedBook(bookDir: string, strict: boolean) {
 }
 
 function runLoadedChapter(
-  options: ChapterPipelineOptions, loaded: LoadedBook, chapters: DiscoveredChapter[],
+  options: ChapterPipelineOptions, loaded: LoadedBook, chapters: DiscoveredChapter[], locks?: CompiledLock[],
 ): ChapterPipelineResult {
   const rootDir = loaded.root
   const stages: PipelineStage[] = ['parse']
@@ -205,7 +212,7 @@ function runLoadedChapter(
   }
   const glossary = glossaryResult.table
 
-  const merged = compileChapter({
+  const input = {
     chapterId: selected.chapterId,
     contentVersion: loaded.book.contentVersion,
     scenes,
@@ -215,7 +222,8 @@ function runLoadedChapter(
     themes,
     glossary,
     rejectLocks: options.target === 'encrypt',
-  })
+  }
+  const merged = locks ? compileEncryptedChapter(input, locks) : compileChapter(input)
   if (merged.chapter === null || merged.errors.length > 0) {
     return {
       stages,
@@ -256,14 +264,21 @@ function runLoadedChapter(
     glossary,
     options.snapshot?.glossaryStage === undefined ? selected.chapterId : undefined,
   )
-  const lintReport = lintChapter({
-    chapter,
+  const lintOptions = {
     deck: loaded.deck,
     laws: loaded.laws?.laws ?? [],
     defaultLocale: loaded.book.defaultLocale,
     glossary: resolvedGlossary,
+  }
+  const lintReport = lintChapter({
+    ...lintOptions,
+    chapter,
     ...(merged.sourceMap !== undefined ? { sourceMap: merged.sourceMap } : {}),
   })
+  for (const lock of locks ?? []) {
+    const report = lintChapter({ ...lintOptions, chapter: lock.payload })
+    if (report.errors.length || (options.strict && report.warnings.length)) throw new Error('Invalid lock content')
+  }
   const lintDiagnostics = lintReport.diagnostics.map(formatLintDiagnostic)
   const lintFailed = lintReport.errors.length > 0 || (options.strict === true && lintReport.warnings.length > 0)
   if (lintFailed) {

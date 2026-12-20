@@ -145,6 +145,13 @@ export function checkResolvedVariant(
       }
     }
     if (!hasBlock) {
+      let firstText = scene.firstBlock
+      while (firstText < end) {
+        const block = chapter.blocks[firstText]
+        if (block?.kind !== 'lock' || block.runs.length !== 0) break
+        firstText++
+      }
+      if (firstText === end) continue
       addUniqueDiagnostic(seen, out, {
         severity: 'error',
         code: 'empty-scene',

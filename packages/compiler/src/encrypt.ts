@@ -1,10 +1,11 @@
 import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  createKnowledgeLock, isLockContext, MAX_LOCK_ITERATIONS,
   decodeKeyring, DEFAULT_MAX_DECOMPRESSED_BYTES, deriveCek, deriveChunkIdHash, derivePackFilename, encodeKeyring,
   encryptPack, KEYRING_MAX_ENTRIES, sha256Hex, signManifest, verifyPackDigest, verifySignedManifest, type KeyringEntry,
 } from '@gbe/crypto'
-import { MANIFEST_FORMAT, type ChannelConfig, type Manifest } from '@gbe/format'
+import { MANIFEST_FORMAT, type ChannelConfig, type Manifest, type PackEntry } from '@gbe/format'
 import { chapterMeta } from './chapter-meta.ts'
 import { encodeCompiledChapter } from './ir-codec.ts'
 import { compileEncryptedBook } from './pipeline.ts'
@@ -75,7 +76,7 @@ export async function verifyTestWebBuild(root: string, bookId: string, contentVe
     if (entry.file === CHANNEL) validChannel = bytes.toString('utf8') === JSON.stringify(WEB)
     if (entry.file === KEYRING) {
       const ring = await decodeKeyring(bytes, keys.ek)
-      validKeyring = ring.ok && ring.entries.length === manifest.packs.length &&
+      validKeyring = ring.ok && ring.entries.length === manifest.packs.filter((pack) => pack.kind !== 'lock').length &&
         ring.entries.every((item) => item.contentVersion === contentVersion && !item.isPreview)
     }
   }
@@ -100,14 +101,24 @@ function writeBuild(dir: string, files: Map<string, Uint8Array>, old: string[]):
   }
 }
 
-export async function buildTestChannel(root: string, bookDir: string, channel: string, strict: boolean): Promise<void> {
+export async function buildTestChannel(
+  root: string, bookDir: string, channel: string, strict: boolean, lockIterations?: number,
+): Promise<void> {
   const config = CHANNELS.find((item) => item.channel === channel)
   if (!config) throw new Error('Unknown channel')
   const { book, deck, parts, laws, chapters } = compileEncryptedBook(bookDir, strict)
   if (chapters.length * 2 > KEYRING_MAX_ENTRIES) throw new Error('Too many chapters')
+  if (lockIterations !== undefined && (!Number.isInteger(lockIterations) ||
+    lockIterations < 1 || lockIterations > MAX_LOCK_ITERATIONS)) throw new Error('Invalid lock iterations')
+  const { contentVersion } = book
+  for (const { locks } of chapters) {
+    for (const { lockId } of locks) {
+      if (lockIterations === undefined) throw new Error('Missing lock iterations')
+      if (!isLockContext({ bookId: book.id, lockId, contentVersion })) throw new Error('Invalid lock context')
+    }
+  }
   const keys = await loadOrCreateTestKeys(root, book.id, config.edition)
   const dir = channelDirectory(root, config, true)
-  const { contentVersion } = book
   const manifest: Manifest = {
     format: MANIFEST_FORMAT, bookId: book.id, contentVersion, minRuntime: MIN_RUNTIME, packs: [], assets: [],
   }
@@ -115,27 +126,48 @@ export async function buildTestChannel(root: string, bookDir: string, channel: s
   if (previous && previous.contentVersion > contentVersion) throw new Error('Invalid previous build')
   const files = new Map<string, Uint8Array>()
   const entries: KeyringEntry[] = []
+  const lockPacks: PackEntry[] = []
 
   async function addFile(file: string, bytes: Uint8Array) {
     files.set(file, bytes)
     return { file, size: bytes.length, sha256: await sha256Hex(bytes) }
   }
 
-  async function addPack(kind: 'chapter' | 'deck', chapterId: string, source: string) {
+  async function encryptChunk(chunkId: string, source: string, cek: Uint8Array) {
     const plaintext = UTF8.encode(source)
     if (plaintext.length > DEFAULT_MAX_DECOMPRESSED_BYTES) throw new Error('Pack exceeds runtime limit')
-    const chunkId = `${kind}:${chapterId}`
-    const cek = await deriveCek(keys.master, book.id, chunkId, contentVersion)
     const file = await derivePackFilename(keys.master, chunkId)
     const bytes = await encryptPack(plaintext, { cek, chunkId, contentVersion })
-    entries.push({ chunkIdHash: await deriveChunkIdHash(chunkId), contentVersion, isPreview: false, key: cek })
-    manifest.packs.push({ ...await addFile(file, bytes), kind })
+    return addFile(file, bytes)
   }
 
-  for (const chapter of chapters) {
-    await addPack('chapter', chapter.chapterId, encodeCompiledChapter(chapter))
-    await addPack('deck', chapter.chapterId, JSON.stringify(chapterMeta(chapter, book, parts, deck, laws)))
+  async function addPack(kind: 'chapter' | 'deck', chapterId: string, source: string) {
+    const chunkId = `${kind}:${chapterId}`
+    const cek = await deriveCek(keys.master, book.id, chunkId, contentVersion)
+    manifest.packs.push({ ...await encryptChunk(chunkId, source, cek), kind })
+    entries.push({ chunkIdHash: await deriveChunkIdHash(chunkId), contentVersion, isPreview: false, key: cek })
   }
+
+  for (const { chapter, locks } of chapters) {
+    await addPack('chapter', chapter.chapterId, encodeCompiledChapter(chapter))
+    const meta = chapterMeta(chapter, book, parts, deck, laws)
+    const references = []
+    for (const { lockId, blockId, hint, answers, payload } of locks) {
+      const chunkId = `lock:${lockId}`
+      const cek = await deriveCek(keys.master, book.id, chunkId, contentVersion)
+      try {
+        const pack = await encryptChunk(chunkId, encodeCompiledChapter(payload), cek)
+        const context = { bookId: book.id, lockId, contentVersion }
+        const record = await createKnowledgeLock(context, answers, cek, lockIterations!)
+        references.push({ lockId, hint, blockId, file: pack.file, record })
+        lockPacks.push({ ...pack, kind: 'lock' })
+      } finally {
+        cek.fill(0)
+      }
+    }
+    await addPack('deck', chapter.chapterId, JSON.stringify(references.length ? { ...meta, locks: references } : meta))
+  }
+  manifest.packs.push(...lockPacks)
   manifest.assets.push(await addFile(KEYRING, await encodeKeyring(entries, keys.ek)))
   manifest.assets.push(await addFile(CHANNEL, UTF8.encode(JSON.stringify(config))))
   const signed = await signManifest(manifest, keys.privateKey, keys.keyId)

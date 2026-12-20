@@ -13,7 +13,7 @@ const USAGE = [
   '  book lint [--book=<dir>] [--chapter=<id>] [--strict]',
   '  book build --target=text [--book=<dir>] [--chapter=<id>] [--cards=a,b] [--laws=k=v,...]',
   '             [--decay=<n>] [--night] [--season=<name>] [--run=<n>] [--locale=<loc>] [--release] [--strict]',
-  '  book build --target=encrypt --channel=web|ios|android --test-keys [--book=<dir>] [--strict]',
+  '  book build --target=encrypt --channel=web|ios|android --test-keys [--book=<dir>] [--strict] [--lock-iterations=<n>]',
   '',
 ].join('\n')
 
@@ -47,7 +47,7 @@ async function runEncryptCli(argv: readonly string[]): Promise<number> {
   for (const arg of argv) {
     const name = arg.split('=', 1)[0] ?? ''
     const valid = arg === '--target=encrypt' || arg === '--test-keys' || arg === '--strict' ||
-      arg.startsWith('--channel=') || arg.startsWith('--book=')
+      arg.startsWith('--channel=') || arg.startsWith('--book=') || /^--lock-iterations=[1-9][0-9]*$/.test(arg)
     if (!valid || options.has(name)) {
       process.stderr.write(`book build: unsupported or duplicate encryption option\n${USAGE}`)
       return 1
@@ -61,11 +61,13 @@ async function runEncryptCli(argv: readonly string[]): Promise<number> {
     return 1
   }
   try {
-    await buildTestChannel(process.cwd(), bookDir, channel, options.has('--strict'))
+    const iterations = options.get('--lock-iterations')
+    await buildTestChannel(process.cwd(), bookDir, channel, options.has('--strict'),
+      iterations === undefined ? undefined : Number(iterations))
     process.stdout.write(`Encrypted test build: dist/${channel}\n`)
     return 0
   } catch {
-    process.stderr.write('book build: encryption failed. Check channel, source, test keys and output directory.\n')
+    process.stderr.write('book build: encryption failed. Check channel, source, --lock-iterations, test keys and output directory.\n')
     return 1
   }
 }

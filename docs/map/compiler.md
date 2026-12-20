@@ -21,7 +21,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/expr-compile.ts` | `compileExpr`, `compileExprAst`, `createExprSymbols`, `evaluateExprAst`, `ExprSymbols` |
 | `packages/compiler/src/glossary.ts` | `createGlossaryTable`, `resolveGlossaryRef`, `selectGlossaryStageIndex`, `formatGlossaryDisplay`, `toResolvedGlossaryTable` |
 | `packages/compiler/src/layer-parser.ts` | `parseLayerBmd`, `formatLayerError`, `LayerFileNode`, `LayerOpNode`, `LayerError` |
-| `packages/compiler/src/merge.ts` | `compileChapter`, `formatCompileError`, `CompileChapterInput`, `CompileChapterResult`, `CompileError` |
+| `packages/compiler/src/merge.ts` | `compileChapter`, `compileParsedChapter`, `formatCompileError`, `CompileChapterInput`, `CompileChapterResult`, `CompileError` |
+| `packages/compiler/src/locks.ts` | `compileEncryptedChapter` extracts each `CompiledLock` from the AST before lowering the main chapter |
 | `packages/compiler/src/ir-codec.ts` | `encodeCompiledChapter`, `decodeCompiledChapter`: deterministic JSON IR codec under `IR_FORMAT = 1` |
 | `packages/compiler/src/lint-types.ts` | `LintDiagnostic`, `ChapterSourceMap`, `CardCostEntry`, `MatrixStats`, `ChapterLintReport`, `BookLintReport`, `formatLintDiagnostic` |
 | `packages/compiler/src/lint-text.ts` | `checkPunctuation`, `checkResolvedVariant`, `countWordsInText`, `textOfResolvedBlock` |
@@ -30,7 +31,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/lint-dataflow.ts` | `runDataflowLint`: cross-chapter `seen.*`/`fact.*` reads, fallbacks, sensitive-theme checks |
 | `packages/compiler/src/lint.ts` | `lintChapter`, `lintBook`: aggregates matrix, local, dataflow and card coverage reports |
 | `packages/compiler/src/text-output.ts` | `buildSnapshot`, `renderChapterText`: validated snapshot builder and plain-text renderer |
-| `packages/compiler/src/pipeline.ts` | `runChapterPipeline`: parse, merge, validate, lint and build. `compileEncryptedBook` collects the full IR of each declared chapter in reading order |
+| `packages/compiler/src/pipeline.ts` | `runChapterPipeline` parses, merges, validates, lints and builds. `compileEncryptedBook` collects each declared chapter and its lock payloads in reading order |
 | `packages/compiler/src/cli.ts` | `runBookCli`: unified `book` CLI for ids, lint, text, encrypted channel builds and codes |
 | `packages/compiler/src/codes.ts` | `runCodesCli`, `issueTestCodes`: grouped sales export, encrypted ledger and one static activation file per code |
 | `packages/compiler/src/chapter-meta.ts` | `chapterMeta` shares reader metadata between JSON export and encryption |
@@ -51,6 +52,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/test/fixtures/` | Neutral Russian fixture book (`book.yaml`, `deck.yaml`, `laws.yaml`, `parts/01/ch01/`, `golden/*.txt`) |
 | `packages/compiler/test/smoke.test.ts` | Smoke goldens per card/law/`decay`/`time.night`, CLI delegation, negative flags, `notes/` exclusion |
 | `packages/compiler/test/encrypt.test.ts` | Temporary test builds, signature and digest verification, keyring and IR decryption, metadata, key reuse and nonce rotation |
+| `packages/compiler/test/locks.test.ts` | Encrypted builds with two locks, isolation, activation, decrypted IR, malformed lock and layer rejection |
 | `packages/compiler/test/codes.test.ts` | Batch creation, sales and ledger round trip, code activation, tampering and missing keys |
 | `packages/compiler/test/glossary.test.ts` | `{w word.form}` resolution, stage selection, formatter, negative positions, pipeline integration |
 | `packages/compiler/test/lint.test.ts` | Punctuation, empty scene, missing core, local/pairwise, dataflow, card cost, 9-card matrix timing |
@@ -72,7 +74,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - The first colon ends the span header; everything after it is literal, including a leading space or punctuation.
 - Only `alt` and `decay` trim: each variant loses spaces and tabs at both ends; a `|` inside another span kind is text.
 - Whitespace between `@name` and the line, and between the text and `^id`, is a separator and not part of any text node.
-- `::interrogation`, `::lock`, `::recap`, `::portrait`, `::print` are checked syntactically only; their logic is not here.
+- The parser checks `::interrogation`, `::lock`, `::recap`, `::portrait`, `::print` syntactically. Only the encrypted book build extracts protected payloads.
 - `::scene` needs parameters; `::core`, `::optional`, `::end` take none; `::recap`, `::portrait`, `::print` may have them.
 - `BLOCK_ID_PATTERN` from `@gbe/format` decides whether an id is well formed; a duplicate is reported at its second use.
 - The lexer never throws; the parser collects every error, sorted by position, and still returns a tree.
@@ -86,9 +88,12 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - `parseLayerBmd` keeps `parseBmd` scene goldens untouched, infers omitted `layer=` from filename then `when`, and defaults `priority` to `0`.
 - `compileChapter` sets `exprs[0] = OP_TRUE`, resolves `{w word.form}` via `GlossaryTable`, and rejects missing targets, `core` removal/non-`core` replace, `time` on `core`, and conflicts.
 - `createGlossaryTable` sorts words and form keys ascending, requires `nom` for bare `{w word}`, rejects duplicates, and builds stage templates without regex backtracking.
-- `runChapterPipeline` skips `notes/`, splits 1-dot scene files from multi-dot layer files and rejects locks before lowering encrypted chapters.
+- `runChapterPipeline` skips `notes/` and splits 1-dot scene files from multi-dot layer files. Standalone encrypted previews reject locks.
+- `compileEncryptedChapter` accepts scene locks directly or under `::optional`. It requires a book-unique id, hint id, quoted answers and paragraphs with permanent ids. It omits print-only passages and rejects nested locks, core locks and layer edits to protected blocks.
+- Each payload uses an independent compiler, string table and expression table. The regular IR keeps a single empty `lock` block at the first protected id. Lint checks the payload separately and permits scenes made entirely of placeholders.
 - `book build --target=encrypt --channel=web --test-keys` requires explicit test mode. Profiles select full editions with downloaded web packs and bundled mobile packs.
-- Each chapter gets two packs in manifest order. Chunk ids are `chapter:<id>` for the IR and `deck:<id>` for the matching reader metadata.
+- Books with locks require `--lock-iterations=<n>` in 1..5,000,000. The author supplies the count measured on the target device.
+- Manifest order is one `chapter:<id>` IR and `deck:<id>` metadata pair per chapter followed by all `lock:<lockId>` packs. Only regular pairs have keyring entries. Only decks with protected content include [lock records](../formats/locks.md).
 - The signed assets include the keyring and channel configuration. The app pins the public JWK locally before accepting downloads.
 - A rebuild verifies the previous manifest, preserves web activation files and removes only obsolete packs from that manifest.
 - `book codes --count=2 --test-keys` checks the existing web signature, content version, digests, profile and edition key before issuing 1–1000 test codes.
