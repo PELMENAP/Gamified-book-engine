@@ -1,0 +1,65 @@
+format: 1
+availableByPart:
+  "01": 6
+  "02": 6
+cards:
+  - id: notes
+    group: text
+    affectsText: true
+    unlockPart: 1
+    excludes: []
+    title: { ru: "Заметки", en: "Notes" }
+    blurb: { ru: "Короткие пометки на полях.", en: "Notes." }
+    preview: previews/notes.bmd
+    presentationClass: card-facts
+    audioBus: null
+  - id: brevity
+    group: text
+    affectsText: true
+    unlockPart: 1
+    excludes: []
+    title: { ru: "Сводка", en: "Summary" }
+    blurb: { ru: "Итог в конце главы.", en: "Summary." }
+    preview: previews/brevity.bmd
+    presentationClass: card-distill
+    audioBus: null
+  - id: recall
+    group: rule
+    affectsText: false
+    unlockPart: 1
+    excludes: []
+    title: { ru: "Память", en: "Recall" }
+    blurb: { ru: "Показывает прежнюю формулировку.", en: "Recall." }
+    preview: previews/recall.bmd
+    presentationClass: card-recall
+    audioBus: null
+  - id: witness
+    group: rule
+    affectsText: false
+    unlockPart: 1
+    excludes: []
+    title: { ru: "Свидетель", en: "Witness" }
+    blurb: { ru: "Добавляет реакции собеседника.", en: "Witness." }
+    preview: previews/witness.bmd
+    presentationClass: card-witness
+    audioBus: null
+  - id: decoder
+    group: rule
+    affectsText: false
+    unlockPart: 1
+    excludes: []
+    title: { ru: "Дешифратор", en: "Decoder" }
+    blurb: { ru: "Показывает происхождение слов.", en: "Decoder." }
+    preview: previews/decoder.bmd
+    presentationClass: card-decoder
+    audioBus: null
+  - id: voices
+    group: view
+    affectsText: false
+    unlockPart: 1
+    excludes: []
+    title: { ru: "Голоса", en: "Voices" }
+    blurb: { ru: "Меняет оформление реплик.", en: "Voices." }
+    preview: previews/voices.bmd
+    presentationClass: card-voices
+    audioBus: null

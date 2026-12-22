@@ -1,7 +1,11 @@
-import { chromium } from 'playwright'
+import type { Page } from 'playwright'
 import { abs } from './repo.ts'
 import { activateFixture } from './activate-fixture.ts'
 import { startServer, stopServer } from './static-server.ts'
+import { launchBrowser } from './browser.ts'
+
+const SAVE_TIMEOUT_MS = 5000
+const POLL_MS = 100
 
 export interface ReaderStorage {
   indexed: string[]
@@ -77,10 +81,19 @@ export async function collectStorage(): Promise<ReaderStorage> {
   return { indexed, cached, saves, responses }
 }
 
+export async function waitForStorage(page: Page, ready: (storage: ReaderStorage) => boolean): Promise<ReaderStorage> {
+  const deadline = Date.now() + SAVE_TIMEOUT_MS
+  for (;;) {
+    const storage = await page.evaluate(collectStorage)
+    if (ready(storage) || Date.now() >= deadline) return storage
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+  }
+}
+
 export async function readFixtureStorage(fragments: readonly string[]): Promise<ReaderStorage> {
   const { server, url } = await startServer(abs('dist/pwa'))
   try {
-    const browser = await chromium.launch({ headless: true })
+    const browser = await launchBrowser()
     try {
       const page = await browser.newPage()
       await page.goto(url)
@@ -92,12 +105,7 @@ export async function readFixtureStorage(fragments: readonly string[]): Promise<
       if (!displayed.some((block) => fragments.some((text) => block.includes(text)))) throw new Error('Fixture not rendered')
       await page.getByRole('button', { name: 'К началу' }).click()
       await page.locator('.gbe-card').waitFor({ state: 'visible' })
-      const deadline = Date.now() + 5000
-      for (;;) {
-        const storage = await page.evaluate(collectStorage)
-        if (storage.saves > 0 || Date.now() >= deadline) return storage
-        await new Promise((resolve) => setTimeout(resolve, 100))
-      }
+      return await waitForStorage(page, (storage) => storage.saves > 0)
     } finally {
       await browser.close()
     }

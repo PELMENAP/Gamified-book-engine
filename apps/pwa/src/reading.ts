@@ -43,7 +43,7 @@ export function beginReading(
     tempo.words = state.tempoWordsRevealed
     return { block, offset: 0 }
   }
-  return { visit, snapshot, resolved, classes, memory, opening, logging: save.settings.log, tempo, rememberPacing }
+  return { visit, snapshot, resolved, classes, memory, opening, logging: save.settings.log, recapClosed: false, tempo, rememberPacing }
 }
 
 export type ReadingSession = ReturnType<typeof beginReading>
@@ -58,6 +58,12 @@ export function switchReadingLocale(session: ReadingSession, chapter: CompiledCh
   session.memory = memory
   session.tempo.block = null
   session.tempo.words = 0
+}
+
+export function resumeRecap(session: ReadingSession, position: ReadingPosition | null) {
+  const first = session.resolved.blocks[0]?.id
+  session.recapClosed ||= position !== null && position.block !== first
+  if (session.recapClosed) session.memory.recap = null
 }
 
 export function resumePacing(session: ReadingSession, meta: PwaMeta, position: ReadingPosition | null) {

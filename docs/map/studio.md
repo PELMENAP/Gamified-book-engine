@@ -10,7 +10,7 @@ Root: `apps/studio`. Package: `@gbe/studio`. Tests: `apps/studio/test/` and `app
 | `apps/studio/studio-backend.ts` | `buildStudioPayload`, `writeStudioSnapshot`, `resolveStudioBookDir`, `isInsideNotesDir`, `STUDIO_DEBOUNCE_MS` |
 | `apps/studio/src/studio-decoder.ts` | `decodeStudioPayload`: pure browser validator reconstructing `Int16Array` expressions |
 | `apps/studio/src/studio-app.tsx` | `StudioApp`: 3-column controls and live `@gbe/reader-dom` host |
-| `apps/studio/src/studio-predicates.tsx` | `studioInstructions` walks compiled opcodes. `collectPredicates`, `localSnapshot` and `StudioPredicates` expose the selected chapter's local conditions, locales and reading runs |
+| `apps/studio/src/studio-predicates.tsx` | `studioInstructions` walks opcodes. `collectPredicates`, `localSnapshot` and `StudioPredicates` expose local conditions, locales and runs |
 | `apps/studio/src/studio-comparison.tsx` | `StudioComparison` retains a local text snapshot by block ID and lists added, removed and edited paragraphs |
 | `apps/studio/src/studio-mechanisms.tsx` | `StudioMechanisms` indexes scene metadata, blocks, layer variants, conditions and cues for the current chapter |
 | `apps/studio/src/studio-lint-panel.tsx` | `StudioLintPanel`: matrix stats, card cost/coverage table, diagnostics list |
@@ -28,8 +28,10 @@ Root: `apps/studio`. Package: `@gbe/studio`. Tests: `apps/studio/test/` and `app
 5. `StudioApp` falls back gracefully to static studio-data.json when opened without the dev server.
 6. `pnpm studio:demo` reads flat scenes under `book/demo/` on loopback. Demo glossary entries supplement or override book entries in memory only.
 7. Local studio responses include valid translated runs for the selected chapter. The build always uses the neutral fixture.
-8. The open mechanism list joins source anchors to the current resolved block IDs. Layer variants inherit the scene of their target. A scene jump uses its first visible member in resolved order. Comparison and mechanism jumps mount the virtualized window before focusing the paragraph.
-9. Memory flags and facts affect only the local snapshot. Switching books or chapters clears those overrides and the comparison baseline. See the [author walkthrough](../authoring.md#inspect-a-variant).
+8. The open mechanism list joins source anchors to the current resolved block IDs. Layer variants inherit the scene of their target.
+   A scene jump uses its first visible member in resolved order. Comparison and mechanism jumps mount the virtualized window before focusing the paragraph.
+9. Memory flags and facts affect only the local snapshot.
+   Switching books or chapters clears those overrides and the comparison baseline. See the [author walkthrough](../authoring.md#inspect-a-variant).
 
 ## Invariants
 

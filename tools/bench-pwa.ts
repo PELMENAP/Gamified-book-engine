@@ -2,8 +2,9 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import type { Browser } from 'playwright'
 import { startServer, stopServer } from './lib/static-server.ts'
+import { launchBrowser } from './lib/browser.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
 
 interface CliOptions {
@@ -221,12 +222,12 @@ export async function runPwaBenchmark(options: CliOptions): Promise<BenchmarkRep
     throw new Error(`missing index.html in ${options.dir}; build @gbe/pwa first`)
   }
   const { server, url } = await startServer(options.dir)
-  let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null
+  let browser: Browser | null = null
   const consoleErrors: string[] = []
   const pageErrors: string[] = []
 
   try {
-    browser = await chromium.launch({ headless: true })
+    browser = await launchBrowser()
     const browserVersion = browser.version()
     const context = await browser.newContext({ viewport: { width: 412, height: 915 } })
     const page = await context.newPage()

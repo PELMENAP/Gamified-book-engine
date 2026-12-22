@@ -16,6 +16,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 | `pnpm bench:pwa` | `tools/bench-pwa.ts` | Playwright Chromium errors, CSP violations, position reload check, or missing `dist/pwa` |
 | `pnpm check:a11y` | `tools/check-a11y.ts` | axe violations, missing landmarks/live region, targets < 44 px, keyboard, CSP or console errors |
 | `pnpm check:offline` | `tools/check-offline.ts` | activation, offline reload, fallback, update or privacy failure |
+| `pnpm check:mechanics` | `tools/check-mechanics.ts` | a reading mechanic of the mechanics book fails in Chromium; `GBE_DEBUG=1` adds the reason |
 
 ## Data
 
@@ -26,11 +27,19 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 | `tools/docmap.json` | Doc budgets, checked files, external platform names |
 | `tools/budgets.json` | Size budgets |
 
+## Mechanics scenario
+
+- `tools/check-mechanics.ts` builds `packages/compiler/test/book-mechanics` into `dist/pwa-mechanics` and reads it twice from activation to the finale.
+- It covers cards, glossary, interrogation, lock, highlights, copying, traces, mutation, night, locales, recap, portrait, scene codes and log removal.
+- The page clock is fixed. `GBE_PWA_OUT` selects the output folder: `pwa` or `pwa-` with 1–32 lowercase letters.
+- CI also checks the same book with EpubCheck, compiles its Typst source and runs `pnpm book release` on it.
+
 ## Shared code
 
 - `tools/lib/repo.ts`: repository root, walking, `codeFiles`, `report`.
 - `tools/lib/lex.ts`: `lex` splits TypeScript into code without strings, code with strings, comments; lines are preserved.
 - `lex` handles strings, nested template literals, regex literals and a shebang; `tools/test/lex.test.ts` covers them.
+- `tools/lib/browser.ts` exports `launchBrowser`. `GBE_CHROMIUM` selects an installed Chromium when the pinned Playwright build is absent.
 - `tools/lib/static-server.ts` provides `startServer` and `stopServer` for the PWA benchmark, accessibility checks and reader storage check on loopback.
 
 ## Encrypted web fixture
@@ -43,10 +52,12 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 
 - `--fixture` uses `.bmd` fragments from `packages/compiler/test/fixtures/parts` and requires a nonempty manifest and pack.
 - `--reader` runs `readFixtureStorage` in `tools/lib/reader-storage.ts` against `dist/pwa` in a fresh Chromium session.
-- Returning from the chapter must produce a save with a position. `collectStorage` reads IndexedDB and Cache Storage in memory. An empty cache is valid.
+- Returning from the chapter must produce a save with a position. `collectStorage` reads IndexedDB and Cache Storage in memory. `waitForStorage` polls it. An empty cache is valid.
 - CI adds `--include-book` to check the same outputs and storage against the private sources available in the checkout.
 - `tools/pwa-build.ts` builds the Vite shell and generates the Workbox worker. The worker precaches HTML, CSS, JS and the explicit list of installation files from [the PWA](pwa.md).
-- The dev server and shell build share the same five installation files. Keep `install/reader.webmanifest` as `application/manifest+json` and the four icons as `image/png` on static hosting. Installation launches the origin root without a chapter, trace or activation code.
+- The dev server and shell build share the same five installation files.
+- On static hosting serve `install/reader.webmanifest` as `application/manifest+json` and the four icons as `image/png`.
+- Installation launches the origin root without a chapter, trace or activation code.
 - Optional `GBE_WEB_AUDIO_DIR` points to a dedicated directory, absolute or relative to the repository. Accept 1–64 regular MP3 files, each up to 8 MiB and 120 s, up to 64 MiB total.
 - Files use the scene track ID plus `.mp3`. The ID is 1–128 ASCII letters, digits, underscores, hyphens or dots, without a leading dot. Links, extra files and malformed frames fail the build.
 - `tools/pwa-build.ts` strips [ID3](https://id3.org/id3v2.4.0-structure) tags and checks [MPEG-1 Layer III frames](https://www.datavoyage.com/mpgscript/mpeghdr.htm) at 32, 44.1 or 48 kHz.

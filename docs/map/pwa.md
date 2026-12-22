@@ -15,14 +15,14 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 | `apps/pwa/src/reading-controls.ts`, `apps/pwa/src/reading-controls.css` | `mountReadingControls` provides a visible manual advance control for stepped pacing |
 | `apps/pwa/src/activation.ts`, `apps/pwa/src/activation.css` | `activateWebLibrary` gates access on the stored edition key or code activation and shows pack installation progress |
 | `apps/pwa/src/web-shell.ts` | `registerWebShell` reports worker installation and waiting updates on the disclosure screen |
-| `apps/pwa/install/reader.webmanifest`, `apps/pwa/install/reader-192.png`, `apps/pwa/install/reader-512.png`, `apps/pwa/install/reader-maskable-512.png`, `apps/pwa/install/apple-touch-icon.png` | Generic installation metadata and home screen icons |
-| `apps/pwa/src/scene-sound.ts` | `mountSceneSound` connects visible scenes to selected audio buses, optional download changes, pulse and textual cue indicators |
-| `apps/pwa/src/chapter-navigation.ts` | `findSavedChapter` locates a block. `resolveSavedPosition` uses the recorded chapter order to recover a missing block. `mountChapterNavigation` adds previous and next controls |
+| `apps/pwa/install/` | Installation metadata `reader.webmanifest` and icons `reader-192.png`, `reader-512.png`, `reader-maskable-512.png`, `apple-touch-icon.png` |
+| `apps/pwa/src/scene-sound.ts` | `mountSceneSound` connects visible scenes to audio buses, pulse and textual cues |
+| `apps/pwa/src/chapter-navigation.ts` | `findSavedChapter` locates a block. `resolveSavedPosition` recovers a missing block. `mountChapterNavigation` adds chapter controls |
 | `apps/pwa/src/knowledge-locks.ts` | `mountKnowledgeLocks` renders optional passages after an answer or recovery with a wrapped key |
 | `apps/pwa/src/locks.css` | Styles for knowledge lock controls and passages |
 | `apps/pwa/src/chapter-cache.ts` | `createChapterCache` retains the open chapter and one idle preload from the same signed edition |
 | `apps/pwa/src/glossary.ts` | `attachGlossary` opens definitions beside words |
-| `apps/pwa/src/reading.ts` | `beginReading` freezes time and stages on open. `switchReadingLocale` reuses that visit. `resumePacing` restores the block and session word count. `mountVersions` rebuilds prior stages after the finale |
+| `apps/pwa/src/reading.ts` | `beginReading` freezes time and stages. `switchReadingLocale`, `resumeRecap` and `resumePacing` reuse the visit. `mountVersions` rebuilds prior stages |
 | `apps/pwa/src/interrogations.ts` | `mountInterrogations` keeps answer drafts separate from committed laws |
 | `apps/pwa/src/telemetry.ts` | `attachTelemetry` credits active time while reading and observes copies when logging is enabled |
 | `apps/pwa/src/portrait.ts` | `renderPortrait` shows eligible authored claims and a neutral fallback |
@@ -46,10 +46,12 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 6. Opening the reader refreshes the chapter and deck together. Settings keep the current version. A stale asynchronous result cannot replace the mounted reader after navigation.
 7. The reader builds a frozen `ReaderSnapshot`, calls `resolve` and `renderChapter`, binds pacing and observers and restores saved lock passages before `restoreReadingPosition`.
 8. The app captures position on `visibilitychange` (hidden), `pagehide` and before leaving the reader. Pacing changes debounce-save in IndexedDB.
+   The sticky highlight bar is excluded from the visible area.
 9. Chapter controls leave the current reader mounted while loading. After a successful move the new chapter starts at its first visible block and cards follow the part.
 10. Idle prefetch begins after rendering. Unmounting disposes passage controls. Leaving the page clears the chapter cache unless the browser retains the live page.
 11. Card hints travel with the active chapter. The picker receives synchronized preview and cost maps when the chapter changes.
-12. The reader offers local progress export on a return visit. Import bounds the file before reading, presents a summary and writes the replacement after confirmation. A failed initial save read suspends automatic writes.
+12. The reader offers local progress export on a return visit. Import bounds the file before reading, presents a summary and writes the replacement after confirmation.
+    A failed initial save read suspends automatic writes.
 
 ## Invariants
 

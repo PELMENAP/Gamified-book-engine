@@ -91,3 +91,4 @@ export {
   validatePart,
   validateThemes,
 } from './yaml-validate.ts'
+export { bookTestDirectory } from './test-directory.ts'

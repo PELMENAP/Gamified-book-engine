@@ -489,3 +489,24 @@ Add an optional scene pulse to the existing cue table. Author-selected pulse and
 Web audio is optional and public. Use a separate input directory of bounded MP3 loops, strip common tags, serve by digest and load on an enabled bus only. Native audio uses its own explicit download flow.
 Use authored recap material for a skippable short-edition summary and show each passage only once per opening.
 To revert, omit scene pulses and the web audio directory and retain the opening recap alone.
+
+## D-0053 · 2026-12-22 · Interrogations in the text preview
+
+The text target prints an interrogation as its question and ordinary answers. Reactions, effects and the witness answer stay hidden, so `book lint --chapter` checks the same chapter that the encrypted build accepts.
+To revert, compile the text target with `compileChapter` and keep interrogations out of previewed chapters.
+
+## D-0054 · 2026-12-22 · Test keys and builds per book
+
+`bookTestDirectory` places a second book under its own hashed folder. The book that already owns the original folder keeps it. The tools import this function, so the root package has a workspace development dependency on `@gbe/compiler`.
+To revert, use one folder and remove it by hand before building another book.
+
+## D-0055 · 2026-12-22 · Reading place below the highlight bar
+
+Capture and restore of the position start below the sticky highlight bar. A recap that was skipped or passed stays closed when the reader returns from the settings.
+To revert, pass a zero viewport offset and mount the recap on every return.
+
+## D-0056 · 2026-12-22 · Mechanics book and edition checks in CI
+
+A neutral test book holds every reading mechanic. `pnpm check:mechanics` reads it twice in Chromium. CI adds accessibility, EpubCheck 5.4.0, Typst 0.15.2 and one release build of that book.
+EpubCheck and Typst come from pinned PyPI packages in CI only, because they carry their own binaries and add nothing to the workspace dependencies.
+To revert, remove the CI steps and the test book.

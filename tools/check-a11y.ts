@@ -2,9 +2,9 @@ import { statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
-import { chromium } from 'playwright'
-import type { Page } from 'playwright'
+import type { Browser, Page } from 'playwright'
 import { startServer, stopServer } from './lib/static-server.ts'
+import { launchBrowser } from './lib/browser.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
 
 interface ScreenCheckResult {
@@ -18,10 +18,11 @@ const MIN_TARGET_PX = 44
 const CHECK_TARGETS_SCRIPT = `
 (() => {
   const d = globalThis.document;
-  const items = Array.from(d.querySelectorAll('button, select, input:not([type="file"]), label.gbe-file-label'));
+  const items = Array.from(d.querySelectorAll('button, select, summary, textarea, a[href], input:not([type="file"]), label.gbe-file-label'));
   const small = [];
   for (const el of items) {
-    const rect = el.getBoundingClientRect();
+    const toggle = el.matches('input[type="checkbox"], input[type="radio"]');
+    const rect = ((toggle && el.closest('label')) || el).getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) continue;
     if (rect.width < ${MIN_TARGET_PX} || rect.height < ${MIN_TARGET_PX}) {
       small.push((el.textContent || el.tagName).trim().slice(0, 40) + ':' + Math.round(rect.width) + 'x' + Math.round(rect.height));
@@ -29,6 +30,10 @@ const CHECK_TARGETS_SCRIPT = `
   }
   return small;
 })()
+`
+
+const OPEN_DETAILS_SCRIPT = `
+globalThis.document.querySelectorAll('details').forEach((el) => { el.open = true })
 `
 
 const CHECK_LANDMARKS_SCRIPT = `
@@ -53,6 +58,7 @@ const INIT_CSP_SCRIPT = `
 `
 
 async function inspectScreen(page: Page, screen: string): Promise<ScreenCheckResult> {
+  await page.evaluate(OPEN_DETAILS_SCRIPT)
   const axe = await new AxeBuilder({ page }).analyze()
   const axeViolations = axe.violations.map((v) => `${v.id} (${v.impact ?? 'unknown'}, ${v.nodes.length} node(s))`)
   const smallTargets = (await page.evaluate(CHECK_TARGETS_SCRIPT)) as string[]
@@ -65,12 +71,12 @@ export async function runA11yCheck(dir = 'dist/pwa'): Promise<void> {
     throw new Error(`missing index.html in ${rootDir}; build @gbe/pwa first`)
   }
   const { server, url } = await startServer(rootDir)
-  let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null
+  let browser: Browser | null = null
   const consoleErrors: string[] = []
   const pageErrors: string[] = []
 
   try {
-    browser = await chromium.launch({ headless: true })
+    browser = await launchBrowser()
     const context = await browser.newContext({ viewport: { width: 412, height: 915 } })
     const page = await context.newPage()
     page.on('console', (msg) => {

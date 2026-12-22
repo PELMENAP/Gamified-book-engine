@@ -9,5 +9,5 @@
     "jsxImportSource": "preact",
     "types": ["node"]
   },
-  "include": ["packages/*/test/**/*.ts", "apps/*/test/**/*.ts"]
+  "include": ["packages/*/test/**/*.ts", "apps/*/test/**/*.ts", "apps/pwa/src/styles.d.ts"]
 }

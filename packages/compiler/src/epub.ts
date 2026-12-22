@@ -80,8 +80,8 @@ ${text}
       <h1>${xml(title)}</h1>
       ${byline}
     </header>
-    <nav epub:type="toc" id="toc" aria-labelledby="contents">
-      <h2 id="contents">${contents}</h2>
+    <nav epub:type="toc" id="toc">
+      <h2>${contents}</h2>
       <ol>
 ${links.join('\n')}
       </ol>

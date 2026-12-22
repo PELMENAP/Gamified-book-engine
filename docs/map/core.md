@@ -21,6 +21,8 @@ Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. F
 | `packages/core/test/save.test.ts` | Base64 LE codec, log remapping, v1→v2 migration, future version and corrupt save rejection |
 | `packages/core/test/snapshot.test.ts` | Frozen `ReaderSnapshot` semantics and `resolveReadingPosition` fallback cases |
 | `packages/core/test/cards.test.ts` | Unit and `fast-check` property tests for deck availability, exclusions, preselect, and Sense swaps |
+| `packages/core/test/trace.test.ts` | Trace and scene code validation, negative cases and `fast-check` fuzzing |
+| `packages/core/test/visits.test.ts` | Decay stages, returns, recall, seen versions, telemetry limits and copy threshold |
 | `packages/core/test/presentation.test.ts` | Presentation class purity across `resolve`, motif index navigation, and atlas entries |
 
 ## Data flow

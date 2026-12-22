@@ -1,7 +1,7 @@
 # Static editions
 
 The compiler uses the book's declared part and chapter order. Each edition selects one path through the same scene text, layers, laws and glossary as the reader.
-Keep the two profiles in `editions/print.yaml` and `editions/epub.yaml` under the book directory. Set `edition` to match the filename.
+Keep the two profiles, `print.yaml` and `epub.yaml`, in the `editions` folder of the book directory. Set `edition` to match the filename.
 
 ```yaml
 edition: print

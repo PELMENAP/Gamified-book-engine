@@ -22,7 +22,7 @@ Use an ordinary scene with a `::recap` container for author-written reminders. E
 ::end
 ```
 
-The PWA presents the chapter's resolved recap before reading at a part boundary or after at least 72 hours since the previous opening. Author recaps in every chapter where a returning reader should see one. The skip and continue actions lead back to the saved paragraph. Keep recap blocks separate from `::core`, layer replacements and locks.
+The PWA presents the chapter's resolved recap before reading at a part boundary or after at least 72 hours since the previous opening. Author recaps in every chapter where a returning reader should see one. The skip and continue actions lead back to the saved paragraph. The recap stays closed when the reader returns from the settings. Keep recap blocks separate from `::core`, layer replacements and locks.
 
 ## Text card presentation
 

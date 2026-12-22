@@ -19,7 +19,7 @@ interface MemoryInput {
   now: number
 }
 
-interface MemoryView {
+export interface MemoryView {
   recap: ResolvedChapter | null
   endSummary?: ResolvedChapter | null
   styles: Map<string, string>
@@ -31,7 +31,7 @@ interface MemoryMount {
   screenReaderMode: boolean
   getSave(): SaveFile
   onHighlights(highlights: Highlight[]): void
-  onSkipRecap?(): void
+  onSkipRecap(): void
 }
 
 export function prepareMemory(input: MemoryInput): MemoryView {
@@ -119,8 +119,8 @@ function mountRecap(options: MemoryMount) {
     const target = rendered.blocks[Math.max(0, index)] ?? rendered.container
     target.tabIndex = -1
     target.focus({ preventScroll: true })
-    if (options.onSkipRecap) options.onSkipRecap()
-    else target.scrollIntoView({ block: 'start' })
+    options.onSkipRecap()
+    target.scrollIntoView({ block: 'start' })
   }
   section.append(button('Пропустить пересказ', skip), body, button('Продолжить чтение', skip))
   isolate(section)
@@ -366,6 +366,11 @@ export function mountMemory(options: MemoryMount) {
   return {
     recap,
     endSummary,
+    coveredHeight() {
+      const height = toolbar.getBoundingClientRect().height
+      if (!details.open) return height
+      return height - details.getBoundingClientRect().height + summary.getBoundingClientRect().height
+    },
     dispose() {
       observer.disconnect()
       signal.abort()

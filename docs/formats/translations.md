@@ -8,7 +8,7 @@ It uses `SOURCE_FORMAT = 1`. The reader uses the locale in the snapshot taken wh
 1. Add the target language to `locales` in `book.yaml`. Keep the original language as `defaultLocale`.
 2. Give every paragraph a permanent ID, including paragraphs in layers. Finish the book structure so the encrypted chapter compiler can read all declared chapters.
 3. Run `pnpm book translations --book=book --locale=en`. Add `--chapter=ch01` to create only that chapter's file.
-4. Open `book/locales/en/ch01.yaml`. Each source paragraph occupies four lines starting with a `#`. Replace the strings in `runs` and remove the initial `#` on all four lines of that entry. Leave the trailing comma between entries.
+4. Open `ch01.yaml` in the new folder `locales/en` of the book directory. Each source paragraph occupies four lines starting with a `#`. Replace the strings in `runs` and remove the initial `#` on all four lines of that entry. Leave the trailing comma between entries.
 5. Run `pnpm book lint --book=book --chapter=ch01`. Use `pnpm book build --target=text --book=book --chapter=ch01 --locale=en` for a local preview.
 
 The command writes only missing files. Each template is a private author source with the original wording, so keep it outside public build directories.

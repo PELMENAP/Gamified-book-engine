@@ -43,3 +43,21 @@ jobs:
         run: pnpm check:offline
       - name: No plaintext in encrypted output or reader storage
         run: node tools/leakcheck.ts dist/web dist/pwa --fixture --reader --include-book
+      - name: Accessibility of the built reader
+        run: pnpm check:a11y
+      - name: Every reading mechanic in the encrypted reader
+        run: pnpm check:mechanics
+      - name: Build the static editions
+        run: |
+          pnpm book build --target=epub --book=packages/compiler/test/book-mechanics
+          pnpm book build --target=print --book=packages/compiler/test/book-mechanics
+      - name: Install EpubCheck and Typst
+        run: |
+          python3 -m venv "$RUNNER_TEMP/editions"
+          "$RUNNER_TEMP/editions/bin/pip" install --quiet epubcheck==5.4.0 typst==0.15.2
+      - name: The EPUB passes EpubCheck
+        run: '"$RUNNER_TEMP/editions/bin/python" -m epubcheck editions-out/epub/book.epub'
+      - name: The print source compiles to PDF
+        run: '"$RUNNER_TEMP/editions/bin/python" -c "import typst; typst.compile(\"editions-out/print/book.typ\", output=\"editions-out/print/book.pdf\")"'
+      - name: One command builds every channel
+        run: pnpm book release --book=packages/compiler/test/book-mechanics --test-keys --lock-iterations=1000

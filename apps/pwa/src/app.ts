@@ -48,7 +48,7 @@ import { mountKnowledgeLocks } from './knowledge-locks.ts'
 import { attachGlossary } from './glossary.ts'
 import { mountInterrogations } from './interrogations.ts'
 import { mountMemory } from './memory.ts'
-import { beginReading, mountVersions, resumePacing, switchReadingLocale, type ReadingSession } from './reading.ts'
+import { beginReading, mountVersions, resumePacing, resumeRecap, switchReadingLocale, type ReadingSession } from './reading.ts'
 import { attachTelemetry } from './telemetry.ts'
 import { mountReadingControls } from './reading-controls.ts'
 import { mountSceneSound } from './scene-sound.ts'
@@ -335,7 +335,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
 
   const captureAndSave = (): void => {
     if (activeRendered === null || !activeRendered.container.isConnected) return
-    const pos = captureReadingPosition(activeRendered, 0, activePacing?.getState())
+    const pos = captureReadingPosition(activeRendered, activeMemory?.coveredHeight() ?? 0, activePacing?.getState())
     if (pos !== null) {
       save = { ...save, position: pos, lastOpenedAt: clock.nowMs() }
       persistSave()
@@ -419,7 +419,10 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     const activeCards = shellState.selectedCards.value.slice()
     const now = clock.nowMs()
     if (!resume || !reading) reading = beginReading(chapter, meta, save, activeCards, clock.getTimeState(), now)
-    else switchReadingLocale(reading, chapter, meta, save.settings.locale || meta.defaultLocale)
+    else {
+      switchReadingLocale(reading, chapter, meta, save.settings.locale || meta.defaultLocale)
+      resumeRecap(reading, save.position)
+    }
     const session = reading
     const { snapshot, resolved, classes } = session
     save = {
@@ -521,6 +524,9 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     revealed = pacing.getState().revealedBlocks
     activeMemory = mountMemory({
       memory: session.memory, rendered, screenReaderMode: srMode, getSave: () => save,
+      onSkipRecap() {
+        session.recapClosed = true
+      },
       onHighlights(highlights) {
         if (session.logging && save.settings.log) {
           const marked = new Set(highlights.map(item => item.block))
@@ -606,7 +612,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
         },
         scrollTo: (opts) => window.scrollTo(opts),
       },
-      viewportTop: 0,
+      viewportTop: activeMemory?.coveredHeight() ?? 0,
     }).then(() => {
       if (activeRendered === rendered && activeMemory?.recap?.isConnected) {
         activeMemory.recap.scrollIntoView({ block: 'start' })

@@ -1,0 +1,7 @@
+edition: print
+cards: [notes]
+laws: { axis: alpha }
+decay: 0
+time: { night: false }
+glossaryStage: final
+replaceInteractive: print
