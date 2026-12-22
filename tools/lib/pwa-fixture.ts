@@ -10,10 +10,12 @@ export function selectedBookDir(): string {
   return resolve(ROOT, process.env['GBE_BOOK_DIR'] ?? 'packages/compiler/test/fixtures')
 }
 
-export function pwaFixtureRoot(bookDir = selectedBookDir()): string {
+export type FixtureScope = 'gbe-pwa-test' | 'gbe-store-test'
+
+export function pwaFixtureRoot(bookDir = selectedBookDir(), scope: FixtureScope = 'gbe-pwa-test'): string {
   const { book, errors } = loadBook(bookDir)
   if (!book || errors.length) throw new Error('Invalid PWA test book')
-  return bookTestDirectory(ROOT, release ? 'gbe-release-test' : 'gbe-pwa-test', book.id)
+  return bookTestDirectory(ROOT, release ? 'gbe-release-test' : scope, book.id)
 }
 
 function salesFiles(root: string): string[] {
@@ -31,8 +33,9 @@ export function pwaSalesPath(root = pwaFixtureRoot()): string {
 
 export function preparePwaFixture(
   bookDir = selectedBookDir(), lockIterations = process.env['GBE_LOCK_ITERATIONS'],
+  scope: FixtureScope = 'gbe-pwa-test',
 ) {
-  const root = pwaFixtureRoot(bookDir)
+  const root = pwaFixtureRoot(bookDir, scope)
   const webDir = join(root, 'dist', 'web')
   const activationDir = join(webDir, 'v')
   const run = (...args: string[]) => execFileSync(process.execPath, [
@@ -53,8 +56,8 @@ export function preparePwaFixture(
     }
   }
   const { manifest } = JSON.parse(readFileSync(join(webDir, 'manifest.json'), 'utf8')) as { manifest: string }
-  const { bookId } = JSON.parse(manifest) as { bookId: string }
+  const { bookId, contentVersion } = JSON.parse(manifest) as { bookId: string; contentVersion: number }
   const jwk = readFileSync(join(webDir, 'signing-public.jwk.json'), 'utf8')
   const { kty, crv, x, y, kid } = JSON.parse(jwk) as JsonWebKey & { kid: string }
-  return { files, trust: { bookId, publicKey: { kty, crv, x, y, kid } }, sales: pwaSalesPath(root) }
+  return { root, contentVersion, files, trust: { bookId, publicKey: { kty, crv, x, y, kid } }, sales: pwaSalesPath(root) }
 }

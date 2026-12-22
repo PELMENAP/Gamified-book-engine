@@ -7,11 +7,13 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 |---|---|
 | `apps/pwa/index.html` | Strict CSP meta tag, external stylesheet and module entry (`lang="ru"`) |
 | `apps/pwa/vite.config.ts` | Vite config (`base: './'`, `outDir: '../../dist/pwa'`, `target: 'es2022'`, `modulePreload: { polyfill: false }`) |
-| `apps/pwa/src/styles.css` | Accessible reader and disclosure styles, system theme/contrast/reduced-motion, 44 px targets |
+| `apps/pwa/src/styles.css` | Tokens, fonts and shared parts of the [visual style](../DESIGN.md), themes, contrast, reduced motion, 44 px targets |
 | `apps/pwa/src/memory.ts`, `apps/pwa/src/memory.css` | `prepareMemory` and `mountMemory` handle [highlights, recap and text cards](../memory.md) |
 | `apps/pwa/src/traces.ts`, `apps/pwa/src/traces.css` | `mountTraces` previews a manually copied link and imports trace marks for the current chapter |
 | `apps/pwa/src/main.ts` | Bootstraps `mountPwaApp` on `#app` and registers the service worker in production builds |
 | `apps/pwa/src/web-audio.ts` | `createWebAudioSource` reads same-origin public loops by their compiled digest |
+| `apps/pwa/src/page-controls.ts`, `apps/pwa/src/page-controls.css` | `mountPageControls` adds page buttons, the page number and the ribbon that shows the place in the chapter |
+| `apps/pwa/src/fonts/` | Literata and Golos Text subsets and `OFL.txt` |
 | `apps/pwa/src/reading-controls.ts`, `apps/pwa/src/reading-controls.css` | `mountReadingControls` provides a visible manual advance control for stepped pacing |
 | `apps/pwa/src/activation.ts`, `apps/pwa/src/activation.css` | `activateWebLibrary` gates access on the stored edition key or code activation and shows pack installation progress |
 | `apps/pwa/src/web-shell.ts` | `registerWebShell` reports worker installation and waiting updates on the disclosure screen |
@@ -44,8 +46,10 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 4. `migrateSave` validates saved state, falling back to `createInitialSave`. The first deck maps a saved permanent block ID to its chapter without storing chapter text.
 5. The disclosure screen shows `DISCLOSURE_TEXT`, `PRIVACY_TEXT`, cards, settings and a start/continue button.
 6. Opening the reader refreshes the chapter and deck together. Settings keep the current version. A stale asynchronous result cannot replace the mounted reader after navigation.
+   A part without saved cards sets `newPart`, so the picker comes before its first page, after a restart and after an import too.
 7. The reader builds a frozen `ReaderSnapshot`, calls `resolve` and `renderChapter`, binds pacing and observers and restores saved lock passages before `restoreReadingPosition`.
 8. The app captures position on `visibilitychange` (hidden), `pagehide` and before leaving the reader. Pacing changes debounce-save in IndexedDB.
+   The page layout is the default. `settings.layout = 'scroll'` restores one long column. Screen reader mode always uses the column.
    The sticky highlight bar is excluded from the visible area.
 9. Chapter controls leave the current reader mounted while loading. After a successful move the new chapter starts at its first visible block and cards follow the part.
 10. Idle prefetch begins after rendering. Unmounting disposes passage controls. Leaving the page clears the chapter cache unless the browser retains the live page.

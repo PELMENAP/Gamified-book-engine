@@ -227,10 +227,18 @@ async function withWriter(name: string, operation: () => Promise<WebChapter | nu
   }
 }
 
+function packCacheName(bookId: string, kid: string): string {
+  return 'gbe-packs-' + JSON.stringify([bookId, kid])
+}
+
+export async function clearWebLibrary({ bookId, publicKey }: WebTrust): Promise<void> {
+  await globalThis.caches.delete(packCacheName(bookId, publicKey.kid))
+}
+
 export function createWebLibrary({ trust, keys, cache, fetch, onInstallProgress }: WebLibraryOptions): WebLibrary {
   const { bookId } = trust
   const jwk = { ...trust.publicKey }
-  const name = 'gbe-packs-' + JSON.stringify([bookId, jwk.kid])
+  const name = packCacheName(bookId, jwk.kid)
   return {
     async openChapter(index = 0) {
       if (!Number.isSafeInteger(index) || index < 0) throw new RangeError('unknown-chapter')

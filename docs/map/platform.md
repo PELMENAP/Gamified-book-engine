@@ -8,6 +8,7 @@ Root: `packages/platform/src`. Package: `@gbe/platform`. Tests: `packages/platfo
 | `packages/platform/src/ports.ts` | `StoragePort`, `PackPort`, `LicensePort`, `KeyPort`, `CryptoPort`, `SharePort`, `HapticsPort`, `AudioSessionPort`, `ClockPort` |
 | `packages/platform/src/store-license.ts` | `createStoreKeys`, `createStorePaidLicense`, `createStoreIapLicense` and `StoreProvider` for native editions |
 | `packages/platform/src/web-storage.ts` | `createIndexedDbStorage` implements `StoragePort` over IndexedDB: `persist()`, `deleteLog`, optional `exportReminderDue` / `deferExportReminder` pair |
+| `packages/platform/src/web-account.ts` | `createIndexedDbAccount` implements `AccountPort`: each change reads and writes the store account in one transaction |
 | `packages/platform/src/web-keys.ts` | `createIndexedDbKeyPort` and `IndexedDbKeyPortOptions` provide a `KeyPort` scoped to a book and edition |
 | `packages/platform/src/web-license.ts` | `createWebCodeLicense` and `WebCodeLicenseOptions` implement the code variant of `LicensePort` using an injected key port |
 | `packages/platform/src/web-library.ts` | `createWebLibrary` takes `WebLibraryOptions` including `WebTrust`. The resulting `WebLibrary` opens authenticated chapter pairs as `WebChapter`. |

@@ -4,6 +4,7 @@ import type { Locale, ReaderSettings } from '@gbe/format'
 import { CardPicker } from './card-picker.tsx'
 import { ErrorDialog } from './error-dialog.tsx'
 import { buildSafeErrorReport } from './error-report.ts'
+import { Ornament } from './ornament.tsx'
 import { SettingsPanel } from './settings-panel.tsx'
 import type { ShellScreen, ShellState } from './state.ts'
 
@@ -28,6 +29,7 @@ export interface ShellProps {
   onDeferExport?: () => void
   onImportSave(file: File): void
   onCopyErrorReport(payload: string): void
+  exit?: { label: string; run: () => void }
 }
 
 export function Shell({
@@ -51,6 +53,7 @@ export function Shell({
   onDeferExport,
   onImportSave,
   onCopyErrorReport,
+  exit,
 }: ShellProps) {
   const screen = state.screen.value
   const errorOpen = state.errorDialogOpen.value
@@ -83,7 +86,7 @@ export function Shell({
     const target = page === 'settings' && from === 'restore'
       ? '#gbe-import-save'
       : page === 'disclosure' && from === 'cards'
-        ? '#gbe-open-cards'
+        ? state.newPart.value ? '#gbe-read' : '#gbe-open-cards'
         : page === 'disclosure' && from === 'settings'
           ? '#gbe-open-settings'
           : 'h1'
@@ -130,11 +133,12 @@ export function Shell({
       }}
     >
       {screen === 'disclosure' ? (
-        <section class="gbe-card" aria-labelledby="gbe-book-title">
+        <section class="gbe-card gbe-title-page" aria-labelledby="gbe-book-title">
+          <Ornament seed={bookTitle} className="gbe-ornament gbe-title-stamp" />
           <h1 id="gbe-book-title" class="gbe-title" tabIndex={-1}>
             {bookTitle}
           </h1>
-          <p>{disclosureText}</p>
+          <p class="gbe-lead">{disclosureText}</p>
           <p class="gbe-note">{privacyText}</p>
           {state.offlineStatus.value ? (
             <p class="gbe-note" role="status">{state.offlineStatus.value}</p>
@@ -156,12 +160,17 @@ export function Shell({
             <button id="gbe-read" type="button" class="gbe-button gbe-button-primary" onClick={() => state.openReader()}>
               {hasPosition ? 'Продолжить' : 'Читать'}
             </button>
-            <button id="gbe-open-cards" type="button" class="gbe-button" onClick={() => state.openCards()}>
-              Карты ({state.selectedCards.value.length}/4)
-            </button>
-            <button id="gbe-open-settings" type="button" class="gbe-button" onClick={() => state.openSettings()}>
+            {state.newPart.value ? null : (
+              <button id="gbe-open-cards" type="button" class="gbe-button" onClick={() => state.openCards()}>
+                Карты
+              </button>
+            )}
+            <button id="gbe-open-settings" type="button" class="gbe-button gbe-button-quiet" onClick={() => state.openSettings()}>
               Настройки
             </button>
+            {exit ? (
+              <button type="button" class="gbe-button gbe-button-quiet" onClick={exit.run}>{exit.label}</button>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -196,16 +205,19 @@ export function Shell({
       {screen === 'reader' ? (
         <div class="gbe-reader-view">
           <h1 class="gbe-sr-only">{bookTitle}</h1>
-          <nav class="gbe-toolbar" aria-label="Управление чтением">
-            <button type="button" class="gbe-button" onClick={() => state.openDisclosure()}>
+          <nav class="gbe-toolbar gbe-reader-bar" aria-label="Управление чтением">
+            <button type="button" class="gbe-button gbe-button-quiet" onClick={() => state.openDisclosure()}>
               К началу
             </button>
-            <button type="button" class="gbe-button" onClick={() => state.openCards()}>
+            <button type="button" class="gbe-button gbe-button-quiet" onClick={() => state.openCards()}>
               Карты
             </button>
-            <button type="button" class="gbe-button" onClick={() => state.openSettings()}>
+            <button type="button" class="gbe-button gbe-button-quiet" onClick={() => state.openSettings()}>
               Настройки
             </button>
+            {exit ? (
+              <button type="button" class="gbe-button gbe-button-quiet" onClick={exit.run}>{exit.label}</button>
+            ) : null}
           </nav>
           <div class="gbe-live" role="status" aria-live="polite">
             {state.notice.value}

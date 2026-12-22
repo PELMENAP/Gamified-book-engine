@@ -1,0 +1,105 @@
+body:has(.is-paged-reader) {
+  touch-action: pan-y pinch-zoom;
+}
+
+.gbe-chapter.is-paged {
+  cursor: default;
+}
+
+.gbe-chapter.is-paged > .is-off-page {
+  display: none;
+}
+
+.gbe-chapter.is-paged > * {
+  transition:
+    opacity var(--gbe-calm) var(--gbe-ease),
+    transform var(--gbe-calm) var(--gbe-ease),
+    visibility 0s;
+}
+
+.gbe-chapter.is-paged > .is-waiting {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+}
+
+.gbe-chapter.is-paged > .is-entering {
+  animation: gbe-page-forward 320ms var(--gbe-ease);
+}
+
+.gbe-chapter.is-paged.is-turning-back > .is-entering {
+  animation-name: gbe-page-back;
+}
+
+@keyframes gbe-page-forward {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@keyframes gbe-page-back {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+.is-paged-reader {
+  padding-block-end: 5rem;
+}
+
+.is-paged-reader > .gbe-reading-skip,
+.is-paged-reader:not(.is-last-page) > :is(.gbe-versions, .gbe-end-summary, nav, .gbe-note) {
+  display: none;
+}
+
+.gbe-pages {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  max-inline-size: 40.5rem;
+  margin-inline: auto;
+  padding: 0.5rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+  background: var(--gbe-bg);
+}
+
+.gbe-page-back {
+  justify-self: start;
+}
+
+.gbe-page-next {
+  justify-self: end;
+}
+
+.gbe-page-back:disabled {
+  visibility: hidden;
+}
+
+.gbe-page-count {
+  margin: 0;
+  color: var(--gbe-muted);
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gbe-ribbon {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-end: max(5px, calc(50% - 23rem));
+  z-index: 4;
+  inline-size: 10px;
+  block-size: calc(100% - 5.5rem);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gbe-ribbon path {
+  fill: var(--gbe-accent);
+  transition: transform 520ms var(--gbe-ease);
+}

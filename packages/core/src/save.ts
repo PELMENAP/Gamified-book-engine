@@ -37,6 +37,7 @@ export interface MigrateSaveResult {
 }
 
 const VALID_PACING = new Set<string>(['authored', 'flow', 'para'])
+const VALID_LAYOUT = new Set<string>(['pages', 'scroll'])
 const VALID_FONT = new Set<string>(['default', 'simple'])
 const VALID_THEME = new Set<string>(['light', 'dark', 'sepia', 'system'])
 const VALID_CONTRAST = new Set<string>(['normal', 'high'])
@@ -60,6 +61,7 @@ function isPositiveInt(value: unknown): value is number {
 export function createDefaultSettings(defaultLocale: Locale): ReaderSettings {
   return {
     pacing: 'authored',
+    layout: 'pages',
     fontScale: 1,
     lineHeight: 1.5,
     font: 'default',
@@ -103,6 +105,10 @@ function stepMigrate(obj: Record<string, unknown>, fromVersion: number, options:
       }
       current = { ...current, schemaVersion: 2, settings }
       version = 2
+    } else if (version === 2) {
+      const settings = isRecord(current['settings']) ? { ...current['settings'], layout: 'pages' } : current['settings']
+      current = { ...current, schemaVersion: 3, settings }
+      version = 3
     } else {
       break
     }
@@ -341,6 +347,7 @@ export function migrateSave(raw: unknown, options: MigrateSaveOptions): MigrateS
     add('invalid-field', 'settings', 'settings must be an object')
   } else {
     const pacing = rawSettings['pacing']
+    const layout = rawSettings['layout']
     const fontScale = rawSettings['fontScale']
     const lineHeight = rawSettings['lineHeight']
     const font = rawSettings['font']
@@ -351,6 +358,7 @@ export function migrateSave(raw: unknown, options: MigrateSaveOptions): MigrateS
     const locale = rawSettings['locale']
 
     if (typeof pacing !== 'string' || !VALID_PACING.has(pacing)) add('invalid-field', 'settings.pacing', 'invalid pacing mode')
+    if (typeof layout !== 'string' || !VALID_LAYOUT.has(layout)) add('invalid-field', 'settings.layout', 'invalid page layout')
     if (typeof fontScale !== 'number' || !Number.isFinite(fontScale) || fontScale < FONT_SCALE_MIN || fontScale > FONT_SCALE_MAX) {
       add('invalid-field', 'settings.fontScale', `fontScale must be in ${FONT_SCALE_MIN}..${FONT_SCALE_MAX}`)
     }
@@ -367,6 +375,8 @@ export function migrateSave(raw: unknown, options: MigrateSaveOptions): MigrateS
     if (
       typeof pacing === 'string' &&
       VALID_PACING.has(pacing) &&
+      typeof layout === 'string' &&
+      VALID_LAYOUT.has(layout) &&
       typeof fontScale === 'number' &&
       Number.isFinite(fontScale) &&
       fontScale >= FONT_SCALE_MIN &&
@@ -388,6 +398,7 @@ export function migrateSave(raw: unknown, options: MigrateSaveOptions): MigrateS
     ) {
       settings = {
         pacing: pacing as ReaderSettings['pacing'],
+        layout: layout as ReaderSettings['layout'],
         fontScale,
         lineHeight,
         font: font as ReaderSettings['font'],

@@ -17,6 +17,8 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 | `pnpm check:a11y` | `tools/check-a11y.ts` | axe violations, missing landmarks/live region, targets < 44 px, keyboard, CSP or console errors |
 | `pnpm check:offline` | `tools/check-offline.ts` | activation, offline reload, fallback, update or privacy failure |
 | `pnpm check:mechanics` | `tools/check-mechanics.ts` | a reading mechanic of the mechanics book fails in Chromium; `GBE_DEBUG=1` adds the reason |
+| `pnpm check:shop` | `tools/check-store.ts` | the [store](store.md) fails in Chromium: purchase, return, series, profile, cards, wheel, pages, offline, axe or leaks |
+| `pnpm shop`, `pnpm shop:build` | `tools/store-build.ts` | — serves the store or writes `dist/store` |
 
 ## Data
 
@@ -39,6 +41,8 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 - `tools/lib/repo.ts`: repository root, walking, `codeFiles`, `report`.
 - `tools/lib/lex.ts`: `lex` splits TypeScript into code without strings, code with strings, comments; lines are preserved.
 - `lex` handles strings, nested template literals, regex literals and a shebang; `tools/test/lex.test.ts` covers them.
+- `tools/lib/site.ts` serves or builds a Vite site with extra files and its service worker. The reader and the store use it.
+- `tools/lib/store-site.ts` prepares the books and the catalog. `tools/lib/reading.ts` fills the hand in browser checks.
 - `tools/lib/browser.ts` exports `launchBrowser`. `GBE_CHROMIUM` selects an installed Chromium when the pinned Playwright build is absent.
 - `tools/lib/static-server.ts` provides `startServer` and `stopServer` for the PWA benchmark, accessibility checks and reader storage check on loopback.
 
@@ -54,7 +58,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 - `--reader` runs `readFixtureStorage` in `tools/lib/reader-storage.ts` against `dist/pwa` in a fresh Chromium session.
 - Returning from the chapter must produce a save with a position. `collectStorage` reads IndexedDB and Cache Storage in memory. `waitForStorage` polls it. An empty cache is valid.
 - CI adds `--include-book` to check the same outputs and storage against the private sources available in the checkout.
-- `tools/pwa-build.ts` builds the Vite shell and generates the Workbox worker. The worker precaches HTML, CSS, JS and the explicit list of installation files from [the PWA](pwa.md).
+- `tools/pwa-build.ts` builds the Vite shell and generates the Workbox worker. The worker precaches HTML, CSS, JS, fonts and the explicit list of installation files from [the PWA](pwa.md).
 - The dev server and shell build share the same five installation files.
 - On static hosting serve `install/reader.webmanifest` as `application/manifest+json` and the four icons as `image/png`.
 - Installation launches the origin root without a chapter, trace or activation code.

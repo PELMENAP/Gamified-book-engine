@@ -4,6 +4,8 @@ export type { VisibilityObserverHandle, VisibilityObserverOptions, VisibilitySam
 export { createVisibilityObserver } from './observer.ts'
 export type { PacingController, PacingControllerOptions, PacingState } from './pacing.ts'
 export { createPacingController, resolveEffectivePace } from './pacing.ts'
+export type { Pager, PagerOptions, PagerState, WheelGesture } from './pager.ts'
+export { createPager, createWheelGesture, splitPages } from './pager.ts'
 export type { RestorePositionOptions, ScrollTarget } from './position.ts'
 export { captureReadingPosition, restoreReadingPosition } from './position.ts'
 export type {

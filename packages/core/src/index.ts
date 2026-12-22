@@ -6,7 +6,7 @@ export type {
   CardValidationErrorCode,
   CardValidationResult,
 } from './cards.ts'
-export { getAvailableCards, preselectCards, swapSenseCard, toggleCard, validateCardSelection } from './cards.ts'
+export { getAvailableCards, preselectCards, requiredCardCount, swapSenseCard, toggleCard, validateCardSelection } from './cards.ts'
 export { evaluate } from './expr-eval.ts'
 export type { AtlasEntry, AtlasLabels, CollectPresentationOptions, MotifIndex, MotifOccurrence } from './presentation.ts'
 export {
@@ -28,3 +28,8 @@ export { buildReaderSnapshot, resolveReadingPosition } from './snapshot.ts'
 export { validateSceneCode, validateTraceCode, type SceneScope, type TraceScope } from './trace.ts'
 export { createChapterVisit, resolveReading, seenVersions, type ChapterVisit } from './visits.ts'
 export { createReadingTelemetry, summarizeReading } from './telemetry.ts'
+export type { StoreOffer, StoreRefusal, StoreResult } from './store.ts'
+export {
+  accountBalance, buyBooks, cleanReaderName, createStoreAccount, markBookOpened, ownedBook, readStoreAccount, returnBook,
+  seriesOffers, topUpAccount,
+} from './store.ts'

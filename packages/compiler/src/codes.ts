@@ -66,6 +66,18 @@ export async function issueTestCodes(root: string, bookDir: string, count: numbe
   return { sales: relative(root, salesPath), ledger: relative(root, ledgerPath) }
 }
 
+export interface TestAccess {
+  code: string
+  file: string
+  bytes: Uint8Array
+}
+
+export async function createTestAccess(root: string, bookId: string, contentVersion: number): Promise<TestAccess> {
+  const { ek } = await verifyTestWebBuild(root, bookId, contentVersion)
+  const code = generateActivationCode()
+  return { code, file: await activationFilename(code), bytes: await wrapActivationKey(code, bookId, ek) }
+}
+
 export async function runCodesCli(argv: readonly string[]): Promise<number> {
   let bookDir: string | undefined
   let count: number | undefined

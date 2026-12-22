@@ -54,6 +54,7 @@ pnpm probe
 | [docs/map/README.md](docs/map/README.md) | Architecture maps, one per subsystem; generated index |
 | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Budgets, the per-frame rule, DOM and layout |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model, cryptography, reader data, secrets |
+| [docs/DESIGN.md](docs/DESIGN.md) | Visual style: direction, colour, type, motion |
 | [docs/formats/README.md](docs/formats/README.md) | Byte and opcode tables of every data format |
 | [docs/decisions.md](docs/decisions.md) | Decision log |
 | [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md) | Template of a task prompt |

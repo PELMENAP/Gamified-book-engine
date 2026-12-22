@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     "./reader": "./src/app.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./web-shell": "./src/web-shell.ts"
   },
   "scripts": {
     "prepare:content": "node ../../tools/pwa-build.ts prepare",

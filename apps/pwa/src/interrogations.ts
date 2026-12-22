@@ -103,6 +103,10 @@ function createQuestion(item: Interrogation, options: Options, signal: AbortSign
   return { group, commit }
 }
 
+function isDisplayed(element: Element): boolean {
+  return element.getClientRects().length > 0
+}
+
 export function mountInterrogations(options: Options) {
   const { chapter, meta, rendered } = options
   const controller = new AbortController()
@@ -132,9 +136,9 @@ export function mountInterrogations(options: Options) {
       const last = inside[inside.length - 1]!.element
       const observer = new IntersectionObserver(() => {
         if (controller.signal.aborted || !first.isConnected || !last.isConnected) return
-        if (last.getBoundingClientRect().bottom <= 0 || first.getBoundingClientRect().top >= window.innerHeight) {
-          question.commit()
-        }
+        const above = isDisplayed(last) && last.getBoundingClientRect().bottom <= 0
+        const below = isDisplayed(first) && first.getBoundingClientRect().top >= window.innerHeight
+        if (above || below || !inside.some(node => isDisplayed(node.element))) question.commit()
       })
       observer.observe(first)
       observer.observe(last)

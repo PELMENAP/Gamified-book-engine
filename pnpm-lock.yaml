@@ -111,6 +111,27 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shell
 
+  apps/store:
+    dependencies:
+      '@gbe/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@gbe/format':
+        specifier: workspace:*
+        version: link:../../packages/format
+      '@gbe/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@gbe/pwa':
+        specifier: workspace:*
+        version: link:../pwa
+      '@gbe/shell':
+        specifier: workspace:*
+        version: link:../../packages/shell
+      preact:
+        specifier: 11.3.0
+        version: 11.3.0
+
   apps/studio:
     dependencies:
       '@gbe/core':

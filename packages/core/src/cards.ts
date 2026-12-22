@@ -65,6 +65,22 @@ export function getAvailableCards(deck: DeckSource, partId: PartId, unlockedAll 
   return eligible
 }
 
+function largestHand(cards: readonly CardSource[], from: number, hand: CardSource[]): number {
+  let best = hand.length
+  for (let i = from; i < cards.length && best < MAX_ACTIVE_CARDS; i++) {
+    const card = cards[i]
+    if (card === undefined || hand.some((held) => cardsExclude(held, card))) continue
+    hand.push(card)
+    best = Math.max(best, largestHand(cards, i + 1, hand))
+    hand.pop()
+  }
+  return best
+}
+
+export function requiredCardCount(deck: DeckSource, partId: PartId, unlockedAll = false): number {
+  return largestHand(getAvailableCards(deck, partId, unlockedAll), 0, [])
+}
+
 export function validateCardSelection(
   deck: DeckSource,
   selection: readonly CardId[],

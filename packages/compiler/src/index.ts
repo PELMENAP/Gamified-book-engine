@@ -92,3 +92,6 @@ export {
   validateThemes,
 } from './yaml-validate.ts'
 export { bookTestDirectory } from './test-directory.ts'
+export { validateStore } from './store-catalog.ts'
+export type { TestAccess } from './codes.ts'
+export { createTestAccess } from './codes.ts'

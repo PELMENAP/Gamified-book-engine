@@ -5,6 +5,7 @@ import type { CardGroup, CardSource, DeckSource, PartId } from '@gbe/format'
 import {
   getAvailableCards,
   preselectCards,
+  requiredCardCount,
   swapSenseCard,
   toggleCard,
   validateCardSelection,
@@ -288,5 +289,20 @@ describe('card selection property tests', () => {
       ),
       { numRuns: 150 },
     )
+  })
+})
+
+describe('requiredCardCount', () => {
+  it('asks for a full hand when the deck allows one', () => {
+    expect(requiredCardCount(makeFixtureDeck(), '01')).toBe(MAX_ACTIVE_CARDS)
+  })
+
+  it('never asks for more cards than can be held together', () => {
+    const deck: DeckSource = {
+      format: SOURCE_FORMAT, availableByPart: { '01': 4 },
+      cards: [makeCard('a', 'text', 1, ['b', 'c']), makeCard('b', 'text', 1, ['a']), makeCard('c', 'text', 1, ['a']), makeCard('d', 'view', 1)],
+    }
+    expect(requiredCardCount(deck, '01')).toBe(3)
+    expect(requiredCardCount({ ...deck, cards: [] }, '01')).toBe(0)
   })
 })

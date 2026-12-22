@@ -7,6 +7,7 @@ import { fixtureFragments, scanStorage } from './leakcheck.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
 import { pwaFixtureRoot } from './lib/pwa-fixture.ts'
 import { collectStorage, waitForStorage } from './lib/reader-storage.ts'
+import { startPart } from './lib/reading.ts'
 import { abs, report } from './lib/repo.ts'
 import { startServer, stopServer } from './lib/static-server.ts'
 import { launchBrowser } from './lib/browser.ts'
@@ -52,7 +53,9 @@ async function back(page: Page): Promise<void> {
 }
 
 async function open(page: Page, expected: string): Promise<void> {
-  await page.locator('.gbe-button-primary').click()
+  await page.locator('#gbe-read').click()
+  await page.locator('.gbe-block, .gbe-table').first().waitFor()
+  if (await page.locator('.gbe-table').count() > 0) await startPart(page)
   await checkText(page, expected)
 }
 

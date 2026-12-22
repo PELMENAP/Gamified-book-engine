@@ -30,6 +30,8 @@ Read only what the task touches. The Philosophy and Project constraints below ar
 | Repository checks: docmap, boundaries, guard, leakcheck, budget | [docs/map/tools.md](docs/map/tools.md) |
 | Stage 0 device probe | [docs/map/probe.md](docs/map/probe.md) |
 | Encrypted PWA and shared reader (`apps/pwa`) | [docs/map/pwa.md](docs/map/pwa.md), [docs/SECURITY.md](docs/SECURITY.md) |
+| Book store: catalog, purchases, shelf, profile (`apps/store`) | [docs/map/store.md](docs/map/store.md), [docs/formats/store.md](docs/formats/store.md) |
+| Colours, type, motion, covers, any new screen | [docs/DESIGN.md](docs/DESIGN.md) |
 | Capacitor reader and probe (`apps/mobile`) | [docs/map/mobile.md](docs/map/mobile.md), [docs/SECURITY.md](docs/SECURITY.md) |
 | Author studio (`apps/studio`) | [docs/map/studio.md](docs/map/studio.md), [docs/SECURITY.md](docs/SECURITY.md) |
 | Book data, markup, demo chapter, notes | [docs/map/book.md](docs/map/book.md) |

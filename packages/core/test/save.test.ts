@@ -68,7 +68,7 @@ describe('base64 and ChapterLogRecord codec', () => {
 })
 
 describe('save validation and step-by-step migration', () => {
-  it('migrates a legacy v1 save fixture to v2 adding settings.locale', () => {
+  it('migrates a legacy v1 save fixture adding settings.locale', () => {
     const legacyV1 = {
       schemaVersion: 1,
       bookId: 'demo-book',
@@ -109,7 +109,18 @@ describe('save validation and step-by-step migration', () => {
     expect(result.save?.position).toEqual({ block: 'a001', offset: 12 })
   })
 
-  it('round-trips a valid v2 save without migration', () => {
+  it('gives a v2 save the page layout and rejects an unknown one', () => {
+    const { settings, ...base } = createInitialSave('demo-book', 1, 'ru')
+    const { layout, ...older } = settings
+    expect(layout).toBe('pages')
+    const migrated = migrateSave({ ...base, settings: older, schemaVersion: 2 }, { defaultLocale: 'ru' })
+    expect(migrated.migratedFrom).toBe(2)
+    expect(migrated.save?.settings.layout).toBe('pages')
+    const wrong = migrateSave({ ...base, settings: { ...settings, layout: 'columns' } }, { defaultLocale: 'ru' })
+    expect(wrong.save).toBeNull()
+  })
+
+  it('round-trips a current save without migration', () => {
     const initial = createInitialSave('demo-book', 1, 'ru')
     const result = migrateSave(JSON.stringify(initial), { defaultLocale: 'en', expectedBookId: 'demo-book' })
     expect(result.errors).toEqual([])

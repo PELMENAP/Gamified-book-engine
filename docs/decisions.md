@@ -518,3 +518,24 @@ The command leaves out interrogations, because a law needs a following chapter, 
 The demo markup follows the current format. The clue of the lock moved in front of it, because the reader hides the locked passage. Retired ids are in `book/tombstones.yaml`. A test compiles the demo for the studio and for the encrypted build.
 The dev server links feature stylesheets instead of injecting them, so development and release builds show the same page under the same CSP.
 To revert, remove the command and `tools/lib/demo-book.ts` and restore the injected styles.
+
+## D-0058 · 2026-12-22 · Cards before every part
+
+The reader cannot open a part before choosing its cards. The hand must be as large as the deck and exclusions allow, at most four. A proposed hand from the previous part still needs a confirmation. The plot stays whole with any hand.
+To revert, make `openReader` accept an incomplete hand again.
+
+## D-0059 · 2026-12-22 · Pages by default
+
+The author asked to stop readers from racing through the text with the wheel. Chapters now open as pages of whole paragraphs. One wheel movement gives at most one step. The long column stays available in the settings and in screen reader mode. Save schema 3 stores `settings.layout`.
+To revert, set the default layout to `scroll`.
+
+## D-0060 · 2026-12-22 · Visual style
+
+`docs/DESIGN.md` describes the style: bookbinding, one red ribbon for everything that belongs to the reader, ornaments and covers drawn in code. The method comes from unslop (CC BY 4.0) with attribution there.
+Literata and Golos Text come from Fontsource 5.3.1 as Cyrillic and Latin subsets under OFL 1.1. They are copied into the repository, because the CSP forbids other origins and the reader works offline. They add no dependency.
+
+## D-0061 · 2026-12-22 · Store on test money
+
+`apps/store` is a separate static application around the shared reader, so the reader keeps its own budget and works without a store. The ledger is the only source of the balance. A book can be returned until it is opened.
+The store build issues its own test code for each book in memory and publishes it beside the book. The sales export stays private. These codes protect nothing and exist only in the test build.
+To revert, remove `apps/store`, `tools/store-build.ts` and `book/store.yaml`.

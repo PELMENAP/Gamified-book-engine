@@ -63,12 +63,13 @@ export function mountChapterNavigation(
   count: number,
   move: (target: number) => Promise<void>,
 ): HTMLElement {
+  const body = document.createElement('div')
+  body.className = 'gbe-chapter'
   if (count < 2) {
     host.setAttribute('aria-label', 'Текст главы')
-    host.replaceChildren()
-    return host
+    host.replaceChildren(body)
+    return body
   }
-  const body = document.createElement('div')
   const controls = document.createElement('nav')
   controls.className = 'gbe-toolbar'
   controls.setAttribute('aria-label', 'Главы книги')

@@ -7,6 +7,8 @@ import {
   createInitialSave,
   migrateSave,
   preselectCards,
+  requiredCardCount,
+  resolveReadingPosition,
 } from '@gbe/core'
 import type { CompiledChapter, ReaderSettings, ResolvedChapter, SaveFile, TraceCode } from '@gbe/format'
 import { localizedReaderLabels, LOG_FLAG_HIGHLIGHT, LOG_FLAG_NOTE_OPENED } from '@gbe/format'
@@ -29,6 +31,7 @@ import {
   captureReadingPosition,
   createLiveAnnouncer,
   createPacingController,
+  createPager,
   createVisibilityObserver,
   detachScrollFrame,
   renderChapter,
@@ -36,6 +39,7 @@ import {
 } from '@gbe/reader-dom'
 import type {
   PacingController,
+  Pager,
   PresentationDecorationsHandle,
   RenderedChapter,
   VisibilityObserverHandle,
@@ -50,6 +54,7 @@ import { mountInterrogations } from './interrogations.ts'
 import { mountMemory } from './memory.ts'
 import { beginReading, mountVersions, resumePacing, resumeRecap, switchReadingLocale, type ReadingSession } from './reading.ts'
 import { attachTelemetry } from './telemetry.ts'
+import { mountPageControls } from './page-controls.ts'
 import { mountReadingControls } from './reading-controls.ts'
 import { mountSceneSound } from './scene-sound.ts'
 import { mountTraces } from './traces.ts'
@@ -113,11 +118,18 @@ function createNoopScrollFrameCallback() {
   return (): void => undefined
 }
 
+function needsCards(save: SaveFile, meta: PwaMeta): boolean {
+  return !save.cardsByPart[meta.partId]?.length &&
+    requiredCardCount(meta.deck, meta.partId, cardsUnlocked(save)) > 0
+}
+
 function cardsUnlocked(save: SaveFile): boolean {
   return save.runN > 1 || save.facts['reader.finished'] === String(save.runN)
 }
 
 export interface ReaderPlatform {
+  exit?: { label: string; run: () => void }
+  linkQuery?: string
   preview?: boolean
   lifetime?: AbortSignal
   keys: KeyPort<CryptoKey>
@@ -231,6 +243,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     partId: meta.partId,
     unlockedAll: cardsUnlocked(save),
     previousSelection: save.cardsByPart[meta.partId] ?? [],
+    newPart: needsCards(save, meta),
     settings: save.settings,
   })
   applySettingsClasses(save.settings)
@@ -242,6 +255,8 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
 
   let activeObserver: VisibilityObserverHandle | null = null
   let activePacing: PacingController | null = null
+  let activePager: Pager | null = null
+  let pageControls: ReturnType<typeof mountPageControls> | null = null
   let activeControls: ReturnType<typeof mountReadingControls> | null = null
   let activeSound: ReturnType<typeof mountSceneSound> | null = null
   let activeRendered: RenderedChapter | null = null
@@ -335,7 +350,13 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
 
   const captureAndSave = (): void => {
     if (activeRendered === null || !activeRendered.container.isConnected) return
-    const pos = captureReadingPosition(activeRendered, activeMemory?.coveredHeight() ?? 0, activePacing?.getState())
+    const pacing = activePacing?.getState()
+    const page = activePager && pacing?.effectivePace === 'flow' ? activePager.firstBlock() : null
+    const pos = page !== null
+      ? { block: page, offset: 0 }
+      : activePager && pacing?.effectivePace === 'flow'
+        ? save.position
+        : captureReadingPosition(activeRendered, activeMemory?.coveredHeight() ?? 0, pacing)
     if (pos !== null) {
       save = { ...save, position: pos, lastOpenedAt: clock.nowMs() }
       persistSave()
@@ -375,6 +396,10 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     activeLocks = null
     activeControls?.dispose()
     activeControls = null
+    activePager?.dispose()
+    activePager = null
+    pageControls?.dispose()
+    pageControls = null
     activeRendered?.destroy()
     activeRendered = null
     activeResolved = null
@@ -405,7 +430,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     chapterBlocks = meta.chapterBlocks
     save = starting
     shellState.unlockedAll.value = true
-    shellState.newPart.value = false
+    shellState.newPart.value = needsCards(save, meta)
     syncDeck()
     shellState.selectedCards.value = preselectCards(meta.deck, [], meta.partId, true)
     shellState.openDisclosure()
@@ -434,7 +459,10 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     }
     activeResolved = resolved
     const srMode = shellState.screenReaderMode.value
-    const rendered = renderChapter(body, resolved, { screenReaderMode: srMode })
+    const paged = !srMode && save.settings.layout === 'pages'
+    const rendered = renderChapter(body, resolved, {
+      screenReaderMode: srMode, ...(paged ? { virtualizeAboveBlocks: resolved.blockCount } : {}),
+    })
     activeRendered = rendered
     const locks = mountKnowledgeLocks({
       chapter,
@@ -514,13 +542,20 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
           save = { ...save, position: pos }
           scheduleSave()
         }
+        activePager?.sync()
         if (revealed === state.revealedBlocks) return
         revealed = state.revealedBlocks
         activeObserver?.refresh()
       },
     })
     activePacing = pacing
-    activeControls = mountReadingControls(host, rendered, pacing)
+    if (paged) {
+      const following = current.index + 1
+      pageControls = mountPageControls(host, body, following < current.chapterCount
+        ? { nextChapter: () => void openReader(host, following) }
+        : {})
+    } else activeControls = mountReadingControls(host, rendered, pacing)
+    host.classList.toggle('is-paged-reader', paged)
     revealed = pacing.getState().revealedBlocks
     activeMemory = mountMemory({
       memory: session.memory, rendered, screenReaderMode: srMode, getSave: () => save,
@@ -567,7 +602,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
       const state = pacing.getState()
       endPanel.hidden = state.tempoActive || state.revealedBlocks < state.totalBlocks
     }
-    unbindInputs = pacing.bindInputs(body)
+    if (!paged) unbindInputs = pacing.bindInputs(body)
     activeSound = mountSceneSound({
       chapter, audio: audioEngine, pulse: pulseController, buses: activeBuses, host, onTrackChange: platform.onTrackChange,
     })
@@ -597,12 +632,32 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     })
     traces = mountTraces({
       state: traceState, chapterBlocks,
+      ...(platform.linkQuery ? { linkQuery: platform.linkQuery } : {}),
       meta, chapter, rendered, resolved, getSave: savedReading, ...(readingSpeed ? { speed: readingSpeed } : {}),
     })
     traces.moveTo(activeObserver.getSample().primaryIndex)
     attachScrollFrame(window, createNoopScrollFrameCallback())
 
-    const restore = () => restoreReadingPosition(body, rendered, save.position, meta.blockOrder, resolved, {
+    if (paged && pageControls) {
+      const controls = pageControls
+      const pager = createPager({
+        rendered, pacing,
+        keepOnEveryPage: '.gbe-memory, .gbe-traces',
+        reservedHeight: controls.height,
+        onChange(state) {
+          controls.refresh(state)
+          activeObserver?.refresh()
+        },
+      })
+      activePager = pager
+      const target = resolveReadingPosition(save.position, meta.blockOrder, resolved)
+      if (target !== null && !activeMemory?.recap?.isConnected) pager.show(rendered.blockIds.indexOf(target.block))
+      pager.sync()
+      controls.attach(pager)
+      unbindInputs = pager.bindInputs(host)
+    }
+
+    const restore = () => paged ? Promise.resolve() : restoreReadingPosition(body, rendered, save.position, meta.blockOrder, resolved, {
       scrollContainer: {
         get scrollTop() {
           return window.scrollY
@@ -663,7 +718,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
       if (target !== undefined) {
         unmountReader()
         request = navigation
-        if (meta.partId !== next.meta.partId && !Object.hasOwn(save.cardsByPart, next.meta.partId)) {
+        if (meta.partId !== next.meta.partId && needsCards(save, next.meta)) {
           pendingPart = { index: next.index, chapterId: next.meta.chapterId }
           syncDeck(next)
           shellState.selectedCards.value = preselectCards(next.meta.deck, selection, next.meta.partId, cardsUnlocked(save))
@@ -854,7 +909,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
             reading = null
             drafts.clear()
             shellState.unlockedAll.value = cardsUnlocked(save)
-            shellState.newPart.value = false
+            shellState.newPart.value = needsCards(save, meta)
             syncDeck()
             shellState.selectedCards.value = preselectCards(
               meta.deck, save.cardsByPart[meta.partId] ?? [], meta.partId, cardsUnlocked(save),
@@ -911,6 +966,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     onDeferExport: deferExport,
     onImportSave: handleImportSave,
     onCopyErrorReport: handleCopyReport,
+    ...(platform.exit ? { exit: platform.exit } : {}),
   })
   const unsubscribe = shellState.screen.subscribe((screen) => {
     if (screen === 'disclosure' && pendingPart) {

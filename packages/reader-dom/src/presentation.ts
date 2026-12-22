@@ -186,7 +186,7 @@ export function attachPresentationDecorations(
         const listener: EventListener = () => {
           const targetEl = rendered.elementById.get(prev.blockId) ?? rendered.blocks[prev.blockIndex]
           if (targetEl === undefined) return
-          if (rendered.virtualized) rendered.mountWindow(prev.blockIndex)
+          rendered.mountWindow(prev.blockIndex)
           if (threads.onJump !== undefined) {
             threads.onJump(targetEl, prev.blockId, prev.blockIndex)
             return

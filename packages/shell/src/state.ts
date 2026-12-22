@@ -3,6 +3,7 @@ import type { Signal } from '@preact/signals'
 import {
   getAvailableCards,
   preselectCards,
+  requiredCardCount,
   swapSenseCard,
   toggleCard,
   validateCardSelection,
@@ -65,6 +66,8 @@ export interface ShellState {
   lastError: Signal<RecordedShellError | null>
   errorDialogOpen: Signal<boolean>
   availableCards(): CardSource[]
+  requiredCards(): number
+  handReady(): boolean
   senseSwapCandidates(): { selected: CardSource[]; alternatives: CardSource[] }
   cardTitle(card: CardSource, fallbackLocale?: Locale): string
   cardBlurb(card: CardSource, fallbackLocale?: Locale): string
@@ -73,7 +76,6 @@ export interface ShellState {
   openSettings(): void
   closeSettings(): void
   openReader(): void
-  continueWithPrevious(previous: readonly CardId[]): void
   toggle(cardId: CardId): boolean
   swapSense(removeCardId: CardId, addCardId: CardId): boolean
   setPreview(cardId: CardId | null): void
@@ -119,6 +121,12 @@ export function createShellState(init: ShellStateInit): ShellState {
   const errorDialogOpen = signal<boolean>(false)
 
   const availableCards = (): CardSource[] => getAvailableCards(deck.value, partId.value, unlockedAll.value)
+
+  const requiredCards = (): number => requiredCardCount(deck.value, partId.value, unlockedAll.value)
+
+  const handReady = (): boolean =>
+    selectedCards.value.length === requiredCards() &&
+    validateCardSelection(deck.value, selectedCards.value, partId.value, unlockedAll.value).ok
 
   const cardTitle = (card: CardSource, fallbackLocale: Locale = 'ru'): string =>
     localizedField(card.title, settings.value.locale, fallbackLocale, card.id)
@@ -167,20 +175,14 @@ export function createShellState(init: ShellStateInit): ShellState {
   }
 
   const openReader = (): void => {
-    const check = validateCardSelection(deck.value, selectedCards.value, partId.value, unlockedAll.value)
-    if (!check.ok) {
-      selectedCards.value = preselectCards(deck.value, selectedCards.value, partId.value, unlockedAll.value)
+    if (!handReady() || (newPart.value && screen.value !== 'cards' && requiredCards() > 0)) {
+      if (screen.value !== 'cards') openCards()
+      return
     }
     newPart.value = false
+    notice.value = ''
     screen.value = 'reader'
     errorDialogOpen.value = false
-  }
-
-  const continueWithPrevious = (previous: readonly CardId[]): void => {
-    selectedCards.value = preselectCards(deck.value, previous, partId.value, unlockedAll.value)
-    newPart.value = false
-    notice.value = `Выбрано карт: ${selectedCards.value.length}`
-    screen.value = 'reader'
   }
 
   const toggle = (cardId: CardId): boolean => {
@@ -200,7 +202,7 @@ export function createShellState(init: ShellStateInit): ShellState {
       const otherLabel = other !== undefined ? cardTitle(other) : (err.otherCardId ?? '')
       notice.value = `Карта «${label}» несовместима с картой «${otherLabel}».`
     } else if (err?.code === 'too-many') {
-      notice.value = 'Можно выбрать не более 4 карт.'
+      notice.value = 'В руке не более 4 карт. Снимите одну, чтобы взять другую.'
     } else if (err?.code === 'locked') {
       notice.value = `Карта «${label}» пока недоступна.`
     } else {
@@ -284,6 +286,8 @@ export function createShellState(init: ShellStateInit): ShellState {
     lastError,
     errorDialogOpen,
     availableCards,
+    requiredCards,
+    handReady,
     senseSwapCandidates,
     cardTitle,
     cardBlurb,
@@ -292,7 +296,6 @@ export function createShellState(init: ShellStateInit): ShellState {
     openSettings,
     closeSettings,
     openReader,
-    continueWithPrevious,
     toggle,
     swapSense,
     setPreview,

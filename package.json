@@ -21,6 +21,8 @@
     "probe": "pnpm --filter @gbe/probe dev",
     "pwa": "pnpm --filter @gbe/pwa dev",
     "pwa:demo": "pnpm --filter @gbe/pwa dev:demo",
+    "shop": "pnpm --filter @gbe/store dev",
+    "shop:build": "pnpm --filter @gbe/store build",
     "studio": "pnpm --filter @gbe/studio dev",
     "studio:demo": "pnpm --filter @gbe/studio dev:demo",
     "mobile:android": "pnpm --filter @gbe/mobile build:android",
@@ -28,7 +30,8 @@
     "bench:pwa": "node tools/bench-pwa.ts",
     "check:offline": "node tools/check-offline.ts",
     "check:a11y": "node tools/check-a11y.ts",
-    "check:mechanics": "node tools/check-mechanics.ts"
+    "check:mechanics": "node tools/check-mechanics.ts",
+    "check:shop": "node tools/check-store.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

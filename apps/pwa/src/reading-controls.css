@@ -14,9 +14,8 @@
   overflow-wrap: anywhere;
   touch-action: manipulation;
   pointer-events: auto;
-  color: var(--gbe-accent);
-  border-color: currentColor;
-  background-color: var(--gbe-surface);
+  background-color: var(--gbe-fg);
+  color: var(--gbe-bg);
 }
 
 .gbe-reader:has(.gbe-reading-step:not([hidden])) .gbe-block {

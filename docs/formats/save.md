@@ -3,7 +3,7 @@
 Constants and types: `packages/format/src/save.ts`. JSON, exported by the reader as a file.
 Validation, migrations, log codec and snapshot assembly: `packages/core/src/save.ts`, `save-log.ts`, `snapshot.ts`.
 
-Current version: `SAVE_SCHEMA_VERSION = 2`.
+Current version: `SAVE_SCHEMA_VERSION = 3`.
 
 ## Fields
 
@@ -28,6 +28,7 @@ Current version: `SAVE_SCHEMA_VERSION = 2`.
 | Field | Type | Constraints |
 |---|---|---|
 | `pacing` | `'authored' \| 'flow' \| 'para'` | Required |
+| `layout` | `'pages' \| 'scroll'` | Required (added in v3) |
 | `fontScale` | number | Finite number in `0.5..3` |
 | `lineHeight` | number | Finite number in `1..3` |
 | `font` | `'default' \| 'simple'` | Required |
@@ -49,5 +50,6 @@ For each `ChapterLogRecord` with `N = record.blocks.length` (each id matching `B
 ## Migrations
 
 - `v1 → v2`: sets `settings.locale = book.defaultLocale` when `settings.locale` is absent or empty.
+- `v2 → v3`: sets `settings.layout = 'pages'`.
 - Newer `schemaVersion` values (`> SAVE_SCHEMA_VERSION`) are rejected without throwing.
 - No field holds book text.

@@ -25,7 +25,7 @@ function makeCard(
 
 function makeSettings(): ReaderSettings {
   return {
-    pacing: 'authored',
+    pacing: 'authored', layout: 'pages',
     fontScale: 1,
     lineHeight: 1.65,
     font: 'default',
@@ -102,9 +102,39 @@ describe('createShellState', () => {
     expect(state.notice.value).toContain('не более 4')
     expect(state.selectedCards.value).toEqual(['a', 'b', 'd', 'f'])
 
-    state.continueWithPrevious(['a', 'c', 'd', 'e', 'h'])
+    state.openReader()
     expect(state.screen.value).toBe('reader')
-    expect(state.selectedCards.value).toEqual(['a', 'c', 'd', 'e'])
+    expect(state.notice.value).toBe('')
+  })
+
+  it('opens the cards before a new part and lets the reader in only with a full hand', () => {
+    const state = createShellState({
+      deck: makeDeck(), partId: '01', unlockedAll: false, previousSelection: ['a', 'b', 'd'], newPart: true,
+      settings: makeSettings(),
+    })
+
+    expect(state.requiredCards()).toBe(4)
+    state.openReader()
+    expect(state.screen.value).toBe('cards')
+    state.openReader()
+    expect(state.screen.value).toBe('cards')
+    expect(state.handReady()).toBe(false)
+    expect(state.toggle('f')).toBe(true)
+    state.openReader()
+    expect(state.screen.value).toBe('reader')
+    expect(state.newPart.value).toBe(false)
+  })
+
+  it('shows the cards before a new part even when the previous hand is still full', () => {
+    const state = createShellState({
+      deck: makeDeck(), partId: '01', unlockedAll: false, previousSelection: ['a', 'b', 'd', 'f'], newPart: true,
+      settings: makeSettings(),
+    })
+
+    state.openReader()
+    expect(state.screen.value).toBe('cards')
+    state.openReader()
+    expect(state.screen.value).toBe('reader')
   })
 
   it('reports mutual exclusion clearly when toggling conflicting cards', () => {

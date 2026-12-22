@@ -6,6 +6,7 @@ import type { Browser } from 'playwright'
 import { startServer, stopServer } from './lib/static-server.ts'
 import { launchBrowser } from './lib/browser.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
+import { chooseLayout } from './lib/reading.ts'
 
 interface CliOptions {
   dir: string
@@ -136,7 +137,7 @@ const MEASURE_INPUT_PARAGRAPH_SCRIPT = `
   const nextFrame = () => new Promise((res) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(res)));
   while (countRevealed() === revealedBefore && clicksUsed < 24) {
     const t0 = globalThis.performance.now();
-    host.dispatchEvent(new globalThis.MouseEvent('click', { bubbles: true }));
+    host.dispatchEvent(new globalThis.MouseEvent('click', { bubbles: true, clientX: globalThis.innerWidth / 2 }));
     await nextFrame();
     lastLatency = globalThis.performance.now() - t0;
     clicksUsed++;
@@ -249,14 +250,19 @@ export async function runPwaBenchmark(options: CliOptions): Promise<BenchmarkRep
     await page.getByRole('button', { name: 'Настройки' }).click()
     await page.locator('#gbe-pacing').selectOption('para')
     await page.getByRole('button', { name: 'Закрыть' }).click()
+    await page.locator('#gbe-read').click()
+    const start = page.getByRole('button', { name: 'Начать часть', exact: true })
+    const cards = page.locator('.gbe-deck-button')
+    for (let i = 0; i < await cards.count() && await start.isDisabled(); i++) await cards.nth(i).click()
     const openBegin = performance.now()
-    await page.locator('.gbe-button-primary').click()
+    await start.click()
     await page.locator('.gbe-block').first().waitFor({ state: 'visible' })
     const chapterOpenMs = round2(performance.now() - openBegin)
 
     const blockCount = await page.locator('.gbe-block').count()
     const inputRes = (await page.evaluate(MEASURE_INPUT_PARAGRAPH_SCRIPT)) as InputProbeResult
 
+    await chooseLayout(page, 'scroll')
     await page.getByRole('button', { name: 'Настройки' }).click()
     await page.locator('#gbe-pacing').selectOption('flow')
     await page.getByRole('button', { name: 'Закрыть' }).click()

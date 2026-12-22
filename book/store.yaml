@@ -1,0 +1,43 @@
+format: 1
+name: Книжная лавка
+currency: "₽"
+opening: 500
+topUp: 300
+limit: 5000
+books:
+  - slug: line-of-life
+    source: demo
+    title: Линия жизни
+    subtitle: Пробная глава
+    annotation: >-
+      Последний человек написал собеседнику в 19:42 и не закрыл разговор.
+      Три сцены о том, кто остаётся ждать ответа. Одну из них открывает слово из самой книги.
+    price: 180
+    cloth: moss
+    binding: plate
+  - slug: post-office
+    source: packages/compiler/test/book-mechanics
+    title: Проверка механик
+    subtitle: Учебная книга о почтовом отделении
+    annotation: >-
+      Вера разбирает письма, а книга спрашивает, кто открыл дверь.
+      Ответ меняет вторую главу, повторное чтение меняет первую. Здесь собраны механики движка.
+    price: 240
+    cloth: ink
+    binding: band
+  - slug: first-page
+    source: packages/compiler/test/fixtures
+    title: Проверка сборки
+    subtitle: Самая короткая книга лавки
+    annotation: >-
+      Четыре абзаца про стол, чашку и улицу за окном.
+      Хватит, чтобы увидеть, как карта меняет фразу, и вернуться к другому последнему предложению.
+    price: 120
+    cloth: ochre
+    binding: frame
+series:
+  - id: practice
+    title: Учебная полка
+    note: Две книги, на которых проверяют движок.
+    discount: 15
+    books: [post-office, first-page]

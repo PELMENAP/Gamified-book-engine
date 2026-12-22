@@ -1,0 +1,18 @@
+{
+  "name": "@gbe/store",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../tools/store-build.ts dev",
+    "build": "node ../../tools/store-build.ts build"
+  },
+  "dependencies": {
+    "@gbe/format": "workspace:*",
+    "@gbe/core": "workspace:*",
+    "@gbe/platform": "workspace:*",
+    "@gbe/shell": "workspace:*",
+    "@gbe/pwa": "workspace:*",
+    "preact": "11.3.0"
+  }
+}

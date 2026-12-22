@@ -1,16 +1,26 @@
 .gbe-traces {
-  margin-block: 0.5rem;
-  padding-inline: 0.5rem;
-  background: var(--gbe-surface);
   color: var(--gbe-fg);
-  border: 1px solid var(--gbe-border);
-  border-radius: 0.5rem;
+}
+
+.gbe-traces:not([open]) {
+  float: inline-end;
+}
+
+.gbe-traces[open] {
+  margin-block-end: 1rem;
+  padding: 0.25rem 1rem 1rem;
+  background: var(--gbe-raised);
+  border-radius: 8px;
+}
+
+.gbe-traces summary {
+  color: var(--gbe-muted);
 }
 
 .gbe-traces summary,
 .gbe-traces label {
   min-height: 44px;
-  padding: 0.5rem;
+  padding: 0.7rem 0;
   box-sizing: border-box;
   cursor: pointer;
 }
@@ -31,7 +41,7 @@
   font: inherit;
   padding: 0.5rem;
   margin-block: 0.75rem;
-  border: 1px solid var(--gbe-border);
+  border: 1px solid var(--gbe-edge);
 }
 
 .gbe-traces .gbe-button {
@@ -41,7 +51,7 @@
 
 .gbe-traces :focus-visible,
 .gbe-trace-mark:focus-visible {
-  outline: 3px solid var(--gbe-accent);
+  outline: 2px solid var(--gbe-accent);
   outline-offset: 2px;
 }
 

@@ -7,12 +7,13 @@ Root: `packages/shell/src`. Package: `@gbe/shell`. Tests: `packages/shell/test/`
 |---|---|
 | `packages/shell/src/state.ts` | `createShellState`, `ShellState`, `ShellScreen`, `RecordedShellError`: signal-backed shell state and card/settings actions |
 | `packages/shell/src/error-report.ts` | `buildSafeErrorReport`, `formatSafeErrorReport`, `SafeErrorReport`: sanitized JSON error report builder |
-| `packages/shell/src/card-picker.tsx` | `CardPicker`, `formatCardCostLabel`: part selection, editable proposed cards, cost and coverage, hover or focus preview, exclusion live notice |
+| `packages/shell/src/card-picker.tsx` | `CardPicker`, `formatCardCostLabel`: the table of cards, the hand with its empty places, cost and coverage, preview, exclusion live notice |
 | `packages/shell/src/settings-panel.tsx` | `SettingsPanel`: accessibility, log controls, save exchange and replacement confirmation, Sense-card swap |
+| `packages/shell/src/ornament.tsx` | `Ornament` and `ornamentPaths` draw a symmetric stamp from an id |
 | `packages/shell/src/error-dialog.tsx` | `ErrorDialog`: modal read-only JSON preview with keyboard focus containment, manual copy and focus return |
 | `packages/shell/src/shell.tsx` | `Shell`, `renderShell` and `unmountShell` manage disclosure, cards, settings, reader host and the error dialog |
 | `packages/shell/src/index.ts` | The only public surface of the package |
-| `packages/shell/test/shell.test.ts` | Privacy sanitization, preselect continuation, exclusion notices, `MAX_ACTIVE_CARDS`, Sense swap, settings |
+| `packages/shell/test/shell.test.ts` | Privacy sanitization, full hand before a part, exclusion notices, `MAX_ACTIVE_CARDS`, Sense swap, settings |
 
 ## Data flow
 
@@ -30,8 +31,11 @@ Root: `packages/shell/src`. Package: `@gbe/shell`. Tests: `packages/shell/test/`
    Escape follows Back on the card picker, closes settings or cancels an idle replacement. Native input and select interactions keep their own Escape handling.
 8. The report opens on its heading. Tab and Shift+Tab cycle through its scrollable contents and buttons. Escape or Close returns focus to the opener.
 9. `newPart` defaults to false. The host can set it before opening the picker with the preceding selection filtered for the destination part.
-   A valid set has an immediate continue action above the grid. Entering the reader clears the flag.
+   While it is set, `openReader` always shows the cards first. The start button waits for `handReady`: exactly `requiredCards` compatible cards.
+   Entering the reader clears the flag. A proposed full hand needs one confirmation.
    Cost summaries describe each card independently in this chapter. The preview separates additions and removals.
+
+10. The optional `exit` prop adds a host action to the title page and the reader bar. The store uses it to return to the shelf.
 
 ## Invariants
 

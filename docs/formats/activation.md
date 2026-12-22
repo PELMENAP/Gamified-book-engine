@@ -43,4 +43,6 @@ Removing the hosted file prevents new activations once the deletion reaches the 
 - `<uuid>.test.sales.txt` contains one grouped code per line in UTF-8 with a final LF. Treat this plaintext export as a secret.
 - `<uuid>.test.ledger.bin` is a [pack v1](pack.md) containing the same bytes. Its chunk ID is `activation-ledger:<uuid>` and its version is the book content version. Derive the pack key from the test master using HKDF-SHA256 with UTF-8 book ID as salt and UTF-8 `gbe:wrap:v1|activation-ledger` as info, producing 32 bytes.
 
+The [test store](../map/store.md) uses `createTestAccess` instead. It returns one new code with its activation file in memory and writes neither batch file.
+
 Only the encrypted activation files belong under `/v/`. Both batch files stay outside the web build.

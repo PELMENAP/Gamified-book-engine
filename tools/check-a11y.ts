@@ -6,8 +6,9 @@ import type { Browser, Page } from 'playwright'
 import { startServer, stopServer } from './lib/static-server.ts'
 import { launchBrowser } from './lib/browser.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
+import { startPart } from './lib/reading.ts'
 
-interface ScreenCheckResult {
+export interface ScreenCheckResult {
   screen: string
   axeViolations: string[]
   smallTargets: string[]
@@ -36,6 +37,10 @@ const OPEN_DETAILS_SCRIPT = `
 globalThis.document.querySelectorAll('details').forEach((el) => { el.open = true })
 `
 
+const FINISH_ANIMATIONS_SCRIPT = `
+Promise.allSettled(globalThis.document.getAnimations().map((animation) => animation.finished)).then(() => undefined)
+`
+
 const CHECK_LANDMARKS_SCRIPT = `
 (() => {
   const d = globalThis.document;
@@ -47,7 +52,7 @@ const CHECK_LANDMARKS_SCRIPT = `
 })()
 `
 
-const INIT_CSP_SCRIPT = `
+export const INIT_CSP_SCRIPT = `
 (() => {
   const w = globalThis;
   w.__gbeCspViolations = [];
@@ -57,8 +62,9 @@ const INIT_CSP_SCRIPT = `
 })();
 `
 
-async function inspectScreen(page: Page, screen: string): Promise<ScreenCheckResult> {
+export async function inspectScreen(page: Page, screen: string): Promise<ScreenCheckResult> {
   await page.evaluate(OPEN_DETAILS_SCRIPT)
+  await page.evaluate(FINISH_ANIMATIONS_SCRIPT)
   const axe = await new AxeBuilder({ page }).analyze()
   const axeViolations = axe.violations.map((v) => `${v.id} (${v.impact ?? 'unknown'}, ${v.nodes.length} node(s))`)
   const smallTargets = (await page.evaluate(CHECK_TARGETS_SCRIPT)) as string[]
@@ -100,11 +106,11 @@ export async function runA11yCheck(dir = 'dist/pwa'): Promise<void> {
       throw new Error(`expected Tab to focus a BUTTON on disclosure screen, got ${focusedTag}`)
     }
 
-    await page.getByRole('button', { name: /Карты/ }).click()
-    await page.getByRole('heading', { name: 'Выбор карт' }).waitFor({ state: 'visible' })
+    await page.getByRole('button', { name: 'Читать', exact: true }).click()
+    await page.getByRole('heading', { name: 'Карты перед частью 1' }).waitFor({ state: 'visible' })
     results.push(await inspectScreen(page, 'cards'))
 
-    await page.getByRole('button', { name: 'Продолжить' }).click()
+    await startPart(page)
     await page.locator('.gbe-block').first().waitFor({ state: 'visible' })
     results.push(await inspectScreen(page, 'reader'))
 

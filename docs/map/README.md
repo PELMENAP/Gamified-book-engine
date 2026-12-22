@@ -16,6 +16,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/tools.md` | Repository checks under `tools/` and CI |
 | `docs/map/probe.md` | `apps/probe`: stage 0 measurements of the platform |
 | `docs/map/pwa.md` | `apps/pwa` encrypted offline reader, strict CSP, browser IR decoder |
+| `docs/map/store.md` | `apps/store`: storefront, shelf, profile, purchases on test money |
 | `docs/map/mobile.md` | `apps/mobile` Capacitor entry, OS storage, bundled packs, audio and store access |
 | `docs/map/studio.md` | `apps/studio`: live variant controls, SSE hot rebuild, linter panel |
 | `docs/map/book.md` | `book/`: data files, notes exclusion, demo chapter |

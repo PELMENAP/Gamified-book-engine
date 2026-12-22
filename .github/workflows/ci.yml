@@ -47,6 +47,8 @@ jobs:
         run: pnpm check:a11y
       - name: Every reading mechanic in the encrypted reader
         run: pnpm check:mechanics
+      - name: Buy, collect and read books in the test store
+        run: pnpm check:shop
       - name: Build the static editions
         run: |
           pnpm book build --target=epub --book=packages/compiler/test/book-mechanics

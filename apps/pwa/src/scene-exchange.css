@@ -1,9 +1,8 @@
 .gbe-exchange {
   margin-block: 1rem;
   padding-inline: 0.9rem;
-  border: 1px solid var(--gbe-border);
-  border-radius: 0.65rem;
-  background: var(--gbe-surface);
+  border-radius: 8px;
+  background: var(--gbe-raised);
   color: var(--gbe-fg);
   overflow-wrap: anywhere;
 }
@@ -28,7 +27,7 @@
 }
 
 .gbe-exchange dt {
-  font-weight: bold;
+  font-weight: 500;
 }
 
 .gbe-exchange dd {
@@ -42,7 +41,7 @@
 }
 
 .gbe-exchange :focus-visible {
-  outline: 3px solid var(--gbe-accent);
+  outline: 2px solid var(--gbe-accent);
   outline-offset: 3px;
 }
 

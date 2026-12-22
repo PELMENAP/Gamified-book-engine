@@ -115,7 +115,7 @@ function mountRecap(options: MemoryMount) {
   function skip() {
     section.remove()
     const index = position ? rendered.blockIds.indexOf(position.block) : -1
-    if (index >= 0) rendered.mountWindow(index)
+    rendered.mountWindow(Math.max(0, index))
     const target = rendered.blocks[Math.max(0, index)] ?? rendered.container
     target.tabIndex = -1
     target.focus({ preventScroll: true })

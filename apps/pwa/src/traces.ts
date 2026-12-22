@@ -17,6 +17,7 @@ interface TraceOptions {
   rendered: RenderedChapter
   getSave(): SaveFile
   speed?(): number
+  linkQuery?: string
 }
 
 const INITIAL_WPM = 200
@@ -256,7 +257,7 @@ export function mountTraces(options: TraceOptions) {
     if (!code) return announce('Нет отметок для отправки или превышен лимит.')
     const fragment = await encodeCodeFragment('trace', code)
     if (revision !== request) return
-    const path = location.protocol === 'https:' || location.protocol === 'http:' ? location.origin + location.pathname : ''
+    const path = location.protocol === 'https:' || location.protocol === 'http:' ? location.origin + location.pathname + (options.linkQuery ?? '') : ''
     if (!fragment || path.length + fragment.length > TRACE_MAX_BYTES) return announce('Ссылка слишком длинная.')
     const list = document.createElement('ul')
     const order = new Map(options.rendered.blockIds.map((id, i) => [id, i + 1]))

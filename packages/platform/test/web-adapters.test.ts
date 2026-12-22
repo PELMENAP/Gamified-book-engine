@@ -38,7 +38,7 @@ function sampleSave(bookId = 'test-book'): SaveFile {
       },
     ],
     settings: {
-      pacing: 'authored',
+      pacing: 'authored', layout: 'pages',
       fontScale: 1,
       lineHeight: 1.5,
       font: 'default',

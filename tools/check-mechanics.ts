@@ -4,6 +4,7 @@ import { fixtureFragments, scanStorage } from './leakcheck.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
 import { launchBrowser } from './lib/browser.ts'
 import { collectStorage, waitForStorage } from './lib/reader-storage.ts'
+import { chooseLayout, openBook, startPart } from './lib/reading.ts'
 import { abs, report } from './lib/repo.ts'
 import { startServer, stopServer } from './lib/static-server.ts'
 
@@ -60,9 +61,8 @@ async function resume(page: Page): Promise<void> {
 
 async function firstChapter(page: Page): Promise<void> {
   step = 'choosing cards'
-  await page.locator('#gbe-open-cards').click()
-  for (const name of CARDS) await page.locator('.gbe-deck-button', { hasText: name }).first().click()
-  await press(page, 'Продолжить')
+  await chooseLayout(page, 'scroll')
+  await openBook(page, CARDS)
   await shows(page, 'm003', 'На газете стояла среда.')
 
   step = 'keeping the current paragraph clear of the toolbar'
@@ -186,8 +186,8 @@ async function secondChapter(page: Page): Promise<void> {
 async function finale(page: Page): Promise<void> {
   step = 'choosing cards for the new part'
   await press(page, 'Следующая глава')
-  await page.getByRole('heading', { name: 'Карты для новой части' }).waitFor()
-  await press(page, 'Продолжить чтение')
+  await page.getByRole('heading', { name: 'Карты перед частью 2' }).waitFor()
+  await startPart(page)
   await shows(page, 'r002', 'Причиной был гость.')
   await shows(page, 'r003', 'Порядок страниц был новым.')
   await page.locator('.gbe-recap', { hasText: 'Раньше Вера разбирала письма.' }).first().waitFor()
@@ -220,9 +220,7 @@ async function secondRun(page: Page): Promise<void> {
   await page.locator('summary', { hasText: 'Прочитать заново' }).click()
   await press(page, 'Начать новое прохождение')
   await page.locator('#gbe-book-title').waitFor()
-  await page.locator('#gbe-open-cards').click()
-  await page.locator('.gbe-deck-button', { hasText: 'Заметки' }).click()
-  await press(page, 'Продолжить')
+  await openBook(page, ['Заметки', ...CARDS.slice(0, 3)])
   await shows(page, 'n001', 'На полях журнала стоит вчерашняя дата.')
   await page.locator('.gbe-card-facts[data-block-id="n001"]').waitFor()
   expect(await page.locator('.gbe-interrogation input').first().isEnabled(), 'The new run keeps the old answer')
@@ -231,7 +229,7 @@ async function secondRun(page: Page): Promise<void> {
   await shows(page, 'k001', 'На второй день')
   expect(!(await block(page, 'k001').textContent())?.includes('рука'), 'The new run keeps the old law')
   await press(page, 'Следующая глава')
-  await press(page, 'Продолжить чтение')
+  await startPart(page)
   await press(page, 'Пропустить пересказ')
   await shows(page, 'r003', 'Этот порядок страниц ей уже знаком.')
 

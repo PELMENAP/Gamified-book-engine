@@ -16,6 +16,7 @@ Boundary rules: `tools/boundaries.json`, checked by `tools/boundaries.ts`.
 | `@gbe/shell` | `packages/shell` | Preact shell: card selection, settings, final screen | 3 |
 | `@gbe/probe` | `apps/probe` | Stage 0 platform measurements | 0 |
 | `@gbe/pwa` | `apps/pwa` | Browser entry and portable reader using injected ports | 2, 4 |
+| `@gbe/store` | `apps/store` | Storefront, shelf, profile and test purchases around the shared reader | — |
 | `@gbe/mobile` | `apps/mobile` | Capacitor entry and device adapters | 7 |
 
 Packages without code export an empty `packages/<name>/src/index.ts`; their boundaries already apply.

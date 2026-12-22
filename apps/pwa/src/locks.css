@@ -1,9 +1,8 @@
 .gbe-lock {
   margin-block: 1.25em;
-  padding: 1em;
-  border: 1px solid var(--gbe-border);
-  border-radius: 0.6em;
-  background: var(--gbe-surface);
+  padding: 1.25em;
+  border-radius: 8px;
+  background: var(--gbe-raised);
   color: var(--gbe-fg);
 }
 
@@ -32,16 +31,16 @@
   margin-block-start: 0.25em;
   box-sizing: border-box;
   padding: 0.4em 0.6em;
-  border: 1px solid var(--gbe-border);
-  border-radius: 0.4em;
-  background: var(--gbe-bg);
+  border: 1px solid var(--gbe-edge);
+  border-radius: var(--gbe-radius);
+  background: var(--gbe-surface);
   color: inherit;
   font: inherit;
 }
 
 .gbe-lock-input:focus-visible,
 .gbe-lock:focus-visible {
-  outline: 3px solid var(--gbe-accent);
+  outline: 2px solid var(--gbe-accent);
   outline-offset: 3px;
 }
 
@@ -58,7 +57,6 @@
   padding-block: 0;
   padding-inline: 1em 0;
   background: transparent;
-  border: none;
   border-inline-start: 2px solid var(--gbe-accent);
   border-radius: 0;
 }

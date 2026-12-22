@@ -12,15 +12,17 @@ Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. F
 | `packages/core/src/snapshot.ts` | `buildReaderSnapshot`, `resolveReadingPosition`: frozen snapshot and fallback position |
 | `packages/core/src/visits.ts` | `createChapterVisit`, `ChapterVisit`, `resolveReading`, `seenVersions` track visits, stage changes and prior readings |
 | `packages/core/src/telemetry.ts` | `createReadingTelemetry` credits active reading and flags long copies. `summarizeReading` returns per-theme signal sums, sample sizes and revisited block counts. |
-| `packages/core/src/cards.ts` | `getAvailableCards`, `validateCardSelection`, `preselectCards`, `toggleCard`, `swapSenseCard` |
+| `packages/core/src/cards.ts` | `getAvailableCards`, `validateCardSelection`, `preselectCards`, `toggleCard`, `swapSenseCard`, `requiredCardCount` |
+| `packages/core/src/store.ts` | `createStoreAccount`, `buyBooks`, `returnBook`, `markBookOpened`, `topUpAccount`, `seriesOffers`, `accountBalance`, `readStoreAccount` |
 | `packages/core/src/trace.ts` | `validateTraceCode` and `validateSceneCode` check imported values against `TraceScope` and `SceneScope` and return fresh data or null |
 | `packages/core/src/presentation.ts` | `collectPresentationClasses`, `buildMotifIndex`, `findPreviousMotifOccurrence`, `buildAtlasEntries`, `SIMPLIFY_VOICES_CLASS` |
 | `packages/core/src/index.ts` | The only public surface of the package |
 | `packages/core/test/expr-eval.test.ts` | Per-opcode unit tests and fail-closed checks on malformed bytecode |
 | `packages/core/test/resolve.test.ts` | Layer ordering, priority, whitespace, `core` invariants, decay clamping, `fast-check` properties |
-| `packages/core/test/save.test.ts` | Base64 LE codec, log remapping, v1→v2 migration, future version and corrupt save rejection |
+| `packages/core/test/save.test.ts` | Base64 LE codec, log remapping, v1→v3 migration, future version and corrupt save rejection |
 | `packages/core/test/snapshot.test.ts` | Frozen `ReaderSnapshot` semantics and `resolveReadingPosition` fallback cases |
 | `packages/core/test/cards.test.ts` | Unit and `fast-check` property tests for deck availability, exclusions, preselect, and Sense swaps |
+| `packages/core/test/store.test.ts` | Purchases, returns, discounts, damaged records and `fast-check` sequences that keep the balance above zero |
 | `packages/core/test/trace.test.ts` | Trace and scene code validation, negative cases and `fast-check` fuzzing |
 | `packages/core/test/visits.test.ts` | Decay stages, returns, recall, seen versions, telemetry limits and copy threshold |
 | `packages/core/test/presentation.test.ts` | Presentation class purity across `resolve`, motif index navigation, and atlas entries |
@@ -28,7 +30,7 @@ Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. F
 ## Data flow
 
 1. `evaluate` runs `Int16Array` opcodes against `ReaderSnapshot` and `strings` using the module-level `Uint8Array(EXPR_MAX_STACK)`.
-2. `migrateSave` validates untrusted JSON saves step by step (`v1 → v2` adds `settings.locale`), verifying log arrays via `decodeChapterLog`.
+2. `migrateSave` validates untrusted JSON saves step by step (`v2` adds `settings.locale`, `v3` adds `settings.layout`), verifying log arrays via `decodeChapterLog`.
 3. `buildReaderSnapshot` freezes a fresh `ReaderSnapshot` from a validated `SaveFile`, deck, laws, block ids, and explicit `TimeState`.
 4. `resolve` applies `LAYER_ORDER`, `priority`, `core` invariants, clamped `decayStage`, step 8 `glossary`, and 3 whitespace rules into `out`.
 5. `resolveReadingPosition` preserves offset for visible blocks or falls back to the nearest following visible block (or last visible block).
@@ -53,6 +55,8 @@ Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. F
 - Card selection rules read `group`, `unlockPart`, `excludes`, and `availableByPart` solely from `DeckSource` (zero hardcoded card IDs).
 - Trace entries have unique block IDs and a single optional closing point. Scene codes need a locally seen scene in the requested chapter and compatible deck and law selections.
 - `unlockedAll` exposes all cards while still capping selections at `MAX_ACTIVE_CARDS` (`4`); `toggleCard` rejects conflicts without mutating inputs.
+- `requiredCardCount` is the size of the largest hand without exclusions, at most `MAX_ACTIVE_CARDS`, so the reader is never asked for an impossible hand.
+- Store steps are pure and return the unchanged account with a refusal code when a step is not allowed.
 - `swapSenseCard` replaces one selected `group === 'sense'` card with another available `sense` card in place, preserving all other slots.
 - Presentation helpers never touch `resolve` text: `simplifyVoices` adds `SIMPLIFY_VOICES_CLASS` while keeping the card class active.
 

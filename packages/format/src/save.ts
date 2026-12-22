@@ -1,6 +1,6 @@
 import type { BlockId, CardId, ChapterId, LawId, LawValue, Locale, LockId, PartId } from './ids.ts'
 
-export const SAVE_SCHEMA_VERSION = 2
+export const SAVE_SCHEMA_VERSION = 3
 
 export interface ReadingPosition {
   block: BlockId
@@ -30,6 +30,7 @@ export interface OpenedLock {
 
 export interface ReaderSettings {
   pacing: 'authored' | 'flow' | 'para'
+  layout: 'pages' | 'scroll'
   fontScale: number
   lineHeight: number
   font: 'default' | 'simple'

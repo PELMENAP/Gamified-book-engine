@@ -10,7 +10,8 @@ Root: `packages/format/src`. Package: `@gbe/format`. Tests: `packages/format/tes
 | `packages/format/src/ir.ts` | `CompiledChapter`, `Block`, `Run`, `Mod`, `Scene`, `Cue`, `LAYER_ORDER`, `ResolvedChapter` ([ir.md](../formats/ir.md)) |
 | `packages/format/src/state.ts` | `ReaderSnapshot`, `TimeState`, `MAX_ACTIVE_CARDS`, `MAX_LAWS`, `MAX_INTERROGATIONS` |
 | `packages/format/src/log.ts` | `ChapterLog` typed arrays, `LOG_FLAG_*` bit masks, telemetry constants |
-| `packages/format/src/save.ts` | `SaveFile`, `SAVE_SCHEMA_VERSION` (`2`), `ReaderSettings` (with `locale`), `ReadingPosition` ([save.md](../formats/save.md)) |
+| `packages/format/src/store.ts` | `StoreSource`, `StoreCatalog`, `StoreAccount`, `STORE_CLOTHS`, `STORE_BINDINGS` ([store.md](../formats/store.md)) |
+| `packages/format/src/save.ts` | `SaveFile`, `SAVE_SCHEMA_VERSION` (`3`), `ReaderSettings` (with `locale` and `layout`), `ReadingPosition` ([save.md](../formats/save.md)) |
 | `packages/format/src/manifest.ts` | `Manifest`, `PackEntry`, `SignedManifest`, `MANIFEST_FORMAT` |
 | `packages/format/src/trace.ts` | `TraceCode`, `SceneCode`, `TRACE_MAX_BYTES`, `TRACE_FLAG_*` |
 | `packages/format/src/book.ts` | Source YAML: `BookMeta`, `DeckSource`, `CardSource`, `LawSource`, `GlossaryEntry`, `EditionSource`, `TombstonesFile`, `ChannelConfig` |

@@ -83,6 +83,25 @@ export function SettingsPanel({
 
       <div class="gbe-settings-grid">
         <div class="gbe-field">
+          <label htmlFor="gbe-layout" class="gbe-label">
+            Текст на экране
+          </label>
+          <select
+            id="gbe-layout"
+            class="gbe-select"
+            value={settings.layout}
+            disabled={state.screenReaderMode.value}
+            onChange={(event) => {
+              const value = event.currentTarget.value
+              if (value === 'pages' || value === 'scroll') apply({ layout: value })
+            }}
+          >
+            <option value="pages">По страницам</option>
+            <option value="scroll">Одной лентой</option>
+          </select>
+        </div>
+
+        <div class="gbe-field">
           <label htmlFor="gbe-pacing" class="gbe-label">
             Режим темпа
           </label>
@@ -96,7 +115,7 @@ export function SettingsPanel({
             }}
           >
             <option value="authored">Авторский темп</option>
-            <option value="flow">Всегда прокрутка</option>
+            <option value="flow">Без пауз</option>
             <option value="para">Всегда по абзацам</option>
           </select>
         </div>

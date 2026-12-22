@@ -28,7 +28,7 @@ function emptySave(): SaveFile {
     schemaVersion: SAVE_SCHEMA_VERSION, bookId, contentVersion, runN: 1,
     cardsByPart: {}, laws: {}, facts: {}, position: null, highlights: [], locks: [], chapters: [],
     settings: {
-      pacing: 'authored', fontScale: 1, lineHeight: 1.5, font: 'default', theme: 'system',
+      pacing: 'authored', layout: 'pages', fontScale: 1, lineHeight: 1.5, font: 'default', theme: 'system',
       contrast: 'normal', sound: false, log: false, locale: 'ru',
     },
     lastOpenedAt: 0,

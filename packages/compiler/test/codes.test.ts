@@ -9,7 +9,7 @@ import {
   normalizeActivationCode, unwrapActivationKey,
 } from '@gbe/crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { issueTestCodes } from '../src/codes.ts'
+import { createTestAccess, issueTestCodes } from '../src/codes.ts'
 import { buildTestChannel } from '../src/encrypt.ts'
 import { loadExistingTestKeys } from '../src/test-keys.ts'
 
@@ -33,6 +33,20 @@ afterEach(() => rmSync(root, { recursive: true, force: true }))
 function run(...flags: string[]) {
   return spawnSync(process.execPath, [CLI, 'codes', `--book=${BOOK}`, ...flags], { cwd: root, encoding: 'utf8' })
 }
+
+describe('test access for a store', () => {
+  it('opens the edition and leaves no files behind', async () => {
+    await buildTestChannel(root, BOOK, 'web', false)
+    const listed = () => readdirSync(root, { recursive: true }).sort()
+    const before = listed()
+    const access = await createTestAccess(root, BOOK_ID, 1)
+    expect(listed()).toEqual(before)
+    expect(access.file).toBe(await activationFilename(access.code))
+    expect(await unwrapActivationKey(access.code, BOOK_ID, access.bytes)).not.toBeNull()
+    expect(await unwrapActivationKey(access.code, 'other-book', access.bytes)).toBeNull()
+    await expect(createTestAccess(root, BOOK_ID, 2)).rejects.toThrow('Missing matching web build')
+  })
+})
 
 describe('author activation batches', () => {
   it('exports grouped codes, recoverable encrypted ledger and independent static activation files', async () => {

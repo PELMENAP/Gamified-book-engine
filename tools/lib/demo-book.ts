@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { previewDemo } from '@gbe/compiler'
-import { preparePwaFixture } from './pwa-fixture.ts'
+import { preparePwaFixture, type FixtureScope } from './pwa-fixture.ts'
 import { abs } from './repo.ts'
 
 const OMITTED = ['interrogation', 'portrait'] as const
@@ -69,14 +69,14 @@ export function assembleDemoBook(bookDir: string, target: string): Omitted {
   return omitted
 }
 
-export function prepareDemoFixture() {
+export function prepareDemoFixture(scope: FixtureScope = 'gbe-pwa-test') {
   const target = mkdtempSync(join(tmpdir(), 'gbe-demo-'))
   try {
     const omitted = assembleDemoBook(abs('book'), target)
     for (const kind of OMITTED) {
       if (omitted[kind] > 0) console.log(`Omitted from the demo reader: ${kind} × ${omitted[kind]}`)
     }
-    return preparePwaFixture(target, process.env['GBE_LOCK_ITERATIONS'] ?? TEST_LOCK_ITERATIONS)
+    return preparePwaFixture(target, process.env['GBE_LOCK_ITERATIONS'] ?? TEST_LOCK_ITERATIONS, scope)
   } finally {
     rmSync(target, { recursive: true, force: true })
   }

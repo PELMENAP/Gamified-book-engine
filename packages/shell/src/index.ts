@@ -4,6 +4,8 @@ export type { CardCostSummary, RecordedShellError, ShellScreen, ShellState, Shel
 export { createShellState } from './state.ts'
 export type { CardPickerProps } from './card-picker.tsx'
 export { CardPicker, formatCardCostLabel } from './card-picker.tsx'
+export type { OrnamentPaths } from './ornament.tsx'
+export { Ornament, ornamentPaths } from './ornament.tsx'
 export type { SettingsPanelProps } from './settings-panel.tsx'
 export { SettingsPanel } from './settings-panel.tsx'
 export type { ErrorDialogProps } from './error-dialog.tsx'

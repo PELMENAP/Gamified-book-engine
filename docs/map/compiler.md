@@ -45,7 +45,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/mobile.ts` | `buildMobileFixture` prepares paid test assets. `buildMobileIapFixture` provides distinct preview and full packs and split keys with a common public signing pin |
 | `packages/compiler/src/test-directory.ts` | `bookTestDirectory` gives each book its own folder of local test keys and builds |
 | `packages/compiler/src/release.ts` | `runReleaseCli` orchestrates local [test releases](../release.md) with an optional locale for the two static outputs |
-| `packages/compiler/src/codes.ts` | `runCodesCli`, `issueTestCodes`: grouped sales export, encrypted ledger and one static activation file per code |
+| `packages/compiler/src/store-catalog.ts` | `validateStore` checks `book/store.yaml` ([store.md](../formats/store.md)) |
+| `packages/compiler/src/codes.ts` | `createTestAccess`, `runCodesCli`, `issueTestCodes`: grouped sales export, encrypted ledger and one static activation file per code |
 | `packages/compiler/src/chapter-meta.ts` | `chapterMeta` shares reader metadata between JSON export and encryption |
 | `packages/compiler/src/test-keys.ts` | `testKeyDirectory`, `loadOrCreateTestKeys`, `loadExistingTestKeys`: local test keys scoped to book and edition, never distributed |
 | `packages/compiler/src/encrypt.ts` | `buildTestChannel` and `verifyTestWebBuild` manage test builds. `buildIapFiles` signs both editions in memory for mobile fixtures |

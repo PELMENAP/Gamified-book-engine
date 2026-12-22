@@ -21,6 +21,8 @@ Open `book.yaml` in a UTF-8 text editor. Give the book its own stable `id`, titl
 
 To see the demo chapter from `book/demo`, run `pnpm studio:demo` for the studio or `pnpm pwa:demo` for the reader. The reader prints the path of a file with a test activation code. Restart it after an edit.
 
+To see the books in a store, run `pnpm shop`. It sells the demo and two practice books for test money and needs no activation code. Texts, prices, covers and series are in `book/store.yaml`; the fields are described in [the store format](formats/store.md).
+
 ## 2. Add a chapter
 
 In the folder `parts/01` open `part.yaml` and change the chapter list to `chapters: [ch01, ch02]`. The lists in `book.yaml` and `part.yaml` determine reading order. Make a new folder `parts/01/ch02` and save this text as `s01.bmd` inside it.
