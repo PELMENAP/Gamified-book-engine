@@ -4,11 +4,12 @@ import { derivePreviewKey, exportSigningPublicKeyJwk, KEY_SIZE_BYTES, toHex } fr
 import { loadBook } from './book-loader.ts'
 import { buildIapFiles, buildTestChannel } from './encrypt.ts'
 import { compileEncryptedBook } from './pipeline.ts'
+import { bookTestDirectory } from './test-directory.ts'
 import { loadExistingTestKeys, loadOrCreateTestKeys } from './test-keys.ts'
 
-function fixtureDirectory(root: string, name: 'gbe-mobile-test' | 'gbe-mobile-iap-test') {
+function purchaseDirectory(root: string) {
   let work = root
-  for (const component of ['keys', name]) {
+  for (const component of ['keys', 'gbe-mobile-iap-test']) {
     work = join(work, component)
     if (!lstatSync(work, { throwIfNoEntry: false })) mkdirSync(work, { mode: 0o700 })
     if (!lstatSync(work).isDirectory()) throw new Error('Invalid mobile test directory')
@@ -32,7 +33,7 @@ export async function buildMobileFixture(
 ) {
   const { book, errors } = loadBook(bookDir)
   if (errors.length || !book) throw new Error('Invalid mobile book')
-  const work = fixtureDirectory(root, 'gbe-mobile-test')
+  const work = bookTestDirectory(root, 'gbe-mobile-test', book.id)
   await buildTestChannel(work, bookDir, channel, false, iterations)
   const dir = join(work, 'dist', channel)
   const files = new Map<string, Uint8Array>()
@@ -55,7 +56,7 @@ export async function buildMobileIapFixture(
     throw new Error('Invalid number of preview chapters')
   }
   const bookId = compiled.book.id
-  const work = fixtureDirectory(root, 'gbe-mobile-iap-test')
+  const work = purchaseDirectory(root)
   const keys = await loadOrCreateTestKeys(work, bookId, 'full')
   let preview: Uint8Array | undefined
   try {

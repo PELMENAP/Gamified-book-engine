@@ -141,7 +141,9 @@ if (command === 'dev') {
 } else if (command === 'build') {
   const release = process.env['GBE_RELEASE_TEST'] === '1' ? process.env['GBE_RELEASE_ID'] : undefined
   if (release !== undefined && !/^release-[A-Za-z0-9]{6}$/.test(release)) throw new Error('Invalid release identifier')
-  const output = release ? join(abs('dist'), release, 'web') : abs('dist/pwa')
+  const folder = process.env['GBE_PWA_OUT'] ?? 'pwa'
+  if (!/^pwa(?:-[a-z]{1,32})?$/.test(folder)) throw new Error('Invalid PWA output folder')
+  const output = release ? join(abs('dist'), release, 'web') : join(abs('dist'), folder)
   await build({ root, define, build: { outDir: output, emptyOutDir: !release } })
   for (const folder of ['packs', 'v', 'install']) mkdirSync(join(output, folder))
   if (audio) mkdirSync(join(output, 'audio'))

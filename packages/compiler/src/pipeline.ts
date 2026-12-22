@@ -14,7 +14,8 @@ import { lintCopyReactions } from './lint-dataflow.ts'
 import { formatLintDiagnostic } from './lint-types.ts'
 import type { ChapterLintReport } from './lint-types.ts'
 import { compileEncryptedChapter, type CompiledLock } from './locks.ts'
-import { compileChapter, formatCompileError } from './merge.ts'
+import { formatCompileError } from './merge.ts'
+import { compilePreviewChapter } from './preview-chapter.ts'
 import { compilePrintTranslations, compileStaticChapter, missingPrintReplacement } from './static-chapter.ts'
 import type { SourceFile } from './parser.ts'
 import { buildSnapshot, renderChapterText } from './text-output.ts'
@@ -319,7 +320,7 @@ function runLoadedChapter(
   }
   const merged = staticTarget
     ? compileStaticChapter(input)
-    : locks ? compileEncryptedChapter(input, locks, interrogations, portraits) : compileChapter(input)
+    : locks ? compileEncryptedChapter(input, locks, interrogations, portraits) : compilePreviewChapter(input)
   if (merged.chapter === null || merged.errors.length > 0) {
     return {
       stages,

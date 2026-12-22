@@ -1,0 +1,10 @@
+format: 1
+id: mechanics-fixture
+title:
+  ru: Проверка механик
+  en: Mechanics check
+author: "Учебный пример"
+defaultLocale: ru
+locales: [ru, en]
+contentVersion: 1
+parts: ["01", "02"]

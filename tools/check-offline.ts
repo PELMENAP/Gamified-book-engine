@@ -22,14 +22,13 @@ function revise(path: string, from: string, to: string): void {
 }
 
 function buildUpdate(root: string): string {
-  const keys = join(pwaFixtureRoot, 'keys', 'gbe-test')
+  const keys = join(pwaFixtureRoot(), 'keys', 'gbe-test')
   const files = readdirSync(keys, { withFileTypes: true })
     .filter((entry) => entry.isFile() && /^[0-9a-f]{64}\.test\.json$/.test(entry.name))
-  const key = files[0]
-  if (files.length !== 1 || !key) throw new Error('Expected the PWA fixture key')
+  if (!files.length) throw new Error('Expected the PWA fixture key')
   const target = join(root, 'keys', 'gbe-test')
   mkdirSync(target, { recursive: true, mode: 0o700 })
-  copyFileSync(join(keys, key.name), join(target, key.name))
+  for (const key of files) copyFileSync(join(keys, key.name), join(target, key.name))
   const source = join(root, 'fixture')
   cpSync(abs('packages/compiler/test/fixtures'), source, { recursive: true })
   revise(join(source, 'book.yaml'), 'contentVersion: 1', 'contentVersion: 2')

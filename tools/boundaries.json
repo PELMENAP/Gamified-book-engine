@@ -65,7 +65,7 @@
       "forbid": ["capacitor", "storage"]
     },
     "tools": {
-      "imports": ["node:*", "vitest", "fast-check", "playwright", "@axe-core/playwright", "vite", "workbox-build"],
+      "imports": ["@gbe/compiler", "node:*", "vitest", "fast-check", "playwright", "@axe-core/playwright", "vite", "workbox-build"],
       "forbid": ["dom"]
     }
   },

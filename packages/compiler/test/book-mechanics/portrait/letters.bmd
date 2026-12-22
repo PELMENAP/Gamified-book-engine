@@ -1,0 +1,13 @@
+::portrait{id=quiet neutral=true}
+На этом записи заканчиваются. ^q001
+::print
+На этом записи заканчиваются. ^q101
+::end
+::end
+
+::portrait{id=returns requires="stat.letters.revisits >= 3" reject="Возможно, я неверно понял эти возвращения."}
+Вы вернулись к письмам: {stat.letters.revisits}. ^q002
+::print
+Письма остались на столе. ^q102
+::end
+::end

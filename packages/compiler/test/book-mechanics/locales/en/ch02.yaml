@@ -1,0 +1,27 @@
+format: 1
+blocks: {
+  "k001": {
+    "sourceHash": "8229fcccffe543374efe0006e5e9e8d1f9aa03cc28ac93a9fb938734a24c10c4",
+    "runs": ["On the second day the door was open again."," The wind had pushed it."," Someone's hand had opened it."]
+  },
+  "k002": {
+    "sourceHash": "1280d4229643a3113c4798da708dd84d6c63dad836880e79bdbd00e21da16af6",
+    "runs": ["— "," You kept silent yesterday."," You answered yesterday."," Sit down."]
+  },
+  "k003": {
+    "sourceHash": "ab7cc61d379a34b67ea13d06cbba6d0563c2598392cb7277c4cccfd992fb2734",
+    "runs": [" The marked line about the letters is still there."," The line about the letters is there."]
+  },
+  "k004": {
+    "sourceHash": "01f263d69f750c67f6defbf12e1d6a4dc5c845b5bf7625094f906abd41fc1a2a",
+    "runs": ["Someone took the sheets out of the drawer."," A full copy lay beside it."]
+  },
+  "k005": {
+    "sourceHash": "bb06db692bfff26316e79158500e1b1d33ad3de2723cfb0c3be8fc16bae12827",
+    "runs": ["The cold brought the smell of ","hius","."," A lamp burned above the porch."]
+  },
+  "k006": {
+    "sourceHash": "e139e212d6cbc8ceb02fb2c475c5e2744c68224d9cca32ed38c24b6e1925dc97",
+    "runs": ["A calendar hung on the wall.","A nail was left in the wall."]
+  },
+}

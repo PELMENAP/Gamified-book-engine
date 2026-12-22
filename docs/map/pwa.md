@@ -22,7 +22,7 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 | `apps/pwa/src/locks.css` | Styles for knowledge lock controls and passages |
 | `apps/pwa/src/chapter-cache.ts` | `createChapterCache` retains the open chapter and one idle preload from the same signed edition |
 | `apps/pwa/src/glossary.ts` | `attachGlossary` opens definitions beside words |
-| `apps/pwa/src/reading.ts` | `beginReading` freezes time and stages. `switchReadingLocale` and `resumePacing` reuse the visit. `mountVersions` rebuilds prior stages |
+| `apps/pwa/src/reading.ts` | `beginReading` freezes time and stages. `switchReadingLocale`, `resumeRecap` and `resumePacing` reuse the visit. `mountVersions` rebuilds prior stages |
 | `apps/pwa/src/interrogations.ts` | `mountInterrogations` keeps answer drafts separate from committed laws |
 | `apps/pwa/src/telemetry.ts` | `attachTelemetry` credits active time while reading and observes copies when logging is enabled |
 | `apps/pwa/src/portrait.ts` | `renderPortrait` shows eligible authored claims and a neutral fallback |
@@ -46,6 +46,7 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 6. Opening the reader refreshes the chapter and deck together. Settings keep the current version. A stale asynchronous result cannot replace the mounted reader after navigation.
 7. The reader builds a frozen `ReaderSnapshot`, calls `resolve` and `renderChapter`, binds pacing and observers and restores saved lock passages before `restoreReadingPosition`.
 8. The app captures position on `visibilitychange` (hidden), `pagehide` and before leaving the reader. Pacing changes debounce-save in IndexedDB.
+   The sticky highlight bar is excluded from the visible area.
 9. Chapter controls leave the current reader mounted while loading. After a successful move the new chapter starts at its first visible block and cards follow the part.
 10. Idle prefetch begins after rendering. Unmounting disposes passage controls. Leaving the page clears the chapter cache unless the browser retains the live page.
 11. Card hints travel with the active chapter. The picker receives synchronized preview and cost maps when the chapter changes.

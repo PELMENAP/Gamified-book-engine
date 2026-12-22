@@ -26,6 +26,8 @@ Root: `packages/platform/src`. Package: `@gbe/platform`. Tests: `packages/platfo
 | `packages/platform/test/web-license.test.ts` | Loopback activation, file removal, offline keyring decryption, isolation, aborts and invalid input |
 | `packages/platform/test/web-library.test.ts` | Web edition installation, offline reading and content updates |
 | `packages/platform/test/load-lock.test.ts` | Reference validation, answer checks, pack substitution, save export and offline recovery |
+| `packages/platform/test/code-fragment.test.ts` | Trace link round trip, canonical form, size limit, decompression bomb and fuzzing |
+| `packages/platform/test/store-license.test.ts` | Store keys, purchase, refund and restore states, consent and digest of audio downloads |
 | `packages/platform/test/web-audio-haptics.test.ts` | `createWebHaptics` and `createWebAudioSession` event and cleanup tests |
 
 ## Data flow

@@ -23,7 +23,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/layer-parser.ts` | `parseLayerBmd`, `formatLayerError`, `LayerFileNode`, `LayerOpNode`, `LayerError` |
 | `packages/compiler/src/merge.ts` | `compileChapter`, `compileParsedChapter`, `formatCompileError`, `CompileChapterInput`, `CompileChapterResult`, `CompileError` |
 | `packages/compiler/src/locks.ts` | `compileEncryptedChapter` extracts each `CompiledLock` from the AST before lowering the main chapter |
-| `packages/compiler/src/interrogations.ts` | `extractInterrogation` parses questions and effects. `lintInterrogations` compares visible law outcomes after the choice and in the finale |
+| `packages/compiler/src/interrogations.ts` | `parseInterrogation` reads questions and effects. `extractInterrogation` requires a permanent id. `lintInterrogations` compares visible law outcomes |
+| `packages/compiler/src/preview-chapter.ts` | `compilePreviewChapter` shows an interrogation in the text target as a question with its ordinary answers |
 | `packages/compiler/src/portrait.ts` | `extractPortraitFiles`, `extractPortrait`, `PortraitSource` and `compilePortrait` validate authored claims and the encrypted theme index |
 | `packages/compiler/src/ir-codec.ts` | `encodeCompiledChapter`, `decodeCompiledChapter`: deterministic JSON IR codec under `IR_FORMAT = 1` |
 | `packages/compiler/src/lint-types.ts` | `LintDiagnostic`, `ChapterSourceMap`, `CardCostEntry`, `MatrixStats`, `ChapterLintReport`, `BookLintReport`, `formatLintDiagnostic` |
@@ -42,6 +43,7 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/epub.ts`, `packages/compiler/src/archive.ts` | `renderEpub` creates an EPUB archive from the selected paragraphs |
 | `packages/compiler/src/typst.ts` | `renderTypst` produces printable source from the same canonical paragraph model |
 | `packages/compiler/src/mobile.ts` | `buildMobileFixture` prepares paid test assets. `buildMobileIapFixture` provides distinct preview and full packs and split keys with a common public signing pin |
+| `packages/compiler/src/test-directory.ts` | `bookTestDirectory` gives each book its own folder of local test keys and builds |
 | `packages/compiler/src/release.ts` | `runReleaseCli` orchestrates local [test releases](../release.md) with an optional locale for the two static outputs |
 | `packages/compiler/src/codes.ts` | `runCodesCli`, `issueTestCodes`: grouped sales export, encrypted ledger and one static activation file per code |
 | `packages/compiler/src/chapter-meta.ts` | `chapterMeta` shares reader metadata between JSON export and encryption |
@@ -60,6 +62,8 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/test/golden-merge/` | Scene + layer inputs and `chapter.ir.json` dump; `GOLDEN_UPDATE=1` rewrites the dump |
 | `packages/compiler/test/merge.test.ts` | Golden merge, IR codec round-trip/validation, negative merge conflicts, layer syntax errors |
 | `packages/compiler/test/fixtures/` | Neutral Russian fixture book (`book.yaml`, `deck.yaml`, `laws.yaml`, `parts/01/ch01/`, `golden/*.txt`) |
+| `packages/compiler/test/book-mechanics/` | Neutral Russian book with every reading mechanic, two parts, an English chapter and both static editions |
+| `packages/compiler/test/mechanics.test.ts` | Text preview, encrypted metadata, static editions, translations and test folders on that book |
 | `packages/compiler/test/smoke.test.ts` | Smoke goldens per card/law/`decay`/`time.night`, CLI delegation, negative flags, `notes/` exclusion |
 | `packages/compiler/test/encrypt.test.ts` | Temporary test builds, signature and digest verification, keyring and IR decryption, metadata, key reuse and nonce rotation |
 | `packages/compiler/test/locks.test.ts` | Encrypted builds with two locks, isolation, activation, decrypted IR, malformed lock and layer rejection |

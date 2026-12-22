@@ -16,6 +16,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 | `pnpm bench:pwa` | `tools/bench-pwa.ts` | Playwright Chromium errors, CSP violations, position reload check, or missing `dist/pwa` |
 | `pnpm check:a11y` | `tools/check-a11y.ts` | axe violations, missing landmarks/live region, targets < 44 px, keyboard, CSP or console errors |
 | `pnpm check:offline` | `tools/check-offline.ts` | activation, offline reload, fallback, update or privacy failure |
+| `pnpm check:mechanics` | `tools/check-mechanics.ts` | a reading mechanic of the mechanics book fails in Chromium; `GBE_DEBUG=1` adds the reason |
 
 ## Data
 
@@ -25,6 +26,13 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 | `tools/guard.json` | Forbidden patterns for code, CSS and HTML |
 | `tools/docmap.json` | Doc budgets, checked files, external platform names |
 | `tools/budgets.json` | Size budgets |
+
+## Mechanics scenario
+
+- `tools/check-mechanics.ts` builds `packages/compiler/test/book-mechanics` into `dist/pwa-mechanics` and reads it twice from activation to the finale.
+- It covers cards, glossary, interrogation, lock, highlights, copying, traces, mutation, night, locales, recap, portrait, scene codes and log removal.
+- The page clock is fixed. `GBE_PWA_OUT` selects the output folder: `pwa` or `pwa-` with 1–32 lowercase letters.
+- CI also checks the same book with EpubCheck, compiles its Typst source and runs `pnpm book release` on it.
 
 ## Shared code
 

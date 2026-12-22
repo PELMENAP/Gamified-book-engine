@@ -1,0 +1,10 @@
+word: хиус
+meaning: холодный пронизывающий ветер
+origin: сибирский говор
+forms:
+  nom: { word: хиус, gloss: морозный ветер }
+  gen: { word: хиуса, gloss: морозного ветра }
+stages:
+  - { from: ch01, show: "{gloss} ({word})" }
+  - { from: ch02, show: "{word} ({gloss})" }
+  - { from: ch03, show: "{word}" }

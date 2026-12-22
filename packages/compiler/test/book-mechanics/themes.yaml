@@ -1,0 +1,8 @@
+format: 1
+themes:
+  - id: letters
+    title: { ru: "Письма", en: "Letters" }
+    sensitive: false
+  - id: home
+    title: { ru: "Дом", en: "Home" }
+    sensitive: true

@@ -13,6 +13,10 @@
   border-block-end: 1px solid var(--gbe-border);
 }
 
+.gbe-reader .gbe-block {
+  scroll-margin-block-start: calc(44px + 1rem);
+}
+
 .gbe-memory summary {
   min-height: 44px;
   box-sizing: border-box;

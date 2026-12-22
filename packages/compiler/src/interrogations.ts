@@ -26,7 +26,7 @@ function answer(line: string): InterrogationAnswer {
   return result
 }
 
-export function extractInterrogation(node: ContainerNode): Interrogation {
+export function parseInterrogation(node: ContainerNode) {
   const params = new Map<string, string>()
   for (const field of (node.params?.text ?? '').trim().split(/\s+/)) {
     const match = /^(id|with)=([\w-]+)$/.exec(field)
@@ -52,7 +52,7 @@ export function extractInterrogation(node: ContainerNode): Interrogation {
     for (const line of text.split('\n')) lines.push(line.trim())
   }
   const question = /^Q\s+(.+)$/.exec(lines.shift() ?? '')?.[1]
-  if (!question || !first?.id) throw new Error('Missing interrogation question or permanent block id')
+  if (!question || !first) throw new Error('Missing interrogation question')
   const answers: InterrogationAnswer[] = []
   for (const line of lines) {
     const reaction = /^R\s+(\S+)\s+(.+)$/.exec(line)
@@ -64,9 +64,15 @@ export function extractInterrogation(node: ContainerNode): Interrogation {
       answers.push(answer(line))
     }
   }
+  return { id, with: speaker, first, question, answers }
+}
+
+export function extractInterrogation(node: ContainerNode): Interrogation {
+  const { first, ...entry } = parseInterrogation(node)
+  if (!first.id) throw new Error('Missing permanent block id for an interrogation')
   node.params = null
   node.children = [{ ...first, children: [] }]
-  return { id, with: speaker, blockId: first.id.value, question, answers }
+  return { ...entry, blockId: first.id.value }
 }
 
 interface ChapterInput {
