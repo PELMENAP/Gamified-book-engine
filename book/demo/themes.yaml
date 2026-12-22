@@ -1,0 +1,23 @@
+format: 1
+themes:
+  - id: memory
+    title: { ru: "Память" }
+    sensitive: false
+  - id: waiting
+    title: { ru: "Ожидание" }
+    sensitive: false
+  - id: math
+    title: { ru: "Числа" }
+    sensitive: false
+  - id: intimacy
+    title: { ru: "Близость" }
+    sensitive: true
+  - id: gift
+    title: { ru: "Подарок" }
+    sensitive: false
+  - id: loss
+    title: { ru: "Потеря" }
+    sensitive: true
+  - id: choice
+    title: { ru: "Выбор" }
+    sensitive: false

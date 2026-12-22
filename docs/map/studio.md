@@ -26,7 +26,7 @@ Root: `apps/studio`. Package: `@gbe/studio`. Tests: `apps/studio/test/` and `app
 3. Every card/law/decay/night/season/`run.n`/glossary toggle re-resolves instantaneously in the browser via `@gbe/core` `resolve`.
 4. During `vite build`, `studio-backend.ts` emits the neutral fixture snapshot into gitignored studio-data.json.
 5. `StudioApp` falls back gracefully to static studio-data.json when opened without the dev server.
-6. `pnpm studio:demo` reads flat scenes under `book/demo/` on loopback. Demo glossary entries supplement or override book entries in memory only.
+6. `pnpm studio:demo` reads every chapter of `book/demo/` on loopback through `previewDemo`. The deck and laws come from `book/`. Portrait files appear only in the reader.
 7. Local studio responses include valid translated runs for the selected chapter. The build always uses the neutral fixture.
 8. The open mechanism list joins source anchors to the current resolved block IDs. Layer variants inherit the scene of their target.
    A scene jump uses its first visible member in resolved order. Comparison and mechanism jumps mount the virtualized window before focusing the paragraph.

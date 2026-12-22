@@ -51,7 +51,7 @@ function compareErrors(a: YamlError, b: YamlError): number {
   return 0
 }
 
-export function loadBook(rootDir: string): LoadedBook {
+export function loadBook(rootDir: string, sharedDir = rootDir): LoadedBook {
   const errors: YamlError[] = []
   let book: BookMeta | null = null
   let deck: DeckSource | null = null
@@ -73,7 +73,7 @@ export function loadBook(rootDir: string): LoadedBook {
 
   const localeOptions = book === null ? {} : { locales: book.locales }
 
-  const deckPath = join(rootDir, 'deck.yaml')
+  const deckPath = join(sharedDir, 'deck.yaml')
   if (existsSync(deckPath)) {
     const deckOptions = book === null ? {} : { locales: book.locales, parts: book.parts }
     const result = validateDeck(readFileSync(deckPath, 'utf8'), 'deck.yaml', deckOptions)
@@ -81,7 +81,7 @@ export function loadBook(rootDir: string): LoadedBook {
     errors.push(...result.errors)
   }
 
-  const lawsPath = join(rootDir, 'laws.yaml')
+  const lawsPath = join(sharedDir, 'laws.yaml')
   if (existsSync(lawsPath)) {
     const result = validateLaws(readFileSync(lawsPath, 'utf8'), 'laws.yaml', localeOptions)
     laws = result.value

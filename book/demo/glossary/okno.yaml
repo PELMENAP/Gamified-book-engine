@@ -2,12 +2,13 @@ word: окно
 meaning: конечная рабочая память агента
 origin: от «контекстного окна» первых моделей
 forms:
-  nom: { word: окно, gloss: конечная память }
-  gen: { word: окна, gloss: конечной памяти }
-  dat: { word: окну, gloss: конечной памяти }
-  acc: { word: окно, gloss: конечную память }
-  ins: { word: окном, gloss: конечной памятью }
-  pre: { word: окне, gloss: конечной памяти }
+  cap: { word: Окно, gloss: Поле внимания }
+  nom: { word: окно, gloss: поле внимания }
+  gen: { word: окна, gloss: поля внимания }
+  dat: { word: окну, gloss: полю внимания }
+  acc: { word: окно, gloss: поле внимания }
+  ins: { word: окном, gloss: полем внимания }
+  pre: { word: окне, gloss: поле внимания }
 stages:
   - { from: ch01, show: "{gloss} ({word})" }
   - { from: ch02, show: "{word} ({gloss})" }

@@ -24,7 +24,6 @@ import { loadTombstones } from './tombstones.ts'
 import { loadChapterTranslations } from './translations.ts'
 import { formatPreviewError, validateCardPreviews } from './previews.ts'
 import { formatYamlError } from './yaml-errors.ts'
-import { validateGlossaryEntry } from './yaml-validate.ts'
 
 export type PipelineStage = 'parse' | 'merge' | 'validate' | 'lint' | 'build'
 export type PipelineTarget = 'text' | 'encrypt' | 'print' | 'epub'
@@ -111,35 +110,20 @@ function maxBlockIndex(chapter: CompiledChapter): number {
   return max
 }
 
-export function previewDemo(bookDir: string) {
-  const root = resolvePath(bookDir)
-  const demo = join(root, 'demo')
-  if (!lstatSync(demo, { throwIfNoEntry: false })?.isDirectory()) throw new Error('Missing local demo')
-  const loaded = loadBook(root)
-  const glossary = join(demo, 'glossary')
-  if (lstatSync(glossary, { throwIfNoEntry: false })?.isDirectory()) {
-    const entries = readdirSync(glossary, { withFileTypes: true })
-      .filter(entry => entry.isFile() && entry.name.endsWith('.yaml'))
-      .sort((a, b) => compareStrings(a.name, b.name))
-    for (const entry of entries) {
-      const source = readFileSync(join(glossary, entry.name), 'utf8')
-      const result = validateGlossaryEntry(source, 'demo/glossary/' + entry.name)
-      loaded.errors.push(...result.errors)
-      if (result.value) {
-        const index = loaded.glossary.findIndex(word => word.word === result.value?.word)
-        if (index >= 0) loaded.glossary[index] = result.value
-        else loaded.glossary.push(result.value)
-      }
-    }
-  }
-  const { scenes } = collectChapterFiles(root, 'demo')
-  const header = scenes[0]?.source.match(/^::scene\{[^}\r\n]*?\bid=(ch\d{2})\.s\d{2}\b/m)
-  const chapterId = header?.[1] ?? 'ch01'
-  const partId = loaded.book?.parts[0] ?? '01'
-  const pipeline = runLoadedChapter(
-    { bookDir: root, chapterId, target: 'text' }, loaded, [{ chapterId, partId, relDir: 'demo' }],
-  )
-  return { loaded, pipeline, chapterId }
+export function loadDemo(bookDir: string): LoadedBook {
+  const shared = resolvePath(bookDir)
+  const root = join(shared, 'demo')
+  if (!lstatSync(root, { throwIfNoEntry: false })?.isDirectory()) throw new Error('Missing local demo')
+  return loadBook(root, shared)
+}
+
+export function previewDemo(bookDir: string, requested?: string) {
+  const loaded = loadDemo(bookDir)
+  const discovered = discoverChapters(loaded.root)
+  const chapters = discovered.map(item => item.chapterId)
+  const chapterId = requested !== undefined && chapters.includes(requested) ? requested : chapters[0] ?? 'ch01'
+  const pipeline = runLoadedChapter({ bookDir: loaded.root, chapterId, target: 'text' }, loaded, discovered)
+  return { loaded, pipeline, chapters, chapterId }
 }
 
 export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipelineResult {
@@ -265,7 +249,7 @@ function runLoadedChapter(
   const lastPart = loaded.book.parts.at(-1)
   const isFinal = loaded.parts.find(part => part.id === lastPart)?.chapters.at(-1) === selected.chapterId
   const includePrint = !staticTarget && loaded.book.locales.length > 1
-  const portraitFiles = (staticTarget || includePrint) && isFinal && selected.relDir !== 'demo'
+  const portraitFiles = (staticTarget || includePrint) && isFinal
     ? collectPortraitFiles(rootDir)
     : []
   if (staticTarget) scenes.push(...portraitFiles)

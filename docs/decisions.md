@@ -539,3 +539,10 @@ Literata and Golos Text come from Fontsource 5.3.1 as Cyrillic and Latin subsets
 `apps/store` is a separate static application around the shared reader, so the reader keeps its own budget and works without a store. The ledger is the only source of the balance. A book can be returned until it is opened.
 The store build issues its own test code for each book in memory and publishes it beside the book. The sales export stays private. These codes protect nothing and exist only in the test build.
 To revert, remove `apps/store`, `tools/store-build.ts` and `book/store.yaml`.
+
+## D-0062 · 2026-12-22 · The demo as a two-part book
+
+`book/demo/` now has the layout of an ordinary book and takes only the deck, laws and previews from `book/`. A second part follows the question about `mind`, so the reader sees its effect. The reader therefore includes the question and the portrait, and the omission step of D-0057 is gone.
+The second part is a separate part, so the demo also shows the recap and the choice of cards before a part. Its text, the portrait and the part titles are a draft for the author. They leave the open lines of the story open.
+Glossary explanations now match the gender of their words, so either form fits the sentence. The form `cap` starts a sentence. Tombstones of the demo moved to the demo.
+To revert, remove part 02 and `book/demo/portrait/` and restore the omission step.

@@ -2,7 +2,7 @@
 
 Version constant: `SOURCE_FORMAT` (`packages/format/src/book.ts`). Type: `TombstonesFile`.
 Validator and serializer: `packages/compiler/src/tombstones.ts`. Spec: `docs/SPEC.md` section 5 (Block IDs).
-Lives at `tombstones.yaml` inside the book root directory (`book/`).
+Lives at `tombstones.yaml` inside the root directory of its book, such as `book/` or `book/demo/`.
 
 | Field | Type | Rules |
 |---|---|---|

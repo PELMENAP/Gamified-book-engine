@@ -153,8 +153,8 @@ function normalizeLint(report: ChapterLintReport | undefined): StudioPayload['li
 export function buildStudioPayload(bookDir: string, requestedChapterId?: string, localDemo = false): StudioPayload {
   const rootDir = resolveStudioBookDir(bookDir)
   const builtAtMs = Date.now()
-  const demo = localDemo ? previewDemo(rootDir) : null
-  const chapters = demo ? [demo.chapterId] : discoverStudioChapters(rootDir)
+  const demo = localDemo ? previewDemo(rootDir, requestedChapterId) : null
+  const chapters = demo ? demo.chapters : discoverStudioChapters(rootDir)
   const selectedChapter =
     requestedChapterId !== undefined && chapters.includes(requestedChapterId)
       ? requestedChapterId

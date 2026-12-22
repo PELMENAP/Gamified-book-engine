@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createTestAccess, formatYamlError, loadBook, validateStore } from '@gbe/compiler'
+import { createTestAccess, formatYamlError, loadBook, loadDemo, validateStore } from '@gbe/compiler'
 import { prepareDemoFixture } from './demo-book.ts'
 import { preparePwaFixture } from './pwa-fixture.ts'
 import { abs } from './repo.ts'
@@ -22,12 +22,12 @@ export function readStoreSource(file = join(abs('book'), 'store.yaml')) {
 }
 
 function describeBook(source: string) {
-  const { book, deck, parts, errors } = loadBook(source === DEMO ? abs('book') : abs(source))
+  const { book, deck, parts, errors } = source === DEMO ? loadDemo(abs('book')) : loadBook(abs(source))
   if (!book || errors.length) throw new Error(`Invalid store book: ${source}`)
   return {
     title: book.title[LOCALE] ?? '', author: book.author,
-    parts: source === DEMO ? 1 : book.parts.length,
-    chapters: source === DEMO ? 1 : parts.reduce((sum, part) => sum + part.chapters.length, 0),
+    parts: book.parts.length,
+    chapters: parts.reduce((sum, part) => sum + part.chapters.length, 0),
     cards: deck?.cards.length ?? 0,
   }
 }

@@ -21,6 +21,12 @@ describe('leakcheck fragments', () => {
   it('ignores short phrases', () => {
     expect(fragmentsOf('Мне хватит.')).toEqual([])
   })
+
+  it('skips the name of a statistic and keeps the words around it', () => {
+    const f = fragmentsOf('Абзацев, открытых снова: {stat.memory.revisits}, и это много', 8)
+    expect(f.join(' ')).not.toContain('revisits')
+    expect(f).toContain('Абзацев, открытых снова:')
+  })
 })
 
 describe('encrypted fixture checks', () => {

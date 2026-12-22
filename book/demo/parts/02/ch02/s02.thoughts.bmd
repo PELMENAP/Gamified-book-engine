@@ -1,0 +1,4 @@
+::layer{when=card.thoughts}
+
+::after ^8psh
+Мне стало обидно, что он знал её раньше меня. ^ronc

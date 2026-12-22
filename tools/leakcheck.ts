@@ -20,6 +20,7 @@ function plain(text: string): string {
   return text
     .replace(/\^[0-9a-z]{4}\b/g, ' ')
     .replace(/::[a-z]+(\{[^}]*\})?/g, ' ')
+    .replace(/\{stat\.[\w.-]+\}/g, '|')
     .replace(/\{[^{}:|]*:/g, '|')
     .replace(/[{}]/g, '|')
     .replace(/@[a-z][\w-]*/g, ' ')
