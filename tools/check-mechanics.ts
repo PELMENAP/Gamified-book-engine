@@ -3,7 +3,7 @@ import type { Page } from 'playwright'
 import { fixtureFragments, scanStorage } from './leakcheck.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
 import { launchBrowser } from './lib/browser.ts'
-import { collectStorage } from './lib/reader-storage.ts'
+import { collectStorage, waitForStorage } from './lib/reader-storage.ts'
 import { abs, report } from './lib/repo.ts'
 import { startServer, stopServer } from './lib/static-server.ts'
 
@@ -138,6 +138,8 @@ async function firstChapter(page: Page): Promise<void> {
 async function returnVisit(page: Page): Promise<void> {
   step = 'restoring the chapter after a reload'
   await home(page)
+  const answered = (values: readonly string[]) => values.includes('interrogation.arrival')
+  expect(answered((await waitForStorage(page, storage => answered(storage.indexed))).indexed), 'The answer is not saved')
   await page.reload()
   await resume(page)
   await page.locator('.gbe-lock-content', { hasText: 'вторая связка писем' }).waitFor()

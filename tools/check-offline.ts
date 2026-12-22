@@ -6,7 +6,7 @@ import type { Page } from 'playwright'
 import { fixtureFragments, scanStorage } from './leakcheck.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
 import { pwaFixtureRoot } from './lib/pwa-fixture.ts'
-import { collectStorage } from './lib/reader-storage.ts'
+import { collectStorage, waitForStorage } from './lib/reader-storage.ts'
 import { abs, report } from './lib/repo.ts'
 import { startServer, stopServer } from './lib/static-server.ts'
 import { launchBrowser } from './lib/browser.ts'
@@ -48,6 +48,7 @@ async function checkText(page: Page, expected: string): Promise<void> {
 async function back(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'К началу' }).click()
   await page.locator('#gbe-book-title').waitFor()
+  if (!(await waitForStorage(page, (storage) => storage.saves > 0)).saves) throw new Error('Missing saved position')
 }
 
 async function open(page: Page, expected: string): Promise<void> {

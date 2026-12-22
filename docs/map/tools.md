@@ -52,7 +52,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 
 - `--fixture` uses `.bmd` fragments from `packages/compiler/test/fixtures/parts` and requires a nonempty manifest and pack.
 - `--reader` runs `readFixtureStorage` in `tools/lib/reader-storage.ts` against `dist/pwa` in a fresh Chromium session.
-- Returning from the chapter must produce a save with a position. `collectStorage` reads IndexedDB and Cache Storage in memory. An empty cache is valid.
+- Returning from the chapter must produce a save with a position. `collectStorage` reads IndexedDB and Cache Storage in memory. `waitForStorage` polls it. An empty cache is valid.
 - CI adds `--include-book` to check the same outputs and storage against the private sources available in the checkout.
 - `tools/pwa-build.ts` builds the Vite shell and generates the Workbox worker. The worker precaches HTML, CSS, JS and the explicit list of installation files from [the PWA](pwa.md).
 - The dev server and shell build share the same five installation files.
