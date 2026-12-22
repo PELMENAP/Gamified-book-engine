@@ -7,7 +7,7 @@ Root: `packages/platform/src`. Package: `@gbe/platform`. Tests: `packages/platfo
 |---|---|
 | `packages/platform/src/ports.ts` | `StoragePort`, `PackPort`, `LicensePort`, `KeyPort`, `CryptoPort`, `SharePort`, `HapticsPort`, `AudioSessionPort`, `ClockPort` |
 | `packages/platform/src/store-license.ts` | `createStoreKeys`, `createStorePaidLicense`, `createStoreIapLicense` and `StoreProvider` for native editions |
-| `packages/platform/src/web-storage.ts` | `createIndexedDbStorage` implements `StoragePort` over IndexedDB with `persist()`, atomic `deleteLog` and optional `exportReminderDue` / `deferExportReminder` using one local timestamp per book |
+| `packages/platform/src/web-storage.ts` | `createIndexedDbStorage` implements `StoragePort` over IndexedDB: `persist()`, `deleteLog`, optional `exportReminderDue` / `deferExportReminder` pair |
 | `packages/platform/src/web-keys.ts` | `createIndexedDbKeyPort` and `IndexedDbKeyPortOptions` provide a `KeyPort` scoped to a book and edition |
 | `packages/platform/src/web-license.ts` | `createWebCodeLicense` and `WebCodeLicenseOptions` implement the code variant of `LicensePort` using an injected key port |
 | `packages/platform/src/web-library.ts` | `createWebLibrary` takes `WebLibraryOptions` including `WebTrust`. The resulting `WebLibrary` opens authenticated chapter pairs as `WebChapter`. |
@@ -55,7 +55,9 @@ Root: `packages/platform/src`. Package: `@gbe/platform`. Tests: `packages/platfo
 ## Web editions
 
 - `openChapter` serializes installation by book and signing key. It checks the stored edition key and the signed manifest before looking up files by digest.
-- For a signed web installation, `WebLibraryOptions.onInstallProgress(verified, total)` receives an initial zero and one count per pack after the digest and pack header checks. Counts include cached packs and locks. They exclude the channel and keyring. Callback failures cannot interrupt installation. Reaching the total still leaves decryption and publication to complete.
+- For a signed web installation, `WebLibraryOptions.onInstallProgress(verified, total)` receives an initial zero and one count per pack after the digest and pack header checks.
+- Progress counts include cached packs and locks. They exclude the channel and keyring.
+- Progress callback failures cannot interrupt installation. Reaching the total still leaves decryption and publication to complete.
 - Two workers cache the remaining packs before the requested chapter and deck. A failed worker stops further assignments. Both workers settle before the caller falls back to the installed edition.
 - A newer manifest becomes current only after all referenced files pass integrity checks and the requested chapter and deck decrypt together.
 - An unavailable or incompatible update leaves the last verified edition active. An invalid locally installed signature stops the open.

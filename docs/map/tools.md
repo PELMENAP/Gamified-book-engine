@@ -31,6 +31,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 - `tools/lib/repo.ts`: repository root, walking, `codeFiles`, `report`.
 - `tools/lib/lex.ts`: `lex` splits TypeScript into code without strings, code with strings, comments; lines are preserved.
 - `lex` handles strings, nested template literals, regex literals and a shebang; `tools/test/lex.test.ts` covers them.
+- `tools/lib/browser.ts` exports `launchBrowser`. `GBE_CHROMIUM` selects an installed Chromium when the pinned Playwright build is absent.
 - `tools/lib/static-server.ts` provides `startServer` and `stopServer` for the PWA benchmark, accessibility checks and reader storage check on loopback.
 
 ## Encrypted web fixture
@@ -46,7 +47,9 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 - Returning from the chapter must produce a save with a position. `collectStorage` reads IndexedDB and Cache Storage in memory. An empty cache is valid.
 - CI adds `--include-book` to check the same outputs and storage against the private sources available in the checkout.
 - `tools/pwa-build.ts` builds the Vite shell and generates the Workbox worker. The worker precaches HTML, CSS, JS and the explicit list of installation files from [the PWA](pwa.md).
-- The dev server and shell build share the same five installation files. Keep `install/reader.webmanifest` as `application/manifest+json` and the four icons as `image/png` on static hosting. Installation launches the origin root without a chapter, trace or activation code.
+- The dev server and shell build share the same five installation files.
+- On static hosting serve `install/reader.webmanifest` as `application/manifest+json` and the four icons as `image/png`.
+- Installation launches the origin root without a chapter, trace or activation code.
 - Optional `GBE_WEB_AUDIO_DIR` points to a dedicated directory, absolute or relative to the repository. Accept 1–64 regular MP3 files, each up to 8 MiB and 120 s, up to 64 MiB total.
 - Files use the scene track ID plus `.mp3`. The ID is 1–128 ASCII letters, digits, underscores, hyphens or dots, without a leading dot. Links, extra files and malformed frames fail the build.
 - `tools/pwa-build.ts` strips [ID3](https://id3.org/id3v2.4.0-structure) tags and checks [MPEG-1 Layer III frames](https://www.datavoyage.com/mpgscript/mpeghdr.htm) at 32, 44.1 or 48 kHz.

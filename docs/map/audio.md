@@ -27,7 +27,8 @@ Root: `packages/audio/src`. Package: `@gbe/audio`. Tests: `packages/audio/test/`
 - No storage or Capacitor imports (`tools/boundaries.json`).
 - A missing optional track clears its bus and permits retry on a subsequent scene transition.
 - Requested and playing tracks are tracked separately. A disabled or interrupted bus remembers cue changes, checks eligibility again after loading and starts the latest request on return.
-- `invalidateTrack` removes a replaced or deleted recording from the decoded cache and ignores obsolete in-flight reads. The cache holds at most one entry per bus in total, evicting the least recently used entry first.
+- `invalidateTrack` removes a replaced or deleted recording from the decoded cache and ignores obsolete in-flight reads.
+- The decoded cache holds at most one entry per bus in total, evicting the least recently used entry first.
 - A new track starts on a separate gain node as the previous source fades to zero. The audio context schedules its stop and the ended event disconnects it.
 - Turning sound off or lacking headphones/vibration never drops plot information; `pulse` always provides a visual indicator.
 

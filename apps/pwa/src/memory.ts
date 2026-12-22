@@ -19,7 +19,7 @@ interface MemoryInput {
   now: number
 }
 
-interface MemoryView {
+export interface MemoryView {
   recap: ResolvedChapter | null
   endSummary?: ResolvedChapter | null
   styles: Map<string, string>

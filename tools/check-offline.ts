@@ -2,13 +2,14 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { chromium, type Page } from 'playwright'
+import type { Page } from 'playwright'
 import { fixtureFragments, scanStorage } from './leakcheck.ts'
 import { activateFixture } from './lib/activate-fixture.ts'
 import { pwaFixtureRoot } from './lib/pwa-fixture.ts'
 import { collectStorage } from './lib/reader-storage.ts'
 import { abs, report } from './lib/repo.ts'
 import { startServer, stopServer } from './lib/static-server.ts'
+import { launchBrowser } from './lib/browser.ts'
 
 const original = 'деревянный стол'
 const revised = 'дубовый письменный стол'
@@ -70,7 +71,7 @@ async function scenario(root: string): Promise<void> {
   const { server, url } = await startServer(site)
   try {
     step = 'launching Chromium'
-    const browser = await chromium.launch()
+    const browser = await launchBrowser()
     try {
       const page = await browser.newPage()
       page.setDefaultTimeout(10000)

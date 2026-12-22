@@ -8,13 +8,15 @@ Keep them separate from encrypted channels, activation files and reader storage.
 The archive uses the EPUB 3 package format and ZIP32 with stored members. Paths are generated ASCII names.
 Text is UTF-8. The first member is `mimetype`, containing the exact ASCII bytes of `application/epub+zip` with no BOM or newline.
 
+All members except the first two are in the `EPUB` folder of the archive.
+
 | Member | Role |
 |---|---|
 | `META-INF/container.xml` | Points to the OPF package document |
-| `EPUB/package.opf` | Title, optional author, language, identifier, modification date, accessibility metadata, manifest and spine |
-| `EPUB/nav.xhtml` | Title, optional author and linked table of contents at the start of the spine |
-| `EPUB/chapter-N.xhtml` | Numbered heading and escaped paragraphs of one chapter, starting at 1 |
-| `EPUB/book.css` | Reflowable text and relative spacing |
+| `package.opf` | Title, optional author, language, identifier, modification date, accessibility metadata, manifest and spine |
+| `nav.xhtml` | Title, optional author and linked table of contents at the start of the spine |
+| `chapter-N.xhtml` | Numbered heading and escaped paragraphs of one chapter, starting at 1 |
+| `book.css` | Reflowable text and relative spacing |
 
 Set `SOURCE_DATE_EPOCH` to the publication revision time in whole Unix seconds before an edition release.
 The draft default is `1980-01-01T00:00:00Z`. The package identifier is `gbe-` followed by a lowercase SHA-256 digest.

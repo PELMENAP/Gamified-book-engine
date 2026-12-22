@@ -21,7 +21,7 @@ Open `book.yaml` in a UTF-8 text editor. Give the book its own stable `id`, titl
 
 ## 2. Add a chapter
 
-In `parts/01/part.yaml`, change the chapter list to `chapters: [ch01, ch02]`. The lists in `book.yaml` and `part.yaml` determine reading order. Make a new folder `parts/01/ch02` and save this text as `s01.bmd` inside it.
+In the folder `parts/01` open `part.yaml` and change the chapter list to `chapters: [ch01, ch02]`. The lists in `book.yaml` and `part.yaml` determine reading order. Make a new folder `parts/01/ch02` and save this text as `s01.bmd` inside it.
 
 ```text
 ::scene{id=ch02.s01 mood=calm pace=para decay=visits:2}
@@ -98,7 +98,7 @@ Each stage of a mutation is your wording. With `decay=visits:2` a block seen on 
 
 ### Larger changes in a layer
 
-Save this as `parts/01/ch02/s01.notes.bmd`. Here `^a7f3` represents the existing yard paragraph. Replace it with that paragraph's actual ID. The second ID belongs to the new paragraph.
+Save this as `s01.notes.bmd` in the folder `parts/01/ch02`. Here `^a7f3` represents the existing yard paragraph. Replace it with that paragraph's actual ID. The second ID belongs to the new paragraph.
 
 ```text
 ::layer{when=card.notes}
@@ -115,7 +115,7 @@ In `deck.yaml`, copy a similar card record, give it a unique ID and set its loca
 
 The card ID controls inline expressions and layer conditions. The optional `presentationClass` controls how a reader feature appears. For example, assign `card-facts` to a notes card and put its note in a separate paragraph. See [memory controls](memory.md) for documents, edits, summaries and highlights. The rule classes `card-recall`, `card-decoder` and `card-witness` enable the previous wording, word origins and additional dialogue respectively.
 
-Add `glossary/veter.yaml` to define a word.
+Add `veter.yaml` in the folder `glossary` to define a word.
 
 ```yaml
 word: хиус
@@ -187,7 +187,7 @@ A book supports at most four interrogations and two laws. [Reader metadata](form
 
 ### A portrait grounded in reading history
 
-Declare a theme such as `letters` in `themes.yaml`, then add `themes=letters` to relevant scene headers. In `portrait/letters.bmd` supply one neutral passage for the entire portrait and a response for each claim.
+Declare a theme such as `letters` in `themes.yaml`, then add `themes=letters` to relevant scene headers. In `letters.bmd` in the folder `portrait` supply one neutral passage for the entire portrait and a response for each claim.
 
 ```text
 ::portrait{id=quiet neutral=true}
@@ -215,9 +215,9 @@ For a translation add the target language to `locales` in `book.yaml`. Keep the 
 pnpm book translations --book=../gbe-draft --locale=en --chapter=ch02
 ```
 
-In `locales/en/ch02.yaml` translate the strings in each entry and uncomment its four lines. Preserve their order, whitespace and source hash. A missing or stale translation falls back to the original. Follow the [translation workflow](formats/translations.md) when the source changes.
+In `ch02.yaml` in the folder `locales/en` translate the strings in each entry and uncomment its four lines. Preserve their order, whitespace and source hash. A missing or stale translation falls back to the original. Follow the [translation workflow](formats/translations.md) when the source changes.
 
-For print create `editions/print.yaml`. For EPUB copy the same profile to `editions/epub.yaml` and change the first line to `edition: epub`.
+For print create `print.yaml` in the folder `editions`. For EPUB copy the same profile to `epub.yaml` in that folder and change the first line to `edition: epub`.
 
 ```yaml
 edition: print

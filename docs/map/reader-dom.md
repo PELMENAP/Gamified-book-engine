@@ -21,9 +21,12 @@ Root: `packages/reader-dom/src`. Package: `@gbe/reader-dom`. Tests: `packages/re
 ## Data flow
 
 1. `renderChapter` builds all blocks in one `DocumentFragment` using text nodes only and swaps into `container` via `replaceChildren()`.
-2. `createVisibilityObserver` ranks revealed blocks by intersection area. It passes visible bounds, including the next unrevealed block, to `setVisibleRange` when a pacing controller is supplied. In a long chapter, slot intersections mount the window. Only intersections of the actual paragraphs count toward visibility and dwell.
+2. `createVisibilityObserver` ranks revealed blocks by intersection area.
+   It passes visible bounds, including the next unrevealed block, to `setVisibleRange` when a pacing controller is supplied.
+   In a long chapter, slot intersections mount the window. Only intersections of the actual paragraphs count toward visibility and dwell.
 3. `createPacingController` reveals through `initialBlockId` and clamps `initialTempoWords` to the current paragraph. The PWA resolves missing blocks before initialization.
-4. `restoreReadingPosition` resolves fallback via `resolveReadingPosition`, mounts the target and awaits `document.fonts.ready`. It reopens the target window if necessary before measuring once and writing scrollTop once.
+4. `restoreReadingPosition` resolves fallback via `resolveReadingPosition`, mounts the target and awaits `document.fonts.ready`.
+   It reopens the target window if necessary before measuring once and writing scrollTop once.
 5. `captureReadingPosition` uses the active paragraph when passed a paced state. Flow uses the first visible block in the current flow segment at the viewport edge.
 6. `scroll-frame.ts` coalesces scroll events to one `requestAnimationFrame` tick using module-level typed arrays.
 
@@ -31,8 +34,10 @@ Root: `packages/reader-dom/src`. Package: `@gbe/reader-dom`. Tests: `packages/re
 
 - Text reaches the DOM only via `createTextNode`; no HTML sinks, no inline styles, no `content-visibility: auto`, no storage access.
 - Virtualization activates only when `!screenReaderMode && resolved.blockCount > virtualizeAboveBlocks` (default `350`).
-- A mounted `.gbe-vslot` forms a flow root so its measured height includes paragraph margins. `ResizeObserver` caches positive slot heights in a `Float32Array`. A released slot uses a non-focusable empty SVG with the measured height. Unmeasured slots use the stylesheet's empty-slot estimate.
-- Released slots stay hidden from accessibility tools. A focused control keeps its paragraph mounted outside the regular window until focus moves and the window shifts. Destroying the chapter disconnects size observation.
+- A mounted `.gbe-vslot` forms a flow root so its measured height includes paragraph margins. `ResizeObserver` caches positive slot heights in a `Float32Array`.
+- A released slot uses a non-focusable empty SVG with the measured height. Unmeasured slots use the stylesheet's empty-slot estimate.
+- Released slots stay hidden from accessibility tools. A focused control keeps its paragraph mounted outside the regular window until focus moves and the window shifts.
+- Destroying the chapter disconnects size observation.
 - Zero auto-advance timers in `pacing.ts`; every step comes from explicit reader input; `prefers-reduced-motion` shows `word` spans whole.
 - Optional `blockPaces` follows rendered block order. Missing entries use `scenePace`. Forced flow and paragraph settings override authored scene modes.
 - In authored mode, consecutive flow blocks scroll freely. Reader input at the visible boundary enters the next or previous paced block. Observation alone never advances the text.

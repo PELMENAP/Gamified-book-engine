@@ -1,7 +1,7 @@
-import { chromium } from 'playwright'
 import { abs } from './repo.ts'
 import { activateFixture } from './activate-fixture.ts'
 import { startServer, stopServer } from './static-server.ts'
+import { launchBrowser } from './browser.ts'
 
 export interface ReaderStorage {
   indexed: string[]
@@ -80,7 +80,7 @@ export async function collectStorage(): Promise<ReaderStorage> {
 export async function readFixtureStorage(fragments: readonly string[]): Promise<ReaderStorage> {
   const { server, url } = await startServer(abs('dist/pwa'))
   try {
-    const browser = await chromium.launch({ headless: true })
+    const browser = await launchBrowser()
     try {
       const page = await browser.newPage()
       await page.goto(url)
