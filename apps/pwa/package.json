@@ -3,10 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./reader": "./src/app.ts",
+    "./styles.css": "./src/styles.css"
+  },
   "scripts": {
-    "prepare:content": "node ../../packages/compiler/src/export-json.ts ../../packages/compiler/test/fixtures ch01 public/packs",
-    "dev": "node ../../packages/compiler/src/export-json.ts ../../packages/compiler/test/fixtures ch01 public/packs && vite --host",
-    "build": "node ../../packages/compiler/src/export-json.ts ../../packages/compiler/test/fixtures ch01 public/packs && vite build",
+    "prepare:content": "node ../../tools/pwa-build.ts prepare",
+    "dev": "node ../../tools/pwa-build.ts dev",
+    "build": "node ../../tools/pwa-build.ts build",
     "preview": "vite preview --host"
   },
   "dependencies": {

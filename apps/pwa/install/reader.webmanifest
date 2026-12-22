@@ -1,0 +1,18 @@
+{
+  "id": "../",
+  "name": "Читалка",
+  "short_name": "Читалка",
+  "description": "Читайте интерактивные книги и возвращайтесь к сохранённому абзацу без подключения к сети.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#275042",
+  "icons": [
+    { "src": "reader-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "reader-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "reader-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

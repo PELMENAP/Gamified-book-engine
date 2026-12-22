@@ -1,0 +1,76 @@
+.gbe-audio-downloads {
+  max-inline-size: 40rem;
+  margin: 1.5rem auto;
+  padding-inline: 1rem;
+  font-size: 0.94em;
+}
+
+.gbe-audio-downloads summary {
+  min-block-size: 44px;
+  line-height: 1.5;
+  padding-block: 0.75rem;
+  cursor: pointer;
+}
+
+.gbe-audio-downloads ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gbe-audio-downloads li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid currentColor;
+}
+
+.gbe-audio-downloads li > :first-child {
+  flex: 1 1 12rem;
+}
+
+.gbe-audio-downloads button {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+.gbe-audio-downloads button[hidden] {
+  display: none;
+}
+
+.gbe-audio-downloads [role="status"]:not(:empty) {
+  flex-basis: 100%;
+}
+
+.gbe-audio-downloads summary:focus-visible,
+.gbe-audio-downloads button:focus-visible {
+  outline: 3px solid var(--gbe-accent);
+  outline-offset: 3px;
+}
+
+.gbe-audio-downloads button {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+
+.gbe-audio-downloads button:disabled {
+  cursor: wait;
+}
+
+.gbe-audio-remove:not([hidden]) {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background-color: var(--gbe-surface);
+  border: 1px solid var(--gbe-border);
+  border-radius: 0.5rem;
+}
+
+.gbe-audio-remove > span {
+  flex-basis: 100%;
+}

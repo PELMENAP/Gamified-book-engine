@@ -27,3 +27,5 @@ Constants: `packages/crypto/src/keyring-layout.ts`. Codec: `packages/crypto/src/
 
 - Decrypted payload length must equal `entryCount * KEYRING_ENTRY_SIZE`.
 - Duplicate `(chunkIdHash, contentVersion)` pairs are rejected on both encode and decode.
+- The [bundled preview](pack.md#bundled-preview) keyring is protected by PK. All its entries carry preview CEKs and set the preview flag.
+- Full keyrings are protected by EK and have no flagged entries. Both keyrings follow manifest pair order and exclude locks.

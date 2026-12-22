@@ -15,9 +15,11 @@ Boundary rules: `tools/boundaries.json`, checked by `tools/boundaries.ts`.
 | `@gbe/platform` | `packages/platform` | Ports and web, ios, android adapters | 2 (web), 7 |
 | `@gbe/shell` | `packages/shell` | Preact shell: card selection, settings, final screen | 3 |
 | `@gbe/probe` | `apps/probe` | Stage 0 platform measurements | 0 |
+| `@gbe/pwa` | `apps/pwa` | Browser entry and portable reader using injected ports | 2, 4 |
+| `@gbe/mobile` | `apps/mobile` | Capacitor entry and device adapters | 7 |
 
 Packages without code export an empty `packages/<name>/src/index.ts`; their boundaries already apply.
-Apps pwa, mobile and studio appear at stages 2, 7 and 3 (`docs/SPEC.md` section 12).
+The mobile app imports the shared reader and styles. Only the web entry imports the activation screen and installs a service worker.
 
 ## Allowed imports
 

@@ -1,5 +1,7 @@
 import { MAX_LOCK_ANSWERS, normalizeLockAnswer } from '@gbe/crypto'
-import type { CompiledChapter } from '@gbe/format'
+import type { CompiledChapter, Interrogation } from '@gbe/format'
+import { extractInterrogation } from './interrogations.ts'
+import { extractPortrait, type PortraitSource } from './portrait.ts'
 import type { BlockNode, ContainerNode, SceneNode } from './ast.ts'
 import { compileParsedChapter, type CompileChapterInput, type CompileChapterResult } from './merge.ts'
 import { parseChapter } from './parser.ts'
@@ -31,15 +33,30 @@ function lockParameters(node: ContainerNode) {
   return { lockId, hint, answers }
 }
 
-export function compileEncryptedChapter(input: CompileChapterInput, locks: CompiledLock[]): CompileChapterResult {
+export function compileEncryptedChapter(
+  input: CompileChapterInput, locks: CompiledLock[], interrogations: Interrogation[] = [],
+  portraits: PortraitSource[] = [],
+): CompileChapterResult {
   const parsed = parseChapter(input.scenes)
   if (parsed.errors.length) throw new Error('Invalid chapter source')
   const { cards, laws } = input.symbols
   const protectedIds = new Set<string>()
 
-  function visit(nodes: BlockNode[], scene: SceneNode | null): void {
+  function visit(nodes: BlockNode[], scene: SceneNode | null, root = false): void {
     for (const node of nodes) {
       if (node.kind === 'paragraph') continue
+      if (node.kind === 'portrait') {
+        if (!root && (!scene || nodes !== scene.children)) throw new Error('Invalid portrait placement')
+        portraits.push(extractPortrait(node))
+        continue
+      }
+      if (node.kind === 'interrogation') {
+        if (!scene || nodes !== scene.children) throw new Error('Invalid interrogation placement')
+        const entry = extractInterrogation(node)
+        interrogations.push(entry)
+        protectedIds.add(entry.blockId)
+        continue
+      }
       if (node.kind !== 'lock') {
         visit(node.children, node.kind === 'optional' ? scene : null)
         continue
@@ -72,7 +89,7 @@ export function compileEncryptedChapter(input: CompileChapterInput, locks: Compi
   for (const file of parsed.files) {
     for (const node of file.children) {
       if (node.kind === 'scene') visit(node.children, node)
-      else visit([node], null)
+      else visit([node], null, true)
     }
   }
   const merged = compileParsedChapter({ ...input, rejectLocks: false }, parsed)

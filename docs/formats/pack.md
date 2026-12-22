@@ -18,3 +18,18 @@ Constants: `packages/crypto/src/pack-layout.ts`. Vectors: `packages/crypto/vecto
 - Key derivation (`packages/crypto/src/keys.ts`): CEK uses HKDF-SHA256 with salt = UTF-8(`bookId`), info = UTF-8(`gbe:cek:v1|<chunkId>|<contentVersion>`).
 - Preview key `PK`: HKDF-SHA256 with salt = UTF-8(`bookId`), info = UTF-8(`gbe:pk:v1`).
 - Opaque pack filename: first 16 bytes of `HMAC-SHA256(masterKey, UTF-8(chunkId))` in lowercase base32 + `.bin`.
+
+## Bundled preview
+
+An opt-in mobile `store-iap` build signs a full manifest under `/packs/` and a sample manifest under `/preview/` with the same publisher key.
+Both require the expected book, native platform, license and edition. The full edition keeps `chapter` and `deck` pairs. Each sample pair has kind `preview` then `deck`.
+Both editions append optional `lock` packs after all pairs. The sample covers a strict nonempty prefix of the declared chapter order and omits portrait data.
+
+| Pack | Full chunk ID | Preview chunk ID |
+|---|---|---|
+| Chapter | `chapter:<chapterId>` | `preview:chapter:<chapterId>` |
+| Deck | `deck:<chapterId>` | `preview:deck:<chapterId>` |
+| Lock | `lock:<lockId>` | `preview:lock:<lockId>` |
+
+These IDs determine the file name and CEK. For locks only, the header retains `lock:<lockId>` in both editions for the existing [lock reader](locks.md).
+The preview key wraps only the [preview keyring](keyring.md). A full keyring requires the full edition key. Neither keyring holds lock keys.

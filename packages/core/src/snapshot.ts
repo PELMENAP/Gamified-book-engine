@@ -72,7 +72,7 @@ export function buildReaderSnapshot(input: BuildReaderSnapshotInput): ReaderSnap
     marked.add(highlight.block)
   }
 
-  for (const record of save.chapters) {
+  for (const record of save.settings.log ? save.chapters : []) {
     const decoded = decodeChapterLog(record)
     if (decoded.log === null) continue
     let chapterCopied = false

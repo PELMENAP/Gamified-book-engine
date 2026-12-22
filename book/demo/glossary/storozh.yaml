@@ -1,0 +1,11 @@
+word: сторож
+meaning: счётчик, поднимающий агента при долгом молчании сессии
+origin: калька с watchdog timer в системах контроля отказов
+forms:
+  nom: { word: сторож, gloss: счётчик открытых сессий }
+  gen: { word: сторожа, gloss: счётчика открытых сессий }
+  ins: { word: сторожем, gloss: счётчиком открытых сессий }
+stages:
+  - { from: ch01, show: "{gloss} ({word})" }
+  - { from: ch02, show: "{word} ({gloss})" }
+  - { from: ch03, show: "{word}" }

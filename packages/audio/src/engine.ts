@@ -26,6 +26,7 @@ export interface GainNodeLike {
 }
 
 export interface BufferSourceLike {
+  onended?: (() => void) | null
   buffer: unknown
   loop: boolean
   connect(destination: unknown): void
@@ -63,6 +64,7 @@ export interface AudioEngine {
   getActiveTrack(bus: AudioBusName): string | null
   getGain(bus: AudioBusName): number
   getLoadedTrackCount(): number
+  invalidateTrack(trackKey: string): void
   pauseForInterrupt(): void
   resumeFromInterrupt(): void
   step(dtMs: number): number
@@ -121,10 +123,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
 
   const enabled: boolean[] = [false, false, false]
   const activeTracks: (string | null)[] = [null, null, null]
+  const playingTracks: (string | null)[] = [null, null, null]
   const gainNodes: (GainNodeLike | undefined)[] = [undefined, undefined, undefined]
   const sources: (BufferSourceLike | undefined)[] = [undefined, undefined, undefined]
   const bufferCache = new Map<string, unknown>()
   const inflight = new Map<string, Promise<unknown>>()
+  const revisions = new Uint32Array(BUS_COUNT)
+  const retiring = new Map<BufferSourceLike, GainNodeLike>()
 
   resetEnvelopes()
 
@@ -151,6 +156,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
 
   const stopSource = (index: number): void => {
     const source = sources[index]
+    playingTracks[index] = null
     if (source === undefined) return
     sources[index] = undefined
     try {
@@ -161,31 +167,96 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     }
   }
 
+  const retireSource = (index: number, durationMs: number): void => {
+    const source = sources[index]
+    const node = gainNodes[index]
+    if (!ctx || !source || !node || !('onended' in source) || durationMs <= 0) {
+      stopSource(index)
+      return
+    }
+    playingTracks[index] = null
+    sources[index] = undefined
+    gainNodes[index] = undefined
+    retiring.set(source, node)
+    const detach = () => {
+      source.onended = null
+      source.disconnect?.()
+      node.disconnect?.()
+      retiring.delete(source)
+    }
+    source.onended = detach
+    rampNode(ctx, node, 0, durationMs)
+    try {
+      source.stop(ctx.currentTime + durationMs / 1000)
+    } catch {
+      detach()
+    }
+  }
+
+  const invalidateTrack = (trackKey: string): void => {
+    bufferCache.delete(trackKey)
+    inflight.delete(trackKey)
+    for (let i = 0; i < BUS_COUNT; i++) {
+      if (activeTracks[i] === trackKey) {
+        revisions[i] = (revisions[i] ?? 0) + 1
+        activeTracks[i] = null
+      }
+      if (playingTracks[i] === trackKey) {
+        applyGainTarget(i, 0, interruptFadeMs)
+        retireSource(i, interruptFadeMs)
+      }
+    }
+  }
+
   const loadBuffer = async (trackKey: string): Promise<unknown> => {
     const cached = bufferCache.get(trackKey)
-    if (cached !== undefined) return cached
+    if (cached !== undefined) {
+      bufferCache.delete(trackKey)
+      bufferCache.set(trackKey, cached)
+      return cached
+    }
     const pending = inflight.get(trackKey)
     if (pending !== undefined) return pending
     if (ctx === null || options.fetchAudio === undefined) return null
-    const promise = options
+    const promise: Promise<unknown> = options
       .fetchAudio(trackKey)
-      .then((data) => (ctx !== null && !disposed ? ctx.decodeAudioData(data) : null))
+      .then((data) => (ctx !== null && !disposed && inflight.get(trackKey) === promise ? ctx.decodeAudioData(data) : null))
       .then((decoded) => {
-        if (decoded !== null && !disposed) bufferCache.set(trackKey, decoded)
+        if (decoded === null || disposed || inflight.get(trackKey) !== promise) return null
+        bufferCache.set(trackKey, decoded)
+        if (bufferCache.size > BUS_COUNT) {
+          const oldest = bufferCache.keys().next()
+          if (!oldest.done) bufferCache.delete(oldest.value)
+        }
         return decoded
       })
       .finally(() => {
-        inflight.delete(trackKey)
+        if (inflight.get(trackKey) === promise) inflight.delete(trackKey)
       })
     inflight.set(trackKey, promise)
     return promise
   }
 
-  const startTrackIfReady = async (index: number, trackKey: string): Promise<void> => {
-    if (disposed || !unlocked || ctx === null || options.fetchAudio === undefined) return
-    const buffer = await loadBuffer(trackKey)
-    if (disposed || buffer === null || activeTracks[index] !== trackKey || ctx === null) return
-    stopSource(index)
+  const requested = (index: number, trackKey: string): boolean =>
+    !disposed && unlocked && !interrupted && enabled[index] === true && activeTracks[index] === trackKey
+
+  const startTrackIfReady = async (index: number, trackKey: string, durationMs = fadeMs): Promise<void> => {
+    if (!requested(index, trackKey) || ctx === null || options.fetchAudio === undefined) return
+    if (playingTracks[index] === trackKey) {
+      applyGainTarget(index, 1, durationMs)
+      return
+    }
+    const revision = revisions[index]
+    const buffer = await loadBuffer(trackKey).catch(() => null)
+    if (revisions[index] !== revision) return
+    if (!requested(index, trackKey) || playingTracks[index] === trackKey || ctx === null) return
+    if (buffer === null) {
+      applyGainTarget(index, 0, durationMs)
+      retireSource(index, durationMs)
+      activeTracks[index] = null
+      return
+    }
+    retireSource(index, durationMs)
     const node = ensureGainNode(index)
     if (node === undefined) return
     const source = ctx.createBufferSource()
@@ -194,9 +265,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     source.connect(node)
     source.start(0)
     sources[index] = source
-    if (enabled[index] && !interrupted) {
-      applyGainTarget(index, 1, fadeMs)
-    }
+    playingTracks[index] = trackKey
+    applyGainTarget(index, 1, durationMs)
   }
 
   const unlock = async (): Promise<boolean> => {
@@ -204,6 +274,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     try {
       if (ctx === null) ctx = createCtx()
       if (ctx.state === 'suspended') await ctx.resume()
+      if (disposed || ctx.state === 'closed') return false
       unlocked = true
       for (let i = 0; i < BUS_COUNT; i++) {
         ensureGainNode(i)
@@ -222,19 +293,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     if (disposed) return
     const bus = cueToBus(kind)
     const index = busIndex(bus)
-    const previous = activeTracks[index]
     activeTracks[index] = trackKey
     if (trackKey === null) {
       applyGainTarget(index, 0, fadeMs)
-      stopSource(index)
+      retireSource(index, fadeMs)
       return
     }
-    if (previous === trackKey) {
-      if (enabled[index] && !interrupted && unlocked) applyGainTarget(index, 1, fadeMs)
-      return
-    }
-    if (!unlocked || !enabled[index] || interrupted) return
-    applyGainTarget(index, 0, fadeMs)
+    if (!requested(index, trackKey)) return
     await startTrackIfReady(index, trackKey)
   }
 
@@ -247,18 +312,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
       return
     }
     const track = activeTracks[index]
-    if (unlocked && !interrupted && track !== null && track !== undefined) {
-      if (sources[index] === undefined) {
-        void startTrackIfReady(index, track)
-      } else {
-        applyGainTarget(index, 1, fadeMs)
-      }
-    }
+    if (track !== null && track !== undefined) void startTrackIfReady(index, track)
   }
 
   const pauseForInterrupt = (): void => {
     if (disposed) return
     interrupted = true
+    for (const node of retiring.values()) rampNode(ctx, node, 0, interruptFadeMs)
     for (let i = 0; i < BUS_COUNT; i++) {
       applyGainTarget(i, 0, interruptFadeMs)
     }
@@ -269,14 +329,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     interrupted = false
     if (!unlocked) return
     for (let i = 0; i < BUS_COUNT; i++) {
-      if (enabled[i] && activeTracks[i] !== null) {
-        if (sources[i] === undefined) {
-          const track = activeTracks[i]
-          if (track !== null && track !== undefined) void startTrackIfReady(i, track)
-        } else {
-          applyGainTarget(i, 1, interruptFadeMs)
-        }
-      }
+      const track = activeTracks[i]
+      if (track !== null && track !== undefined) void startTrackIfReady(i, track, interruptFadeMs)
     }
   }
 
@@ -301,6 +355,12 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
       enabled[i] = false
       activeTracks[i] = null
     }
+    for (const [source, node] of retiring) {
+      source.onended = null
+      source.disconnect?.()
+      node.disconnect?.()
+    }
+    retiring.clear()
     bufferCache.clear()
     inflight.clear()
     resetEnvelopes()
@@ -326,6 +386,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     getActiveTrack: (bus) => activeTracks[busIndex(bus)] ?? null,
     getGain: (bus) => getEnvelopeGain(busIndex(bus)),
     getLoadedTrackCount: () => bufferCache.size,
+    invalidateTrack,
     pauseForInterrupt,
     resumeFromInterrupt,
     step,

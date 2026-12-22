@@ -149,6 +149,9 @@ function parseKeyValues(raw: RawText, errors: CompileError[]): Map<string, { val
       while (i < text.length && text.charAt(i) !== ' ' && text.charAt(i) !== '\t') i++
       value = text.slice(start, i)
     }
+    if (key === 'pulse' && result.has(key)) {
+      errors.push({ code: 'scene-params', message: 'duplicate pulse parameter', pos: posAt(keyStart) })
+    }
     result.set(key, { value, pos: valuePos })
   }
   return result
@@ -407,7 +410,7 @@ class ChapterCompiler {
     }
   }
 
-  compileSceneParams(params: RawText, firstBlock: number): Scene {
+  compileSceneParams(params: RawText, firstBlock: number): { scene: Scene; pulse: boolean } {
     const kv = parseKeyValues(params, this.errors)
     const idEntry = kv.get('id')
     let id = ''
@@ -473,7 +476,11 @@ class ChapterCompiler {
     if (ambienceEntry !== undefined && ambienceEntry.value.length > 0) {
       scene.ambience = this.internString(ambienceEntry.value)
     }
-    return scene
+    const pulse = kv.get('pulse')
+    if (pulse !== undefined && pulse.value !== 'true' && pulse.value !== 'false') {
+      this.errors.push({ code: 'scene-params', message: 'pulse must be true or false', pos: pulse.pos })
+    }
+    return { scene, pulse: pulse?.value === 'true' }
   }
 
   run(parsedScenes: ChapterParseResult): CompileChapterResult {
@@ -485,7 +492,7 @@ class ChapterCompiler {
       for (const child of fileNode.children) {
         if (child.kind === 'scene') {
           const firstBlock = this.blocks.length
-          const scene = this.compileSceneParams(child.params, firstBlock)
+          const { scene, pulse } = this.compileSceneParams(child.params, firstBlock)
           if (scene.id.length > 0) this.scenePos.set(scene.id, child.pos)
           this.lowerBlocks(child.children, 'p', false, false, scene.themes, this.blocks, true)
           scene.blockCount = this.blocks.length - firstBlock
@@ -493,6 +500,9 @@ class ChapterCompiler {
           const moodText = this.strings[scene.mood] ?? ''
           if (moodText.length > 0) this.cues.push({ kind: 'mood', block: firstBlock, value: scene.mood })
           if (scene.ambience !== undefined) this.cues.push({ kind: 'ambience', block: firstBlock, value: scene.ambience })
+          if (pulse && scene.blockCount > 0) {
+            this.cues.push({ kind: 'pulse', block: firstBlock, value: this.internString('true') })
+          }
         } else {
           this.lowerBlocks([child], 'p', false, false, 0, this.blocks, true)
         }

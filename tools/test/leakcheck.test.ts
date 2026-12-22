@@ -54,6 +54,17 @@ describe('encrypted fixture checks', () => {
     expect(check().errors).toHaveLength(1)
   })
 
+  it('requires a matching manifest in the PWA pack directory and scans the shell too', () => {
+    mkdirSync(join(dir, 'packs'))
+    writeFileSync(join(dir, 'manifest.json'), '{}')
+    writeFileSync(join(dir, 'packs', 'a'.repeat(26) + '.bin'), 'data')
+    expect(scanDirectory(dir, [marker], true).errors).toContain('Missing encrypted fixture manifest or pack')
+    writeFileSync(join(dir, 'packs', 'manifest.json'), '{}')
+    expect(scanDirectory(dir, [marker], true).errors).toEqual([])
+    writeFileSync(join(dir, 'sw.js'), marker)
+    expect(scanDirectory(dir, [marker], true).errors).toEqual([expect.stringContaining('Plaintext in output')])
+  })
+
   it('scans all channel trees and gzip without logging text or names', () => {
     mkdirSync(join(dir, 'ios'))
     mkdirSync(join(dir, 'android'))

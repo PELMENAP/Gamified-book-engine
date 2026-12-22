@@ -48,6 +48,14 @@
       "imports": ["@gbe/format", "@gbe/core", "@gbe/platform", "@gbe/reader-dom", "@gbe/audio", "@gbe/shell", "vite"],
       "forbid": ["capacitor"]
     },
+    "apps/mobile": {
+      "imports": ["@gbe/compiler/mobile", "node:*", "vite", "@capacitor/cli"],
+      "forbid": ["dom", "storage"]
+    },
+    "apps/mobile/src": {
+      "imports": ["@gbe/pwa/*", "@gbe/core", "@gbe/platform", "@gbe/format", "@gbe/crypto", "@capacitor/*", "@aparajita/capacitor-secure-storage"],
+      "forbid": []
+    },
     "apps/studio": {
       "imports": ["@gbe/format", "@gbe/core", "@gbe/compiler", "node:*", "vite"],
       "forbid": ["capacitor", "storage"]
@@ -57,7 +65,7 @@
       "forbid": ["capacitor", "storage"]
     },
     "tools": {
-      "imports": ["node:*", "vitest", "fast-check", "playwright", "@axe-core/playwright"],
+      "imports": ["node:*", "vitest", "fast-check", "playwright", "@axe-core/playwright", "vite", "workbox-build"],
       "forbid": ["dom"]
     }
   },

@@ -21,7 +21,11 @@
     "probe": "pnpm --filter @gbe/probe dev",
     "pwa": "pnpm --filter @gbe/pwa dev",
     "studio": "pnpm --filter @gbe/studio dev",
+    "studio:demo": "pnpm --filter @gbe/studio dev:demo",
+    "mobile:android": "pnpm --filter @gbe/mobile build:android",
+    "mobile:ios": "pnpm --filter @gbe/mobile build:ios",
     "bench:pwa": "node tools/bench-pwa.ts",
+    "check:offline": "node tools/check-offline.ts",
     "check:a11y": "node tools/check-a11y.ts"
   },
   "devDependencies": {
@@ -32,6 +36,7 @@
     "playwright": "1.66.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "workbox-build": "7.4.1"
   }
 }

@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { chromium } from 'playwright'
 import type { Page } from 'playwright'
 import { startServer, stopServer } from './lib/static-server.ts'
+import { activateFixture } from './lib/activate-fixture.ts'
 
 interface ScreenCheckResult {
   screen: string
@@ -17,7 +18,7 @@ const MIN_TARGET_PX = 44
 const CHECK_TARGETS_SCRIPT = `
 (() => {
   const d = globalThis.document;
-  const items = Array.from(d.querySelectorAll('button, select, label.gbe-file-label'));
+  const items = Array.from(d.querySelectorAll('button, select, input:not([type="file"]), label.gbe-file-label'));
   const small = [];
   for (const el of items) {
     const rect = el.getBoundingClientRect();
@@ -80,9 +81,11 @@ export async function runA11yCheck(dir = 'dist/pwa'): Promise<void> {
     })
     await page.addInitScript(INIT_CSP_SCRIPT)
     await page.goto(url, { waitUntil: 'load' })
-    await page.locator('.gbe-card').waitFor({ state: 'visible' })
-
     const results: ScreenCheckResult[] = []
+    await page.getByLabel('Код активации', { exact: true }).waitFor()
+    results.push(await inspectScreen(page, 'activation'))
+    await activateFixture(page)
+    await page.locator('.gbe-card').waitFor({ state: 'visible' })
     results.push(await inspectScreen(page, 'disclosure'))
 
     await page.keyboard.press('Tab')
@@ -133,7 +136,7 @@ export async function runA11yCheck(dir = 'dist/pwa'): Promise<void> {
     if (consoleErrors.length > 0) errors.push(`console errors: ${consoleErrors.join('; ')}`)
     if (pageErrors.length > 0) errors.push(`page errors: ${pageErrors.join('; ')}`)
     if (errors.length > 0) throw new Error(errors.join('\n'))
-    console.log('a11y: ok (0 violations across 6 screens, landmarks + live region ok, keyboard reachable, targets >= 44px, 0 CSP/console errors)')
+    console.log(`a11y: ok (0 violations across ${results.length} screens, landmarks + live region ok, keyboard reachable, targets >= 44px, 0 CSP/console errors)`)
   } finally {
     if (browser !== null) await browser.close()
     await stopServer(server)

@@ -193,6 +193,7 @@ body {
 }
 
 .gbe-button,
+.gbe-code-input,
 .gbe-select {
   min-height: 44px;
   min-width: 44px;
@@ -205,7 +206,16 @@ body {
   cursor: pointer;
 }
 
-.gbe-button-primary {
+.gbe-code-input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  font-family: monospace;
+  cursor: text;
+}
+
+.gbe-button-primary,
+.gbe-activate {
   background: var(--gbe-accent);
   color: var(--gbe-accent-fg);
   border-color: var(--gbe-accent);
@@ -324,6 +334,12 @@ body {
 }
 
 .gbe-dialog {
+  color: var(--gbe-fg);
+  background: var(--gbe-surface);
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
   border-width: 2px;
   border-color: var(--gbe-accent);
 }
@@ -341,6 +357,9 @@ body {
 }
 
 .gbe-button:focus-visible,
+.gbe-code-block:focus-visible,
+.gbe-title:focus-visible,
+.gbe-code-input:focus-visible,
 .gbe-select:focus-visible,
 .gbe-deck-button:focus-visible,
 .gbe-reader:focus-visible,
@@ -351,6 +370,29 @@ body {
 
 .gbe-reader {
   min-height: 50vh;
+}
+
+.gbe-sound-caption:not([hidden]) {
+  display: block;
+  margin-block: 0.5rem;
+  font: 0.875rem/1.5 system-ui, sans-serif;
+  color: var(--gbe-muted);
+  overflow-wrap: anywhere;
+}
+
+.gbe-vslot {
+  display: flow-root;
+}
+
+.gbe-vslot:empty {
+  min-block-size: 5.5em;
+  min-block-size: calc(3lh + 1.15rem);
+}
+
+.gbe-vslot-spacer {
+  display: block;
+  pointer-events: none;
+  overflow: hidden;
 }
 
 .gbe-block {
@@ -382,8 +424,41 @@ body {
 }
 
 .gbe-ghost {
+  display: block;
+  margin-block-start: 0.4em;
+  border-inline-start: 0.12em solid currentColor;
+  padding-inline-start: 0.8em;
   opacity: 0.75;
   font-style: italic;
+}
+
+.gbe-versions {
+  margin-block: 2rem;
+  padding-block: 1rem;
+  border-block-start: 1px solid currentColor;
+}
+
+.gbe-versions summary {
+  padding-block: 0.75rem;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+
+.gbe-versions :is(select, textarea) {
+  font: inherit;
+  color: inherit;
+  background-color: inherit;
+  display: block;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  margin-block: 0.6em;
+}
+
+.gbe-versions textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 6rem;
+  overflow-wrap: anywhere;
 }
 
 .gbe-tempo .gbe-w {

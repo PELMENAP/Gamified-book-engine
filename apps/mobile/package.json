@@ -1,0 +1,33 @@
+{
+  "name": "@gbe/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "probe:android": "node probe.ts android",
+    "probe:ios": "node probe.ts ios",
+    "build:android": "node build.ts android",
+    "build:ios": "node build.ts ios",
+    "sync:android": "node native.ts android",
+    "sync:ios": "node native.ts ios"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-secure-storage": "8.0.1",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/share": "8.0.3",
+    "@gbe/core": "workspace:*",
+    "@gbe/crypto": "workspace:*",
+    "@gbe/format": "workspace:*",
+    "@gbe/platform": "workspace:*",
+    "@gbe/pwa": "workspace:*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1",
+    "@gbe/compiler": "workspace:*"
+  }
+}

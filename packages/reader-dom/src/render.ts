@@ -91,6 +91,7 @@ function buildBlockElement(
 
   for (let i = 0; i < block.runCount; i++) {
     const run = runs[block.runStart + i]
+    if (run?.tempo) el.classList.add('gbe-has-tempo')
     if (run !== undefined) el.appendChild(buildRunNode(doc, run, screenReaderMode))
   }
   return el
@@ -109,6 +110,21 @@ export function renderChapter(
 
   const blocks: HTMLElement[] = []
   const slots: HTMLElement[] = []
+  let destroyed = false
+  const heights = new Float32Array(virtualized ? resolved.blockCount : 0)
+  const Resize = doc.defaultView?.ResizeObserver ?? globalThis.ResizeObserver
+  const sizes = virtualized && typeof Resize === 'function' && typeof doc.createElementNS === 'function'
+    ? new Resize(entries => {
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i]
+        if (!entry) continue
+        const index = Number(entry.target.getAttribute('data-block-index'))
+        if (slots[index] !== entry.target || blocks[index]?.parentNode !== entry.target) continue
+        const height = entry.contentRect.height
+        if (height > 0 && Number.isFinite(height)) heights[index] = height
+      }
+    })
+    : null
   const blockIds: string[] = []
   const elementById = new Map<string, HTMLElement>()
   const appliedClasses = new Set<string>()
@@ -133,7 +149,8 @@ export function renderChapter(
       slots.push(slot)
       if (i <= windowRadius) {
         slot.appendChild(el)
-      }
+        sizes?.observe(slot)
+      } else slot.setAttribute('aria-hidden', 'true')
       fragment.appendChild(slot)
     } else {
       fragment.appendChild(el)
@@ -159,22 +176,57 @@ export function renderChapter(
   }
   applyRootClasses(resolved.rootClasses)
 
+  const release = (index: number): void => {
+    const slot = slots[index]
+    if (!slot) return
+    sizes?.unobserve(slot)
+    slot.setAttribute('aria-hidden', 'true')
+    const height = heights[index] ?? 0
+    if (height <= 0) {
+      slot.replaceChildren()
+      return
+    }
+    const spacer = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    spacer.setAttribute('class', 'gbe-vslot-spacer')
+    spacer.setAttribute('focusable', 'false')
+    spacer.setAttribute('width', '1')
+    spacer.setAttribute('height', String(height))
+    slot.replaceChildren(spacer)
+  }
+
+  let retained = -1
+  const holdsFocus = (index: number): boolean => {
+    const active = doc.activeElement
+    return !!active && slots[index]?.contains(active) === true
+  }
+
   const mountWindow = (centerIndex: number): void => {
-    if (!virtualized || blocks.length === 0) return
+    if (destroyed || !virtualized || blocks.length === 0 || !Number.isInteger(centerIndex)) return
     const clamped = centerIndex < 0 ? 0 : centerIndex >= blocks.length ? blocks.length - 1 : centerIndex
     const nextStart = Math.max(0, clamped - windowRadius)
     const nextEnd = Math.min(blocks.length, clamped + windowRadius + 1)
     if (nextStart === mountedStart && nextEnd === mountedEnd) return
 
+    if (retained >= 0 && !holdsFocus(retained)) {
+      release(retained)
+      retained = -1
+    }
     for (let i = mountedStart; i < mountedEnd; i++) {
-      if (i < nextStart || i >= nextEnd) slots[i]?.replaceChildren()
+      if (i >= nextStart && i < nextEnd) continue
+      if (holdsFocus(i)) retained = i
+      else release(i)
     }
     for (let i = nextStart; i < nextEnd; i++) {
       const slot = slots[i]
       const blockEl = blocks[i]
       if (slot !== undefined && blockEl !== undefined && (i < mountedStart || i >= mountedEnd)) {
-        slot.replaceChildren()
-        slot.appendChild(blockEl)
+        if (i === retained) {
+          retained = -1
+          continue
+        }
+        slot.removeAttribute('aria-hidden')
+        slot.replaceChildren(blockEl)
+        sizes?.observe(slot)
       }
     }
     mountedStart = nextStart
@@ -182,6 +234,9 @@ export function renderChapter(
   }
 
   const destroy = (): void => {
+    if (destroyed) return
+    destroyed = true
+    sizes?.disconnect()
     for (const prev of appliedClasses) container.classList.remove(prev)
     appliedClasses.clear()
     container.replaceChildren()

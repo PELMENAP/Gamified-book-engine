@@ -19,25 +19,35 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 | `packages/compiler/src/cli-ids.ts` | `runBookIdsCli`: standalone `node packages/compiler/src/cli-ids.ts [bookDir] [--check]` entry (`book:ids`) |
 | `packages/compiler/src/expr.ts` | `parseExpr`, `printExprAst`, `formatExprError`, `positionAtOffset`, `ExprAst`, `ExprError` |
 | `packages/compiler/src/expr-compile.ts` | `compileExpr`, `compileExprAst`, `createExprSymbols`, `evaluateExprAst`, `ExprSymbols` |
-| `packages/compiler/src/glossary.ts` | `createGlossaryTable`, `resolveGlossaryRef`, `selectGlossaryStageIndex`, `formatGlossaryDisplay`, `toResolvedGlossaryTable` |
+| `packages/compiler/src/glossary.ts` | `createGlossaryTable`, `resolveGlossaryRef`, `selectGlossaryStageIndex`, `formatGlossaryDisplay`, `toResolvedGlossaryTable`, `chapterGlossary` |
 | `packages/compiler/src/layer-parser.ts` | `parseLayerBmd`, `formatLayerError`, `LayerFileNode`, `LayerOpNode`, `LayerError` |
 | `packages/compiler/src/merge.ts` | `compileChapter`, `compileParsedChapter`, `formatCompileError`, `CompileChapterInput`, `CompileChapterResult`, `CompileError` |
 | `packages/compiler/src/locks.ts` | `compileEncryptedChapter` extracts each `CompiledLock` from the AST before lowering the main chapter |
+| `packages/compiler/src/interrogations.ts` | `extractInterrogation` parses questions and effects. `lintInterrogations` compares visible law outcomes after the choice and in the finale |
+| `packages/compiler/src/portrait.ts` | `extractPortraitFiles`, `extractPortrait`, `PortraitSource` and `compilePortrait` validate authored claims and the encrypted theme index |
 | `packages/compiler/src/ir-codec.ts` | `encodeCompiledChapter`, `decodeCompiledChapter`: deterministic JSON IR codec under `IR_FORMAT = 1` |
 | `packages/compiler/src/lint-types.ts` | `LintDiagnostic`, `ChapterSourceMap`, `CardCostEntry`, `MatrixStats`, `ChapterLintReport`, `BookLintReport`, `formatLintDiagnostic` |
 | `packages/compiler/src/lint-text.ts` | `checkPunctuation`, `checkResolvedVariant`, `countWordsInText`, `textOfResolvedBlock` |
 | `packages/compiler/src/lint-matrix.ts` | `runMatrixLint`, `MAX_MATRIX_VARIANTS` (4096): global matrix and card word-cost report |
 | `packages/compiler/src/lint-local.ts` | `runLocalLint`: exhaustive (`<= 8` predicates) and pairwise (`> 8`) local predicate checks |
-| `packages/compiler/src/lint-dataflow.ts` | `runDataflowLint`: cross-chapter `seen.*`/`fact.*` reads, fallbacks, sensitive-theme checks |
+| `packages/compiler/src/lint-dataflow.ts` | `runDataflowLint` checks cross-chapter reads, fallbacks and sensitive themes. `lintCopyReactions` caps authored reactions at three per book. |
 | `packages/compiler/src/lint.ts` | `lintChapter`, `lintBook`: aggregates matrix, local, dataflow and card coverage reports |
 | `packages/compiler/src/text-output.ts` | `buildSnapshot`, `renderChapterText`: validated snapshot builder and plain-text renderer |
-| `packages/compiler/src/pipeline.ts` | `runChapterPipeline` parses, merges, validates, lints and builds. `compileEncryptedBook` collects each declared chapter and its lock payloads in reading order |
-| `packages/compiler/src/cli.ts` | `runBookCli`: unified `book` CLI for ids, lint, text, encrypted channel builds and codes |
+| `packages/compiler/src/translations.ts` | `translationBlocks`, `translationSourceHash`, `loadChapterTranslations` and `serializeTranslations` handle [localized runs](../formats/translations.md) |
+| `packages/compiler/src/translation-template.ts` | `runTranslationCli` writes new templates with chapter, layer and print-only blocks in one private file per chapter |
+| `packages/compiler/src/pipeline.ts` | `runChapterPipeline` compiles one chapter. `compileEncryptedBook` processes the declared chapter order. `previewDemo` opens local flat scenes in memory |
+| `packages/compiler/src/cli.ts` | `runBookCli` dispatches IDs, translation templates, lint, text, static editions, encrypted builds and activation codes |
+| `packages/compiler/src/editions.ts` | `selectEditionLocale`, `compileEdition`, `runEditionCli` and `StaticEdition` select one canonical text with localized title, snapshot and translated runs in declared chapter order |
+| `packages/compiler/src/static-chapter.ts` | `compileStaticChapter` selects print alternatives. `compilePrintTranslations` lowers their paragraphs in a separate string table. `missingPrintReplacement` detects alternatives hidden by the canonical snapshot |
+| `packages/compiler/src/epub.ts`, `packages/compiler/src/archive.ts` | `renderEpub` creates an EPUB archive from the selected paragraphs |
+| `packages/compiler/src/typst.ts` | `renderTypst` produces printable source from the same canonical paragraph model |
+| `packages/compiler/src/mobile.ts` | `buildMobileFixture` prepares paid test assets. `buildMobileIapFixture` provides distinct preview and full packs and split keys with a common public signing pin |
+| `packages/compiler/src/release.ts` | `runReleaseCli` orchestrates local [test releases](../release.md) with an optional locale for the two static outputs |
 | `packages/compiler/src/codes.ts` | `runCodesCli`, `issueTestCodes`: grouped sales export, encrypted ledger and one static activation file per code |
 | `packages/compiler/src/chapter-meta.ts` | `chapterMeta` shares reader metadata between JSON export and encryption |
 | `packages/compiler/src/test-keys.ts` | `testKeyDirectory`, `loadOrCreateTestKeys`, `loadExistingTestKeys`: local test keys scoped to book and edition, never distributed |
-| `packages/compiler/src/encrypt.ts` | `buildTestChannel`, `verifyTestWebBuild`: channel profiles, encrypted packs, keyring, signed manifest and separate public JWK for app embedding |
-| `packages/compiler/src/export-json.ts` | `exportChapterJson`: standalone CLI exporting compiled IR JSON and `meta.json` for `apps/pwa` |
+| `packages/compiler/src/encrypt.ts` | `buildTestChannel` and `verifyTestWebBuild` manage test builds. `buildIapFiles` signs both editions in memory for mobile fixtures |
+| `packages/compiler/src/export-json.ts` | `exportChapterJson` exports plaintext IR and metadata for standalone fixtures |
 | `packages/compiler/src/previews.ts` | `validateCardPreviews`, `formatCardCostReport`, `formatPreviewError`: preview checks and cost summary |
 | `packages/compiler/src/index.ts` | The only public surface of the package |
 | `packages/compiler/test/golden/` | `*.bmd` inputs and `*.ast.json` dumps; `GOLDEN_UPDATE=1` rewrites the dumps |
@@ -74,8 +84,12 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - The first colon ends the span header; everything after it is literal, including a leading space or punctuation.
 - Only `alt` and `decay` trim: each variant loses spaces and tabs at both ends; a `|` inside another span kind is text.
 - Whitespace between `@name` and the line, and between the text and `^id`, is a separator and not part of any text node.
-- The parser checks `::interrogation`, `::lock`, `::recap`, `::portrait`, `::print` syntactically. Only the encrypted book build extracts protected payloads.
+- The parser checks container syntax. Encrypted builds isolate locks. [Static editions](../editions.md) substitute authored print blocks before selecting the canonical text.
+- Translation templates derive ordinary blocks from the encrypted chapter compiler. Print sources use the same replacement placement rules as static editions and omit unpaired interactive passages. Only print replacement paragraphs enter the supplementary template section. Their translations stay out of interactive decks. Static lint reports stale and missing translations by block.
+- [Interrogations](../formats/reader-meta.md#interrogations) are direct scene children. The chapter retains an empty anchor and the encrypted deck carries all choices and effects.
+- [Portraits](../formats/reader-meta.md#portrait) use scoped statistics. The build rejects sensitive-theme reproaches using the explicit marker and `DEFAULT_REPROACH_PATTERNS`.
 - `::scene` needs parameters; `::core`, `::optional`, `::end` take none; `::recap`, `::portrait`, `::print` may have them.
+- `compileParsedChapter` accepts one optional scene parameter `pulse=true` or `pulse=false`. The enabled form emits a [pulse cue](../formats/ir.md#nested-records) for the first block of a nonempty scene.
 - `BLOCK_ID_PATTERN` from `@gbe/format` decides whether an id is well formed; a duplicate is reported at its second use.
 - The lexer never throws; the parser collects every error, sorted by position, and still returns a tree.
 - YAML validators reject unknown keys on schema objects and report `file`, `line`, `col`, `path` and `code` on every failure.
@@ -88,10 +102,14 @@ Root: `packages/compiler/src`. Package: `@gbe/compiler`. Tests: `packages/compil
 - `parseLayerBmd` keeps `parseBmd` scene goldens untouched, infers omitted `layer=` from filename then `when`, and defaults `priority` to `0`.
 - `compileChapter` sets `exprs[0] = OP_TRUE`, resolves `{w word.form}` via `GlossaryTable`, and rejects missing targets, `core` removal/non-`core` replace, `time` on `core`, and conflicts.
 - `createGlossaryTable` sorts words and form keys ascending, requires `nom` for bare `{w word}`, rejects duplicates, and builds stage templates without regex backtracking.
+- `chapterGlossary` selects each referenced word's display stage for the encrypted [reader metadata](../formats/reader-meta.md). Terms used only inside locks stay out of the regular deck.
 - `runChapterPipeline` skips `notes/` and splits 1-dot scene files from multi-dot layer files. Standalone encrypted previews reject locks.
 - `compileEncryptedChapter` accepts scene locks directly or under `::optional`. It requires a book-unique id, hint id, quoted answers and paragraphs with permanent ids. It omits print-only passages and rejects nested locks, core locks and layer edits to protected blocks.
 - Each payload uses an independent compiler, string table and expression table. The regular IR keeps a single empty `lock` block at the first protected id. Lint checks the payload separately and permits scenes made entirely of placeholders.
+- `compileEncryptedBook` combines neutral examples from `previews/*.bmd` with the current chapter's lint costs in [encrypted card hints](../formats/reader-meta.md#card-hints).
 - `book build --target=encrypt --channel=web --test-keys` requires explicit test mode. Profiles select full editions with downloaded web packs and bundled mobile packs.
+- IAP samples require at least one complete chapter and must leave at least one chapter outside the sample. References into later chapters are rejected even inside locks.
+- The sample has its own chapter order, block index and [pack scope](../formats/pack.md#bundled-preview). It carries no portrait.
 - Books with locks require `--lock-iterations=<n>` in 1..5,000,000. The author supplies the count measured on the target device.
 - Manifest order is one `chapter:<id>` IR and `deck:<id>` metadata pair per chapter followed by all `lock:<lockId>` packs. Only regular pairs have keyring entries. Only decks with protected content include [lock records](../formats/locks.md).
 - The signed assets include the keyring and channel configuration. The app pins the public JWK locally before accepting downloads.

@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import { abs } from './repo.ts'
+import { activateFixture } from './activate-fixture.ts'
 import { startServer, stopServer } from './static-server.ts'
 
 export interface ReaderStorage {
@@ -83,6 +84,7 @@ export async function readFixtureStorage(fragments: readonly string[]): Promise<
     try {
       const page = await browser.newPage()
       await page.goto(url)
+      await activateFixture(page)
       await page.locator('.gbe-button-primary').click()
       const blocks = page.locator('.gbe-block')
       await blocks.first().waitFor({ state: 'visible' })

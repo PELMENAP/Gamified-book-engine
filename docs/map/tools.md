@@ -15,6 +15,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 | `pnpm check:budget` | `tools/budget.ts` | gzip JS of `dist/pwa` over `tools/budgets.json` |
 | `pnpm bench:pwa` | `tools/bench-pwa.ts` | Playwright Chromium errors, CSP violations, position reload check, or missing `dist/pwa` |
 | `pnpm check:a11y` | `tools/check-a11y.ts` | axe violations, missing landmarks/live region, targets < 44 px, keyboard, CSP or console errors |
+| `pnpm check:offline` | `tools/check-offline.ts` | activation, offline reload, fallback, update or privacy failure |
 
 ## Data
 
@@ -35,15 +36,24 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 ## Encrypted web fixture
 
 1. Install the headless browser with `pnpm exec playwright install chromium`.
-2. Build the unencrypted reader with `pnpm --filter @gbe/pwa build`.
+2. Build the encrypted reader with `pnpm --filter @gbe/pwa build`.
 3. Build the channel with `pnpm book build --target=encrypt --book=packages/compiler/test/fixtures --channel=web --test-keys`.
-4. Run `pnpm check:leaks dist/web --fixture --reader` to check only the public compiler fixture, without reading private book paths.
+4. Run `pnpm check:offline` with the isolated fixture and a new signed content version.
+5. Run `pnpm check:leaks dist/web dist/pwa --fixture --reader` for the public fixture without reading private book paths.
 
 - `--fixture` uses `.bmd` fragments from `packages/compiler/test/fixtures/parts` and requires a nonempty manifest and pack.
 - `--reader` runs `readFixtureStorage` in `tools/lib/reader-storage.ts` against `dist/pwa` in a fresh Chromium session.
 - Returning from the chapter must produce a save with a position. `collectStorage` reads IndexedDB and Cache Storage in memory. An empty cache is valid.
 - CI adds `--include-book` to check the same outputs and storage against the private sources available in the checkout.
-- The unencrypted fixture in `dist/pwa` exercises saving. Only `dist/web` is checked for fixture plaintext in build files.
+- `tools/pwa-build.ts` builds the Vite shell and generates the Workbox worker. The worker precaches HTML, CSS, JS and the explicit list of installation files from [the PWA](pwa.md).
+- The dev server and shell build share the same five installation files. Keep `install/reader.webmanifest` as `application/manifest+json` and the four icons as `image/png` on static hosting. Installation launches the origin root without a chapter, trace or activation code.
+- Optional `GBE_WEB_AUDIO_DIR` points to a dedicated directory, absolute or relative to the repository. Accept 1–64 regular MP3 files, each up to 8 MiB and 120 s, up to 64 MiB total.
+- Files use the scene track ID plus `.mp3`. The ID is 1–128 ASCII letters, digits, underscores, hyphens or dots, without a leading dot. Links, extra files and malformed frames fail the build.
+- `tools/pwa-build.ts` strips [ID3](https://id3.org/id3v2.4.0-structure) tags and checks [MPEG-1 Layer III frames](https://www.datavoyage.com/mpgscript/mpeghdr.htm) at 32, 44.1 or 48 kHz.
+- Only the SHA-256 of each track ID, the MP3 content hash and size enter the Vite catalog. The worker skips `audio/`. The activated reader requests an individual file by hash on demand.
+- `tools/lib/pwa-fixture.ts` provides `preparePwaFixture`, `pwaFixtureRoot` and `pwaSalesPath`. The PWA uses separate local test keys and one reusable test code.
+- `tools/lib/activate-fixture.ts` uses `activateFixture` to submit the test code without printing it. The benchmark times a page load after activation.
+- The scanner checks each build tree, accepting a manifest and opaque pack together at its root or in its packs directory.
 - `tools/test/leakcheck.test.ts` covers missing inputs, plaintext in files, gzip, mobile channels, database records and cached responses.
 
 ## Invariants

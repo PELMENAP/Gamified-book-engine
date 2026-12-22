@@ -1,0 +1,58 @@
+.gbe-exchange {
+  margin-block: 1rem;
+  padding-inline: 0.9rem;
+  border: 1px solid var(--gbe-border);
+  border-radius: 0.65rem;
+  background: var(--gbe-surface);
+  color: var(--gbe-fg);
+  overflow-wrap: anywhere;
+}
+
+.gbe-exchange > section {
+  padding-block: 0.85rem;
+  border-block-start: 1px solid var(--gbe-border);
+}
+
+.gbe-exchange h3,
+.gbe-exchange h4 {
+  margin-block: 0.45em;
+}
+
+.gbe-exchange dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.45em 0.7em;
+  padding: 0.75em;
+  background-color: var(--gbe-bg);
+  border-inline-start: 0.2em solid var(--gbe-accent);
+}
+
+.gbe-exchange dt {
+  font-weight: bold;
+}
+
+.gbe-exchange dd {
+  margin: 0;
+}
+
+.gbe-exchange :is(select, textarea) {
+  border: 1px solid var(--gbe-border);
+  border-radius: 0.4rem;
+  padding: 0.45rem;
+}
+
+.gbe-exchange :focus-visible {
+  outline: 3px solid var(--gbe-accent);
+  outline-offset: 3px;
+}
+
+.gbe-exchange [role="status"] {
+  color: var(--gbe-muted);
+  margin-block: 0.5rem;
+}
+
+@media (max-width: 24rem) {
+  .gbe-exchange dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

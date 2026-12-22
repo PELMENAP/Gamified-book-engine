@@ -1,0 +1,11 @@
+.gbe-install-progress {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.875rem;
+  accent-color: var(--gbe-accent);
+  margin-block: 0.75rem;
+}
+
+.gbe-install-progress + .gbe-note {
+  font-variant-numeric: tabular-nums;
+}

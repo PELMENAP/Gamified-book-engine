@@ -14,6 +14,10 @@ Root: `packages/format/src`. Package: `@gbe/format`. Tests: `packages/format/tes
 | `packages/format/src/manifest.ts` | `Manifest`, `PackEntry`, `SignedManifest`, `MANIFEST_FORMAT` |
 | `packages/format/src/trace.ts` | `TraceCode`, `SceneCode`, `TRACE_MAX_BYTES`, `TRACE_FLAG_*` |
 | `packages/format/src/book.ts` | Source YAML: `BookMeta`, `DeckSource`, `CardSource`, `LawSource`, `GlossaryEntry`, `EditionSource`, `TombstonesFile`, `ChannelConfig` |
+| `packages/format/src/book.ts` | `READER_META_FORMAT` for encrypted reader metadata |
+| `packages/format/src/card-hints.ts` | `ReaderCardHint`, `ReaderCardCost`, `MAX_CARD_PREVIEW_LENGTH` and `decodeReaderCardHints` define the chapter's card examples and costs |
+| `packages/format/src/interrogation.ts` | `Interrogation`, `InterrogationAnswer` and `isInterrogations` validate optional encrypted deck entries and law references |
+| `packages/format/src/portrait.ts` | `PortraitClaim`, `ReaderPortrait`, `isReaderPortrait`, `PORTRAIT_STATS` and `PORTRAIT_OPERATORS` constrain thematic claims and scoped placeholders |
 
 ## Invariants
 

@@ -1,8 +1,9 @@
-import type { Pace, ReaderSettings } from '@gbe/format'
+import type { BlockId, Pace, ReaderSettings } from '@gbe/format'
 import type { RenderedChapter } from './render.ts'
 
 export interface PacingState {
   effectivePace: Pace
+  flowStart?: number
   revealedBlocks: number
   totalBlocks: number
   tempoActive: boolean
@@ -14,6 +15,9 @@ export interface PacingControllerOptions {
   rendered: RenderedChapter
   readerSetting: ReaderSettings['pacing']
   scenePace: Pace
+  blockPaces?: readonly Pace[]
+  initialBlockId?: BlockId | null
+  initialTempoWords?: number
   reducedMotion?: boolean
   doc?: Document
   onStateChange?: (state: PacingState) => void
@@ -23,6 +27,7 @@ export interface PacingController {
   getState(): PacingState
   advance(): boolean
   retreat(): boolean
+  setVisibleRange(first: number, last: number): void
   setReaderSetting(setting: ReaderSettings['pacing']): void
   bindInputs(target: EventTarget): () => void
 }
@@ -33,6 +38,7 @@ interface TempoSpanWords {
 }
 
 const SWIPE_THRESHOLD_PX = 36
+const NO_TEMPO: readonly TempoSpanWords[] = []
 
 export function resolveEffectivePace(readerSetting: ReaderSettings['pacing'], scenePace: Pace): Pace {
   if (readerSetting === 'flow') return 'flow'
@@ -47,7 +53,7 @@ function detectReducedMotion(): boolean {
 
 function collectTempoSpans(block: HTMLElement): HTMLElement[] {
   const found: HTMLElement[] = []
-  const stack: Node[] = Array.from(block.childNodes)
+  const stack: Node[] = Array.from(block.childNodes).reverse()
   while (stack.length > 0) {
     const node = stack.pop()
     if (node === undefined || node.nodeType !== 1) continue
@@ -98,17 +104,37 @@ export function createPacingController(options: PacingControllerOptions): Pacing
   const doc = options.doc ?? document
   const reducedMotion = options.reducedMotion ?? detectReducedMotion()
   let readerSetting = options.readerSetting
-  let effectivePace = resolveEffectivePace(readerSetting, options.scenePace)
-  let revealedBlocks = effectivePace === 'flow' ? rendered.blocks.length : Math.min(1, rendered.blocks.length)
+  const paceAt = (index: number): Pace => {
+    const scene = options.blockPaces?.[index] ?? options.scenePace
+    if (readerSetting === 'authored' && options.blockPaces && scene === 'flow' && !reducedMotion &&
+        rendered.blocks[index]?.classList.contains('gbe-has-tempo')) return 'word'
+    return resolveEffectivePace(readerSetting, scene)
+  }
+  const initialIndex = options.initialBlockId == null ? -1 : rendered.blockIds.indexOf(options.initialBlockId)
+  let cursor = Math.max(0, initialIndex)
+  let effectivePace = paceAt(cursor)
+  let revealedBlocks = 0
+  let flowStart = 0
+  let visibleFirst = -1
+  let visibleLast = -1
+  let lastPaced = -1
+  let lastWords = 1
   let tempoWordsRevealed = 0
   const preparedTempo = new Map<number, TempoSpanWords[]>()
 
-  const getTempoForBlock = (blockIndex: number): TempoSpanWords[] => {
-    if (reducedMotion || effectivePace === 'flow') return []
+  const setVisibleRange = (first: number, last: number): void => {
+    visibleFirst = first
+    visibleLast = last
+    if (effectivePace !== 'flow' || last < flowStart || first >= revealedBlocks) return
+    if (cursor < first || cursor > last) cursor = Math.max(flowStart, first)
+  }
+
+  const getTempoForBlock = (blockIndex: number): readonly TempoSpanWords[] => {
+    if (reducedMotion || effectivePace === 'flow') return NO_TEMPO
     const existing = preparedTempo.get(blockIndex)
     if (existing !== undefined) return existing
     const block = rendered.blocks[blockIndex]
-    if (block === undefined) return []
+    if (block === undefined) return NO_TEMPO
     const spans = collectTempoSpans(block).map((span) => splitTempoSpan(doc, span))
     preparedTempo.set(blockIndex, spans)
     return spans
@@ -120,26 +146,30 @@ export function createPacingController(options: PacingControllerOptions): Pacing
     return total
   }
 
+  let paintedCount = -1
+  let paintedCurrent = -1
   const applyClasses = (): void => {
     const total = rendered.blocks.length
-    const currentIndex = Math.max(0, revealedBlocks - 1)
-    for (let i = 0; i < total; i++) {
+    const currentIndex = effectivePace === 'flow' ? -1 : revealedBlocks - 1
+    if (rendered.virtualized && (cursor < rendered.mountedStart || cursor >= rendered.mountedEnd)) {
+      rendered.mountWindow(cursor)
+    }
+    const first = paintedCount < 0 ? 0 : Math.max(0, Math.min(paintedCount, revealedBlocks) - 1)
+    const end = paintedCount < 0 ? total : Math.max(paintedCount, revealedBlocks)
+    for (let i = first; i < end; i++) {
       const el = rendered.blocks[i]
       if (el === undefined) continue
-      if (effectivePace === 'flow') {
-        el.classList.add('is-revealed')
-        el.classList.remove('is-current')
+      if (i < revealedBlocks) el.classList.add('is-revealed')
+      else el.classList.remove('is-revealed')
+      if (i === currentIndex) el.classList.add('is-current')
+      else el.classList.remove('is-current')
+      if ((paintedCount < 0 && reducedMotion) ||
+          (effectivePace === 'flow' && i < revealedBlocks && (paintedCount < 0 || i >= paintedCount || i === paintedCurrent))) {
         for (const span of collectTempoSpans(el)) span.classList.add('is-tempo-complete')
-      } else {
-        if (i < revealedBlocks) el.classList.add('is-revealed')
-        else el.classList.remove('is-revealed')
-        if (i === currentIndex) el.classList.add('is-current')
-        else el.classList.remove('is-current')
-        if (reducedMotion) {
-          for (const span of collectTempoSpans(el)) span.classList.add('is-tempo-complete')
-        }
       }
     }
+    paintedCount = revealedBlocks
+    paintedCurrent = currentIndex
 
     if (!reducedMotion && effectivePace !== 'flow' && total > 0) {
       const activeEntries = getTempoForBlock(currentIndex)
@@ -167,9 +197,9 @@ export function createPacingController(options: PacingControllerOptions): Pacing
 
   const getState = (): PacingState => {
     const currentIndex = Math.max(0, revealedBlocks - 1)
-    const activeEntries = !reducedMotion && effectivePace !== 'flow' && rendered.blocks.length > 0 ? getTempoForBlock(currentIndex) : []
+    const activeEntries = getTempoForBlock(currentIndex)
     const tempoWordsTotal = countWords(activeEntries)
-    return {
+    const state: PacingState = {
       effectivePace,
       revealedBlocks,
       totalBlocks: rendered.blocks.length,
@@ -177,6 +207,8 @@ export function createPacingController(options: PacingControllerOptions): Pacing
       tempoWordsRevealed: Math.min(tempoWordsRevealed, tempoWordsTotal),
       tempoWordsTotal,
     }
+    if (effectivePace === 'flow' && flowStart > 0) state.flowStart = flowStart
+    return state
   }
 
   const emit = (): void => {
@@ -184,32 +216,42 @@ export function createPacingController(options: PacingControllerOptions): Pacing
     options.onStateChange?.(getState())
   }
 
-  const initBlockTempo = (blockIndex: number): void => {
-    const entries = getTempoForBlock(blockIndex)
+  const enter = (index: number, words = 1): void => {
+    cursor = index
+    effectivePace = paceAt(index)
+    revealedBlocks = Math.min(rendered.blocks.length, index + 1)
+    flowStart = index
+    if (effectivePace === 'flow') {
+      tempoWordsRevealed = 0
+      if (readerSetting === 'flow' || !options.blockPaces) {
+        flowStart = 0
+        revealedBlocks = rendered.blocks.length
+      } else {
+        while (flowStart > 0 && paceAt(flowStart - 1) === 'flow') flowStart--
+        while (revealedBlocks < rendered.blocks.length && paceAt(revealedBlocks) === 'flow') revealedBlocks++
+      }
+      return
+    }
+    const entries = getTempoForBlock(index)
     const total = countWords(entries)
-    tempoWordsRevealed = total > 0 ? 1 : 0
+    tempoWordsRevealed = Math.min(total, Number.isSafeInteger(words) ? Math.max(1, words) : 1)
   }
 
-  if (effectivePace !== 'flow' && rendered.blocks.length > 0) {
-    initBlockTempo(0)
-  }
+  enter(cursor, initialIndex < 0 ? 1 : options.initialTempoWords)
   applyClasses()
 
   const advance = (): boolean => {
-    if (effectivePace === 'flow') return false
     const total = rendered.blocks.length
     if (total === 0) return false
-    const currentIndex = revealedBlocks - 1
-    const entries = getTempoForBlock(currentIndex)
-    const wordTotal = countWords(entries)
-    if (wordTotal > 0 && tempoWordsRevealed < wordTotal) {
+    if (effectivePace === 'flow') {
+      if (visibleLast >= 0 && visibleLast < revealedBlocks) return false
+    } else if (tempoWordsRevealed < countWords(getTempoForBlock(cursor))) {
       tempoWordsRevealed++
       emit()
       return true
     }
     if (revealedBlocks < total) {
-      revealedBlocks++
-      initBlockTempo(revealedBlocks - 1)
+      enter(revealedBlocks)
       emit()
       return true
     }
@@ -217,21 +259,15 @@ export function createPacingController(options: PacingControllerOptions): Pacing
   }
 
   const retreat = (): boolean => {
-    if (effectivePace === 'flow') return false
-    const total = rendered.blocks.length
-    if (total === 0) return false
-    const currentIndex = revealedBlocks - 1
-    const entries = getTempoForBlock(currentIndex)
-    const wordTotal = countWords(entries)
-    if (wordTotal > 0 && tempoWordsRevealed > 1) {
+    if (effectivePace === 'flow') {
+      if (visibleLast >= 0 && visibleFirst >= flowStart) return false
+    } else if (tempoWordsRevealed > 1) {
       tempoWordsRevealed--
       emit()
       return true
     }
-    if (revealedBlocks > 1) {
-      revealedBlocks--
-      const prevEntries = getTempoForBlock(revealedBlocks - 1)
-      tempoWordsRevealed = countWords(prevEntries)
+    if (flowStart > 0) {
+      enter(flowStart - 1, Number.MAX_SAFE_INTEGER)
       emit()
       return true
     }
@@ -239,23 +275,24 @@ export function createPacingController(options: PacingControllerOptions): Pacing
   }
 
   const setReaderSetting = (setting: ReaderSettings['pacing']): void => {
-    readerSetting = setting
-    effectivePace = resolveEffectivePace(readerSetting, options.scenePace)
-    if (effectivePace === 'flow') {
-      revealedBlocks = rendered.blocks.length
-      tempoWordsRevealed = 0
-    } else if (revealedBlocks === 0 && rendered.blocks.length > 0) {
-      revealedBlocks = 1
-      initBlockTempo(0)
-    } else if (revealedBlocks > rendered.blocks.length) {
-      revealedBlocks = rendered.blocks.length
+    if (setting === readerSetting) return
+    if (effectivePace !== 'flow') {
+      lastPaced = cursor
+      lastWords = tempoWordsRevealed
     }
+    readerSetting = setting
+    enter(cursor, cursor === lastPaced ? lastWords : 1)
     emit()
   }
 
   const bindInputs = (target: EventTarget): (() => void) => {
     let touchStartY = 0
+    const fromControl = (event: Event): boolean => {
+      const source = event.target as HTMLElement | null
+      return event.defaultPrevented || !!source?.closest?.('button, a, input, select, textarea, summary, [role="button"], [contenteditable]')
+    }
     const onKeyDown = (event: Event): void => {
+      if (fromControl(event)) return
       const key = (event as KeyboardEvent).key
       if (key === 'ArrowDown' || key === 'PageDown' || key === ' ' || key === 'Enter') {
         if (advance()) event.preventDefault()
@@ -268,7 +305,8 @@ export function createPacingController(options: PacingControllerOptions): Pacing
       if (deltaY > 0) advance()
       else if (deltaY < 0) retreat()
     }
-    const onClick = (): void => {
+    const onClick = (event: Event): void => {
+      if (fromControl(event) || (typeof window !== 'undefined' && window.getSelection?.()?.isCollapsed === false)) return
       advance()
     }
     const onTouchStart = (event: Event): void => {
@@ -298,5 +336,5 @@ export function createPacingController(options: PacingControllerOptions): Pacing
     }
   }
 
-  return { getState, advance, retreat, setReaderSetting, bindInputs }
+  return { getState, advance, retreat, setReaderSetting, setVisibleRange, bindInputs }
 }

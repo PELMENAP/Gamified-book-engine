@@ -1,6 +1,6 @@
-import { readFileSync, statSync } from 'node:fs'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
-import type { DeckSource } from '@gbe/format'
+import { lstatSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { MAX_CARD_PREVIEW_LENGTH, type DeckSource } from '@gbe/format'
 import type { InlineNode, Position } from './ast.ts'
 import { formatPosition } from './errors.ts'
 import { checkPunctuation } from './lint-text.ts'
@@ -13,6 +13,7 @@ export type PreviewErrorCode =
   | 'parse-error'
   | 'punctuation-error'
   | 'literal-brace'
+  | 'invalid-preview'
 
 export interface PreviewError {
   cardId: string
@@ -31,15 +32,11 @@ export function formatPreviewError(error: PreviewError): string {
 }
 
 function isSafeRelativePreviewPath(bookRoot: string, previewPath: string): { fullPath: string; relPath: string } | null {
-  if (previewPath.length === 0 || isAbsolute(previewPath)) return null
-  if (/^[a-zA-Z]:/.test(previewPath)) return null
-  const normalizedRoot = resolve(bookRoot)
-  const rootPrefix = normalizedRoot.endsWith(sep) ? normalizedRoot : `${normalizedRoot}${sep}`
-  const fullPath = resolve(normalizedRoot, previewPath)
-  if (fullPath === normalizedRoot || !fullPath.startsWith(rootPrefix)) return null
-  const relPath = relative(normalizedRoot, fullPath).split(sep).join('/')
-  if (relPath.startsWith('..') || relPath.length === 0) return null
-  return { fullPath, relPath }
+  const relPath = previewPath.replaceAll('\\', '/')
+  if (!/^previews\/[^/:\0]+\.bmd$/.test(relPath)) return null
+  const directory = lstatSync(join(bookRoot, 'previews'), { throwIfNoEntry: false })
+  if (directory && !directory.isDirectory()) return null
+  return { fullPath: join(bookRoot, relPath), relPath }
 }
 
 function extractInlineText(nodes: readonly InlineNode[]): string {
@@ -83,7 +80,7 @@ export function validateCardPreviews(bookRoot: string, deck: DeckSource): Previe
       errors.push({
         cardId: card.id,
         code: 'invalid-path',
-        message: `preview path must stay inside book root: ${card.preview}`,
+        message: `expected previews/<filename>.bmd: ${card.preview}`,
         pos: { file: card.preview, line: 1, col: 1 },
       })
       continue
@@ -91,12 +88,12 @@ export function validateCardPreviews(bookRoot: string, deck: DeckSource): Previe
 
     let source: string
     try {
-      const stats = statSync(safe.fullPath)
-      if (!stats.isFile()) {
+      const stats = lstatSync(safe.fullPath)
+      if (!stats.isFile() || stats.nlink !== 1 || stats.size > MAX_CARD_PREVIEW_LENGTH * 4) {
         errors.push({
           cardId: card.id,
-          code: 'missing-preview',
-          message: `preview path is not a file: ${safe.relPath}`,
+          code: 'invalid-preview',
+          message: `expected a small regular file: ${safe.relPath}`,
           pos: { file: safe.relPath, line: 1, col: 1 },
         })
         continue
@@ -136,11 +133,13 @@ export function validateCardPreviews(bookRoot: string, deck: DeckSource): Previe
       })
     }
 
+    const paragraphs: string[] = []
     const seen = new Set<string>()
     const punctDiagnostics: LintDiagnostic[] = []
     for (const node of parsed.ast.children) {
       if (node.kind !== 'paragraph') continue
       const text = extractInlineText(node.children)
+      paragraphs.push(text)
       checkPunctuation(text, node.pos, card.id, 'preview', seen, punctDiagnostics)
     }
     for (const diag of punctDiagnostics) {
@@ -152,7 +151,17 @@ export function validateCardPreviews(bookRoot: string, deck: DeckSource): Previe
       })
     }
 
-    previews.set(card.id, source.trim())
+    const preview = paragraphs.join('\n\n').trim()
+    if (!preview || preview.length > MAX_CARD_PREVIEW_LENGTH || paragraphs.length !== parsed.ast.children.length) {
+      errors.push({
+        cardId: card.id,
+        code: 'invalid-preview',
+        message: 'expected short preview paragraphs',
+        pos: { file: safe.relPath, line: 1, col: 1 },
+      })
+      continue
+    }
+    previews.set(card.id, preview)
   }
 
   return { previews, errors }

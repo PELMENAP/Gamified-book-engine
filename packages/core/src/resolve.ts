@@ -1,5 +1,5 @@
 import { LAYER_ORDER } from '@gbe/format'
-import type { Block, CompiledChapter, Mod, ReaderSnapshot, ResolvedBlock, ResolvedChapter, ResolvedRun, Run } from '@gbe/format'
+import type { Block, CompiledChapter, Mod, ReaderSnapshot, ResolvedBlock, ResolvedChapter, ResolvedRun } from '@gbe/format'
 import { evaluate } from './expr-eval.ts'
 
 export interface ResolvedGlossaryForm {
@@ -15,6 +15,8 @@ export interface ResolvedGlossaryEntry {
 export interface ResolvedGlossaryTable {
   entries: readonly ResolvedGlossaryEntry[]
 }
+
+export type ChapterTranslations = ReadonlyMap<string, ReadonlyMap<string, readonly string[]>>
 
 interface ActiveMod {
   mod: Mod
@@ -42,7 +44,7 @@ for (let i = 0; i < LAYER_ORDER.length; i++) {
 
 const ACTIVE_MODS: ActiveMod[] = []
 const WORK_BLOCKS: WorkBlock[] = []
-const MATCH_RUNS: Run[] = []
+const MATCH_RUNS: number[] = []
 const PENDING_RUNS: PendingRun[] = []
 
 function compareActiveMods(a: ActiveMod, b: ActiveMod): number {
@@ -172,7 +174,9 @@ export function resolve(
   snapshot: ReaderSnapshot,
   out: ResolvedChapter,
   glossary?: ResolvedGlossaryTable,
+  translations?: ChapterTranslations,
 ): void {
+  const localized = translations?.get(snapshot.locale)
   WORK_BLOCKS.length = 0
   for (let i = 0; i < chapter.blocks.length; i++) {
     const block = chapter.blocks[i]
@@ -259,7 +263,7 @@ export function resolve(
       const run = block.runs[j]
       if (run === undefined) continue
       if (!evalRef(chapter, snapshot, run.when)) continue
-      MATCH_RUNS.push(run)
+      MATCH_RUNS.push(j)
       if (run.decayStage !== undefined && run.decayStage > maxStage) {
         maxStage = run.decayStage
       }
@@ -269,16 +273,20 @@ export function resolve(
     const clampedStage = maxStage < 0 ? 0 : rawStage < 0 ? 0 : rawStage > maxStage ? maxStage : rawStage
 
     PENDING_RUNS.length = 0
+    const translated = localized?.get(block.id)
     let prevWasSpace = false
     let started = false
 
     for (let j = 0; j < MATCH_RUNS.length; j++) {
-      const run = MATCH_RUNS[j]
+      const sourceIndex = MATCH_RUNS[j]
+      if (sourceIndex === undefined) continue
+      const run = block.runs[sourceIndex]
       if (run === undefined) continue
       if (run.decayStage !== undefined && run.decayStage !== clampedStage) continue
-      let rawText = chapter.strings[run.text]
+      const substitution = translated?.length === block.runs.length ? translated[sourceIndex] : undefined
+      let rawText = substitution ?? chapter.strings[run.text]
       if (rawText === undefined || rawText.length === 0) continue
-      if (glossary !== undefined && run.word !== undefined && run.wordForm !== undefined) {
+      if (substitution === undefined && glossary !== undefined && run.word !== undefined && run.wordForm !== undefined) {
         const form = glossary.entries[run.word]?.forms[run.wordForm]
         if (form !== undefined && form.stages.length > 0) {
           const stageIdx =

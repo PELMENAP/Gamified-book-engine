@@ -1,25 +1,32 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve as resolvePath } from 'node:path'
-import { createResolvedChapter, resolve } from '@gbe/core'
-import type { CompiledChapter } from '@gbe/format'
+import { createResolvedChapter, resolve, type ChapterTranslations } from '@gbe/core'
+import { MAX_CARDS, type CompiledChapter, type Interrogation, type ReaderCardHint } from '@gbe/format'
+import { lintInterrogations } from './interrogations.ts'
+import { compilePortrait, extractPortraitFiles, type PortraitSource } from './portrait.ts'
 import { checkReleaseBlockIds, formatBlockIdError } from './block-ids.ts'
 import { loadBook } from './book-loader.ts'
 import type { LoadedBook } from './book-loader.ts'
 import { createExprSymbols } from './expr-compile.ts'
-import { createGlossaryTable, toResolvedGlossaryTable } from './glossary.ts'
+import { createGlossaryTable, toResolvedGlossaryTable, type GlossaryTable } from './glossary.ts'
 import { lintChapter } from './lint.ts'
+import { lintCopyReactions } from './lint-dataflow.ts'
 import { formatLintDiagnostic } from './lint-types.ts'
 import type { ChapterLintReport } from './lint-types.ts'
 import { compileEncryptedChapter, type CompiledLock } from './locks.ts'
 import { compileChapter, formatCompileError } from './merge.ts'
+import { compilePrintTranslations, compileStaticChapter, missingPrintReplacement } from './static-chapter.ts'
 import type { SourceFile } from './parser.ts'
 import { buildSnapshot, renderChapterText } from './text-output.ts'
 import type { SnapshotOptions } from './text-output.ts'
 import { loadTombstones } from './tombstones.ts'
+import { loadChapterTranslations } from './translations.ts'
+import { formatPreviewError, validateCardPreviews } from './previews.ts'
 import { formatYamlError } from './yaml-errors.ts'
+import { validateGlossaryEntry } from './yaml-validate.ts'
 
 export type PipelineStage = 'parse' | 'merge' | 'validate' | 'lint' | 'build'
-export type PipelineTarget = 'text' | 'encrypt'
+export type PipelineTarget = 'text' | 'encrypt' | 'print' | 'epub'
 
 export interface ChapterPipelineOptions {
   bookDir: string
@@ -36,6 +43,7 @@ export interface ChapterPipelineResult {
   output: string | null
   lintDiagnostics: string[]
   lintReport?: ChapterLintReport
+  translations?: ChapterTranslations
   errors: string[]
 }
 
@@ -102,6 +110,37 @@ function maxBlockIndex(chapter: CompiledChapter): number {
   return max
 }
 
+export function previewDemo(bookDir: string) {
+  const root = resolvePath(bookDir)
+  const demo = join(root, 'demo')
+  if (!lstatSync(demo, { throwIfNoEntry: false })?.isDirectory()) throw new Error('Missing local demo')
+  const loaded = loadBook(root)
+  const glossary = join(demo, 'glossary')
+  if (lstatSync(glossary, { throwIfNoEntry: false })?.isDirectory()) {
+    const entries = readdirSync(glossary, { withFileTypes: true })
+      .filter(entry => entry.isFile() && entry.name.endsWith('.yaml'))
+      .sort((a, b) => compareStrings(a.name, b.name))
+    for (const entry of entries) {
+      const source = readFileSync(join(glossary, entry.name), 'utf8')
+      const result = validateGlossaryEntry(source, 'demo/glossary/' + entry.name)
+      loaded.errors.push(...result.errors)
+      if (result.value) {
+        const index = loaded.glossary.findIndex(word => word.word === result.value?.word)
+        if (index >= 0) loaded.glossary[index] = result.value
+        else loaded.glossary.push(result.value)
+      }
+    }
+  }
+  const { scenes } = collectChapterFiles(root, 'demo')
+  const header = scenes[0]?.source.match(/^::scene\{[^}\r\n]*?\bid=(ch\d{2})\.s\d{2}\b/m)
+  const chapterId = header?.[1] ?? 'ch01'
+  const partId = loaded.book?.parts[0] ?? '01'
+  const pipeline = runLoadedChapter(
+    { bookDir: root, chapterId, target: 'text' }, loaded, [{ chapterId, partId, relDir: 'demo' }],
+  )
+  return { loaded, pipeline, chapterId }
+}
+
 export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipelineResult {
   const rootDir = resolvePath(options.bookDir)
   if (!existsSync(rootDir)) {
@@ -110,15 +149,37 @@ export function runChapterPipeline(options: ChapterPipelineOptions): ChapterPipe
   return runLoadedChapter(options, loadBook(rootDir), discoverChapters(rootDir))
 }
 
-export function compileEncryptedBook(bookDir: string, strict: boolean) {
+function collectPortraitFiles(rootDir: string): SourceFile[] {
+  const found = readdirSync(rootDir, { withFileTypes: true })
+    .some(entry => entry.name === 'portrait' && entry.isDirectory())
+  if (!found) return []
+  const files = collectChapterFiles(rootDir, 'portrait')
+  return [...files.scenes, ...files.layers].sort((a, b) => compareStrings(a.file, b.file))
+}
+
+export function compileEncryptedBook(bookDir: string, strict: boolean, printSources?: Map<string, CompiledChapter>) {
   const rootDir = resolvePath(bookDir)
   const loaded = loadBook(rootDir)
   const { book, deck } = loaded
   if (loaded.errors.length || !book || !deck) throw new Error('Invalid book metadata')
+  if (deck.cards.length > MAX_CARDS) throw new Error('Too many cards')
+  const { previews, errors } = validateCardPreviews(rootDir, deck)
+  const legacy = !lstatSync(join(rootDir, 'previews'), { throwIfNoEntry: false })
+  const error = errors.find(item => !legacy || item.code !== 'missing-preview')
+  if (error) throw new Error(formatPreviewError(error))
+  const { table: glossary } = createGlossaryTable(loaded.glossary)
+  if (!glossary) throw new Error('Invalid glossary metadata')
   const discovered = discoverChapters(rootDir)
-  const chapters: { chapter: CompiledChapter; locks: CompiledLock[] }[] = []
+  const chapters: {
+    chapter: CompiledChapter
+    locks: CompiledLock[]
+    interrogations: Interrogation[]
+    cardHints: ReaderCardHint[]
+  }[] = []
   const seen = new Set<string>()
   const lockIds = new Set<string>()
+  const translations = new Map<string, ChapterTranslations>()
+  const portraits: PortraitSource[] = extractPortraitFiles(collectPortraitFiles(rootDir))
   for (const partId of book.parts) {
     const part = loaded.parts.find((item) => item.id === partId)
     if (!part) throw new Error('Missing part metadata')
@@ -129,21 +190,46 @@ export function compileEncryptedBook(bookDir: string, strict: boolean) {
       }
       seen.add(chapterId)
       const locks: CompiledLock[] = []
-      const result = runLoadedChapter({ bookDir, chapterId, target: 'encrypt', strict }, loaded, matches, locks)
-      if (result.errors.length || !result.chapter) throw new Error('Chapter compilation failed')
+      const interrogations: Interrogation[] = []
+      const result = runLoadedChapter(
+        { bookDir, chapterId, target: 'encrypt', strict }, loaded, matches, locks, glossary, interrogations, portraits,
+        printSources,
+      )
+      if (result.errors.length || !result.chapter || !result.lintReport) throw new Error('Chapter compilation failed')
+      if (result.translations?.size) translations.set(chapterId, result.translations)
       for (const { lockId } of locks) {
         if (lockIds.has(lockId)) throw new Error('Duplicate lock id')
         lockIds.add(lockId)
       }
-      chapters.push({ chapter: result.chapter, locks })
+      const costs = new Map(result.lintReport.cardCosts.map(({ cardId, ...cost }) => [cardId, cost]))
+      const cardHints = deck.cards.map(({ id, affectsText }) => {
+        const hint: ReaderCardHint = { cardId: id }
+        const preview = previews.get(id)
+        const cost = costs.get(id)
+        if (preview !== undefined) hint.preview = preview
+        if (cost) hint.cost = cost
+        else if (affectsText) throw new Error('Missing card cost')
+        return hint
+      })
+      chapters.push({ chapter: result.chapter, locks, interrogations, cardHints })
     }
   }
   if (!chapters.length) throw new Error('No chapters declared')
-  return { book, deck, parts: loaded.parts, laws: loaded.laws?.laws ?? [], chapters }
+  const copyError = lintCopyReactions(chapters.flatMap(({ chapter, locks }) => [
+    { chapter }, ...locks.map(({ payload }) => ({ chapter: payload })),
+  ]))
+  if (copyError) throw new Error(formatLintDiagnostic(copyError))
+  lintInterrogations(chapters, deck, loaded.laws?.laws ?? [], book.defaultLocale, glossary)
+  const portrait = compilePortrait(portraits, chapters, loaded.themes?.themes ?? [])
+  return { book, deck, parts: loaded.parts, laws: loaded.laws?.laws ?? [], chapters, glossary, portrait, translations }
 }
 
 function runLoadedChapter(
   options: ChapterPipelineOptions, loaded: LoadedBook, chapters: DiscoveredChapter[], locks?: CompiledLock[],
+  sharedGlossary?: GlossaryTable,
+  interrogations?: Interrogation[],
+  portraits?: PortraitSource[],
+  printSources?: Map<string, CompiledChapter>,
 ): ChapterPipelineResult {
   const rootDir = loaded.root
   const stages: PipelineStage[] = ['parse']
@@ -174,6 +260,14 @@ function runLoadedChapter(
   }
 
   const { scenes, layers } = collectChapterFiles(rootDir, selected.relDir)
+  const staticTarget = options.target === 'print' || options.target === 'epub'
+  const lastPart = loaded.book.parts.at(-1)
+  const isFinal = loaded.parts.find(part => part.id === lastPart)?.chapters.at(-1) === selected.chapterId
+  const includePrint = !staticTarget && loaded.book.locales.length > 1
+  const portraitFiles = (staticTarget || includePrint) && isFinal && selected.relDir !== 'demo'
+    ? collectPortraitFiles(rootDir)
+    : []
+  if (staticTarget) scenes.push(...portraitFiles)
   if (scenes.length === 0) {
     return {
       stages,
@@ -200,7 +294,7 @@ function runLoadedChapter(
     loaded.deck.cards.map((card) => card.id),
     loaded.laws?.laws ?? [],
   )
-  const glossaryResult = createGlossaryTable(loaded.glossary)
+  const glossaryResult = sharedGlossary ? { table: sharedGlossary, errors: [] } : createGlossaryTable(loaded.glossary)
   if (glossaryResult.table === null || glossaryResult.errors.length > 0) {
     return {
       stages,
@@ -223,7 +317,9 @@ function runLoadedChapter(
     glossary,
     rejectLocks: options.target === 'encrypt',
   }
-  const merged = locks ? compileEncryptedChapter(input, locks) : compileChapter(input)
+  const merged = staticTarget
+    ? compileStaticChapter(input)
+    : locks ? compileEncryptedChapter(input, locks, interrogations, portraits) : compileChapter(input)
   if (merged.chapter === null || merged.errors.length > 0) {
     return {
       stages,
@@ -275,9 +371,36 @@ function runLoadedChapter(
     chapter,
     ...(merged.sourceMap !== undefined ? { sourceMap: merged.sourceMap } : {}),
   })
+  const copyError = lintCopyReactions([{ chapter, ...(merged.sourceMap ? { sourceMap: merged.sourceMap } : {}) }])
+  if (copyError) {
+    lintReport.diagnostics.push(copyError)
+    lintReport.errors.push(copyError)
+  }
   for (const lock of locks ?? []) {
     const report = lintChapter({ ...lintOptions, chapter: lock.payload })
     if (report.errors.length || (options.strict && report.warnings.length)) throw new Error('Invalid lock content')
+  }
+  let printChapter: CompiledChapter | undefined
+  if (includePrint) {
+    const sources = [...scenes, ...portraitFiles]
+    if (sources.some(file => file.source.includes('::print'))) {
+      const printed = compilePrintTranslations({ ...input, scenes: sources })
+      if (!printed.chapter || printed.errors.length) {
+        return {
+          stages, chapter, output: null, lintDiagnostics: [], errors: printed.errors.map(formatCompileError),
+        }
+      }
+      printChapter = printed.chapter
+      printSources?.set(chapter.chapterId, printChapter)
+    }
+  }
+  const { translations, diagnostics } = loadChapterTranslations(
+    rootDir, loaded.book, chapter, merged.sourceMap, printChapter,
+  )
+  for (const diagnostic of diagnostics) {
+    lintReport.diagnostics.push(diagnostic)
+    if (diagnostic.severity === 'error') lintReport.errors.push(diagnostic)
+    else lintReport.warnings.push(diagnostic)
   }
   const lintDiagnostics = lintReport.diagnostics.map(formatLintDiagnostic)
   const lintFailed = lintReport.errors.length > 0 || (options.strict === true && lintReport.warnings.length > 0)
@@ -297,6 +420,7 @@ function runLoadedChapter(
     return {
       stages,
       chapter,
+      ...(translations.size ? { translations } : {}),
       output: null,
       lintDiagnostics,
       lintReport,
@@ -318,11 +442,16 @@ function runLoadedChapter(
   }
 
   const out = createResolvedChapter()
-  resolve(chapter, snapshotResult.snapshot, out, resolvedGlossary)
+  resolve(chapter, snapshotResult.snapshot, out, resolvedGlossary, translations)
+  if (staticTarget) {
+    const missing = missingPrintReplacement(chapter, out)
+    if (missing) return { stages, chapter, output: null, lintDiagnostics, lintReport, errors: [formatCompileError(missing)] }
+  }
   return {
     stages,
     chapter,
     output: renderChapterText(out),
+    ...(translations.size ? { translations } : {}),
     lintDiagnostics,
     lintReport,
     errors: [],

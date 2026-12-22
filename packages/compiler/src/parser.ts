@@ -211,7 +211,10 @@ class BlockParser {
       if (index < last && newline !== null) flat.push({ kind: 'text', text: '\n', pos: newline.pos } satisfies PlainToken)
     })
 
-    const children: InlineNode[] = new InlineParser(flat, this.errors).parse()
+    const portrait = this.open.at(-1)?.kind === 'portrait' ? flat.map(token => token.text).join('') : ''
+    const children: InlineNode[] = portrait.includes('{stat.') && flat[0]
+      ? [{ kind: 'text', pos: flat[0].pos, text: portrait }]
+      : new InlineParser(flat, this.errors).parse()
     if (speaker !== null) trimLeadingSpace(children)
     const first = lines[0]?.tokens[0]
     if (first === undefined) return null

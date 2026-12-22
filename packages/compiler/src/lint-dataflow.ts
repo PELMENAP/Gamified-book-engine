@@ -1,4 +1,4 @@
-import { OP_COUNT, OP_FACT, OP_FACT_EQ, OP_OPERANDS, OP_SEEN } from '@gbe/format'
+import { OP_COPIED, OP_COUNT, OP_FACT, OP_FACT_EQ, OP_OPERANDS, OP_SEEN } from '@gbe/format'
 import type { Block, CompiledChapter, ThemeSource } from '@gbe/format'
 import type { Position } from './ast.ts'
 import { addUniqueDiagnostic, defaultPosition } from './lint-types.ts'
@@ -30,7 +30,7 @@ export interface DataflowLintOptions {
   reproachPatterns?: readonly RegExp[]
 }
 
-const DEFAULT_REPROACH_PATTERNS: readonly RegExp[] = [
+export const DEFAULT_REPROACH_PATTERNS: readonly RegExp[] = [
   /виноват/iu,
   /стыд/iu,
   /позор/iu,
@@ -87,11 +87,54 @@ function blockHasFactReads(chapter: CompiledChapter, block: Block): { factReads:
   return { factReads, hasFallback }
 }
 
+const MAX_COPY_REACTIONS = 3
+
+function readsCopy(expr: Int16Array): boolean {
+  for (let ip = 0; ip < expr.length;) {
+    const op = expr[ip++]
+    if (op === OP_COPIED) return true
+    if (op === undefined || op <= 0 || op >= OP_COUNT) return false
+    ip += OP_OPERANDS[op] ?? 0
+  }
+  return false
+}
+
+export function lintCopyReactions(chapters: readonly DataflowChapterInput[]): LintDiagnostic | null {
+  let total = 0
+  for (const { chapter, sourceMap } of chapters) {
+    const predicates = chapter.exprs.map(readsCopy)
+    if (!predicates.includes(true)) continue
+    const report = (blockId: string): LintDiagnostic => ({
+      severity: 'error',
+      code: 'copy-reaction-limit',
+      blockId,
+      pos: sourceMap?.blockPos.get(blockId) ?? defaultPosition(chapter.chapterId),
+      message: 'A book may contain at most three reactions to copying',
+    })
+    function count(block: Block) {
+      const reactions = new Set<number>()
+      for (const { when } of block.runs) {
+        if (when !== undefined && predicates[when]) reactions.add(when)
+      }
+      total += reactions.size
+      return total > MAX_COPY_REACTIONS
+    }
+    for (const block of chapter.blocks) if (count(block)) return report(block.id)
+    for (const mod of chapter.mods) {
+      if (predicates[mod.when] && ++total > MAX_COPY_REACTIONS) return report(mod.target)
+      for (const block of mod.blocks ?? []) if (count(block)) return report(block.id)
+    }
+  }
+  return null
+}
+
 export function runDataflowLint(
   options: DataflowLintOptions,
   seen: Set<string>,
   diagnostics: LintDiagnostic[],
 ): void {
+  const copyError = lintCopyReactions(options.chapters)
+  if (copyError) addUniqueDiagnostic(seen, diagnostics, copyError)
   const knownBlocks = new Map<string, { chapterIdx: number; blockIdx: number }>()
   const knownFacts = new Map<string, { chapterIdx: number; blockIdx: number }>()
   const sensitiveThemes = new Set<string>()

@@ -1,4 +1,9 @@
-import { EXPR_MAX_LENGTH, IR_FORMAT, LAYER_ORDER } from '@gbe/format'
+import { isInterrogations, isReaderPortrait, type Interrogation, type ReaderPortrait } from '@gbe/format'
+import { decodeReaderLabels, type ReaderLabels } from '@gbe/format'
+import { CHAPTER_ID_PATTERN, EXPR_MAX_LENGTH, IR_FORMAT, isBlockId, LAYER_ORDER, READER_META_FORMAT } from '@gbe/format'
+import { isLockReferences, type LockReference } from '@gbe/platform'
+import type { ChapterTranslations, ResolvedGlossaryForm } from '@gbe/core'
+import { decodeTranslations } from './translations.ts'
 import type {
   Block,
   BlockId,
@@ -17,15 +22,28 @@ import type {
   Scene,
 } from '@gbe/format'
 
+export interface ReaderGlossary {
+  entries: { meaning: string; origin: string | null; forms: ResolvedGlossaryForm[] }[]
+}
+
 export interface PwaMeta {
   bookId: string
   title: string
   contentVersion: number
   defaultLocale: string
+  locales?: string[]
+  translations?: ChapterTranslations
   chapterId: string
+  chapterOrder?: string[]
+  chapterBlocks?: BlockId[][]
   partId: string
   deck: DeckSource
   laws: LawSource[]
+  locks?: LockReference[]
+  interrogations?: Interrogation[]
+  portrait?: ReaderPortrait
+  glossary?: ReaderGlossary
+  labels?: ReaderLabels
   blockOrder: BlockId[]
 }
 
@@ -185,6 +203,59 @@ export function decodeChapterIr(rawInput: string | unknown): DecodeResult<Compil
   }
 }
 
+function decodeNavigation(raw: Record<string, unknown>, chapterId: string, blocks: BlockId[]) {
+  const version = raw['metaFormat'] === undefined ? 1 : asInt(raw['metaFormat'], 'metaFormat', 1, READER_META_FORMAT)
+  if (version === 1) return { chapterOrder: [chapterId], chapterBlocks: [blocks] }
+  const chapterOrder = asArray(raw['chapterOrder'], 'chapterOrder').map(value => asString(value, 'chapter'))
+  if (!chapterOrder.includes(chapterId) || chapterOrder.length > 100 ||
+      new Set(chapterOrder).size !== chapterOrder.length ||
+      chapterOrder.some(id => !CHAPTER_ID_PATTERN.test(id))) throw new Error('invalid chapter order')
+  if (chapterId !== chapterOrder[0]) return { chapterOrder }
+  const seen = new Set<BlockId>()
+  const chapterBlocks = asArray(raw['chapterBlocks'], 'chapterBlocks').map(list =>
+    asArray(list, 'chapter blocks').map(value => {
+      const id = asString(value, 'block id')
+      if (!isBlockId(id) || seen.has(id)) throw new Error('invalid chapter index')
+      seen.add(id)
+      return id
+    }),
+  )
+  const first = chapterBlocks[0]
+  if (!first || chapterBlocks.length !== chapterOrder.length || first.length !== blocks.length ||
+      first.some((id, i) => blocks[i] !== id)) throw new Error('invalid chapter index')
+  return { chapterOrder, chapterBlocks }
+}
+
+function decodeGlossary(raw: unknown): ReaderGlossary | undefined {
+  if (raw === undefined) return undefined
+  const words = asArray(raw, 'glossary')
+  if (!words.length) return undefined
+  if (words.length > 65536) throw new Error('glossary too large')
+  const entries: ReaderGlossary['entries'] = []
+  for (const word of words) {
+    if (!isRecord(word)) throw new Error('invalid glossary entry')
+    const index = asInt(word['index'], 'glossary index', 0, 65535)
+    if (Object.hasOwn(entries, index)) throw new Error('duplicate glossary entry')
+    const meaning = asString(word['meaning'], 'glossary meaning')
+    const origin = word['origin'] === null ? null : asString(word['origin'], 'glossary origin')
+    const forms = asArray(word['forms'], 'glossary forms')
+    if (!meaning.trim() || !forms.length || forms.length > 256) throw new Error('invalid glossary entry')
+    entries[index] = {
+      meaning,
+      origin,
+      forms: forms.map(form => {
+        if (!isRecord(form)) throw new Error('invalid glossary form')
+        const text = asString(form['word'], 'glossary word')
+        const gloss = asString(form['gloss'], 'glossary gloss')
+        const display = asString(form['display'], 'glossary display')
+        if (!text.trim() || !gloss.trim() || !display.trim()) throw new Error('empty glossary form')
+        return { word: text, gloss, stages: [display] }
+      }),
+    }
+  }
+  return { entries }
+}
+
 export function decodePwaMeta(rawInput: string | unknown): DecodeResult<PwaMeta> {
   try {
     const raw: unknown = typeof rawInput === 'string' ? JSON.parse(rawInput) : rawInput
@@ -201,17 +272,49 @@ export function decodePwaMeta(rawInput: string | unknown): DecodeResult<PwaMeta>
     const rawDeck = raw['deck']
     if (!isRecord(rawDeck) || !Array.isArray(rawDeck['cards'])) return { value: null, error: 'invalid meta.deck' }
     const rawLaws = asArray(raw['laws'], 'laws')
+    const extended = raw['metaFormat'] === 2 || raw['metaFormat'] === 3 || raw['metaFormat'] === READER_META_FORMAT
+    const labels = decodeReaderLabels(raw)
+    const glossary = extended ? decodeGlossary(raw['glossary']) : undefined
+    const locks = raw['locks']
+    if (locks !== undefined && !isLockReferences(locks)) return { value: null, error: 'invalid meta.locks' }
     const blockOrder = asArray(raw['blockOrder'], 'blockOrder').map((id, i) => asString(id, `blockOrder[${i}]`))
+    const navigation = decodeNavigation(raw, chapterId, blockOrder)
+    const portrait = extended ? raw['portrait'] : undefined
+    if (portrait !== undefined && (navigation.chapterOrder.at(-1) !== chapterId ||
+      !isReaderPortrait(portrait, navigation.chapterOrder))) throw new Error('invalid portrait')
+    const interrogations = extended ? raw['interrogations'] : undefined
+    if (interrogations !== undefined) {
+      const laws = new Map<string, string[]>()
+      for (const law of rawLaws) {
+        if (!isRecord(law)) throw new Error('invalid interrogation law')
+        const id = asString(law['id'], 'law id')
+        const values = asArray(law['values'], 'law values').map(value => asString(value, 'law value'))
+        if (laws.has(id) || values.length !== new Set(values).size) throw new Error('duplicate law or value')
+        laws.set(id, values)
+      }
+      if (!isInterrogations(interrogations, laws, blockOrder)) throw new Error('invalid interrogations')
+    }
+    if (locks) {
+      const anchors = new Set(blockOrder)
+      if (locks.some(lock => !anchors.has(lock.blockId))) return { value: null, error: 'unknown lock anchor' }
+    }
     return {
       value: {
         bookId,
         title,
         contentVersion,
         defaultLocale,
+        ...decodeTranslations(raw, defaultLocale),
         chapterId,
         partId,
         deck: rawDeck as unknown as DeckSource,
         laws: rawLaws as unknown as LawSource[],
+        ...(locks ? { locks } : {}),
+        ...(interrogations ? { interrogations } : {}),
+        ...(glossary ? { glossary } : {}),
+        ...(labels ? { labels } : {}),
+        ...(portrait ? { portrait } : {}),
+        ...navigation,
         blockOrder,
       },
       error: null,

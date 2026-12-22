@@ -148,7 +148,7 @@ export function checkResolvedVariant(
       let firstText = scene.firstBlock
       while (firstText < end) {
         const block = chapter.blocks[firstText]
-        if (block?.kind !== 'lock' || block.runs.length !== 0) break
+        if ((block?.kind !== 'lock' && block?.kind !== 'interrogation') || block.runs.length !== 0) break
         firstText++
       }
       if (firstText === end) continue

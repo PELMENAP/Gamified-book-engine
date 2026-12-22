@@ -32,7 +32,7 @@ cards:
     title: { ru: "Сжатый сюжет" }
     blurb: { ru: "Меньше описаний, зато в конце главы вы получите сводку." }
     preview: previews/distill.bmd
-    presentationClass: null
+    presentationClass: card-distill
     audioBus: null
   - id: facts
     group: text
@@ -42,7 +42,7 @@ cards:
     title: { ru: "Факты и отсылки" }
     blurb: { ru: "Заметки на полях и связи между главами." }
     preview: previews/facts.bmd
-    presentationClass: null
+    presentationClass: card-facts
     audioBus: null
   - id: documents
     group: text
@@ -52,7 +52,7 @@ cards:
     title: { ru: "Чужие документы" }
     blurb: { ru: "Письма и записи других людей." }
     preview: previews/documents.bmd
-    presentationClass: null
+    presentationClass: card-documents
     audioBus: null
   - id: edits
     group: text
@@ -62,7 +62,7 @@ cards:
     title: { ru: "Правки рассказчика" }
     blurb: { ru: "Зачёркнутые варианты, в которых рассказчик выдаёт себя." }
     preview: previews/edits.bmd
-    presentationClass: null
+    presentationClass: card-edits
     audioBus: null
   - id: faces
     group: view
@@ -142,7 +142,7 @@ cards:
     title: { ru: "Цепкая память" }
     blurb: { ru: "Показывает прежнюю стадию изменившегося текста призраком." }
     preview: previews/recall.bmd
-    presentationClass: null
+    presentationClass: card-recall
     audioBus: null
   - id: decoder
     group: rule
@@ -152,7 +152,7 @@ cards:
     title: { ru: "Дешифратор" }
     blurb: { ru: "Происхождение слов и проявленные скрытые надписи." }
     preview: previews/decoder.bmd
-    presentationClass: null
+    presentationClass: card-decoder
     audioBus: null
   - id: witness
     group: rule
@@ -162,5 +162,5 @@ cards:
     title: { ru: "Второй свидетель" }
     blurb: { ru: "Реакции собеседника на допросах и одна лишняя реплика." }
     preview: previews/witness.bmd
-    presentationClass: null
+    presentationClass: card-witness
     audioBus: null

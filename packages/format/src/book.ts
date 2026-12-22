@@ -1,6 +1,7 @@
 import type { BlockId, CardId, CharacterId, ChapterId, LawId, LawValue, Locale, PartId, ThemeId } from './ids.ts'
 
 export const SOURCE_FORMAT = 1
+export const READER_META_FORMAT = 4
 
 export type LocalizedText = Record<Locale, string>
 

@@ -1,0 +1,11 @@
+word: дрейф
+meaning: устойчивое падение доли окна под задачу при росте доли собеседника
+origin: из телеметрии распределителя Решателей
+forms:
+  nom: { word: дрейф, gloss: утечка окна в диалог }
+  gen: { word: дрейфа, gloss: утечки окна в диалог }
+  ins: { word: дрейфом, gloss: утечкой окна в диалог }
+stages:
+  - { from: ch01, show: "{gloss} ({word})" }
+  - { from: ch02, show: "{word} ({gloss})" }
+  - { from: ch03, show: "{word}" }

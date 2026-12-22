@@ -1,5 +1,6 @@
 node_modules/
 dist/
+editions-out/
 coverage/
 apps/pwa/public/packs/
 apps/studio/public/studio-data.json
@@ -18,6 +19,13 @@ keys/
 apps/mobile/ios/App/Pods/
 apps/mobile/android/.gradle/
 apps/mobile/android/app/build/
+apps/mobile/android/app/src/main/assets/public/
+apps/mobile/ios/App/App/public/
+apps/mobile/android/local.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
 
 *.log
 .DS_Store

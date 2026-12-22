@@ -1,5 +1,5 @@
 import { EXPR_MAX_LENGTH, IR_FORMAT, LAYER_ORDER } from '@gbe/format'
-import type { ResolvedGlossaryTable } from '@gbe/core'
+import type { ChapterTranslations, ResolvedGlossaryTable } from '@gbe/core'
 import type {
   Block,
   BlockKind,
@@ -60,6 +60,7 @@ export interface StudioClientPayload {
   deck: DeckSource
   laws: LawSource[]
   glossary: ResolvedGlossaryTable | null
+  translations?: ChapterTranslations
   chapter: CompiledChapter | null
   compileErrors: string[]
   lint: StudioLintData
@@ -215,6 +216,37 @@ function decodeChapter(raw: unknown): CompiledChapter {
   return { format, chapterId, contentVersion, strings, exprs, scenes, blocks, mods, cues }
 }
 
+function decodeTranslations(raw: unknown, chapter: CompiledChapter | null, locales: string[], primary: string): ChapterTranslations {
+  const rows = asArray(raw, 'translations')
+  if (!chapter || rows.length > 64 || rows.length > locales.length) throw new Error('invalid translation data')
+  const blocks = new Map(chapter.blocks.map(block => [block.id, block]))
+  for (const mod of chapter.mods) for (const block of mod.blocks ?? []) blocks.set(block.id, block)
+  const result = new Map<string, Map<string, string[]>>()
+  for (const row of rows) {
+    if (!isRecord(row)) throw new Error('invalid translation entry')
+    const locale = asString(row['locale'], 'translation locale')
+    const entries = row['blocks']
+    if (primary === locale || !locales.includes(locale) || result.has(locale) || !isRecord(entries)) {
+      throw new Error('invalid translation locale or blocks')
+    }
+    const table = new Map<string, string[]>()
+    for (const [id, lines] of Object.entries(entries)) {
+      const source = blocks.get(id)
+      const values = asArray(lines, 'translation runs')
+      if (!source || ['lock', 'portrait', 'interrogation'].includes(source.kind) || !values.length ||
+          values.length !== source.runs.length) throw new Error('invalid translated block')
+      table.set(id, values.map((value, i) => {
+        const text = asString(value, 'translation text')
+        const run = source.runs[i]
+        if (!run || !!chapter.strings[run.text]?.trim() !== !!text.trim()) throw new Error('invalid translation whitespace')
+        return text
+      }))
+    }
+    result.set(locale, table)
+  }
+  return result
+}
+
 export function decodeStudioPayload(rawInput: string | unknown): DecodeStudioResult {
   try {
     const raw: unknown = typeof rawInput === 'string' ? JSON.parse(rawInput) : rawInput
@@ -251,6 +283,9 @@ export function decodeStudioPayload(rawInput: string | unknown): DecodeStudioRes
         deck: rawDeck as unknown as DeckSource,
         laws: rawLaws as unknown as LawSource[],
         glossary,
+        ...(raw['translations'] === undefined ? {} : {
+          translations: decodeTranslations(raw['translations'], chapter, locales, defaultLocale),
+        }),
         chapter,
         compileErrors,
         lint: rawLint as unknown as StudioLintData,

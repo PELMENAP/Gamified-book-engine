@@ -3,14 +3,21 @@ import { fileURLToPath } from 'node:url'
 import { runBookIdsCli } from './cli-ids.ts'
 import { runCodesCli } from './codes.ts'
 import { buildTestChannel } from './encrypt.ts'
+import { runEditionCli } from './editions.ts'
+import { runTranslationCli } from './translation-template.ts'
+import { runReleaseCli } from './release.ts'
 import { runChapterPipeline } from './pipeline.ts'
 import type { SnapshotOptions } from './text-output.ts'
 
 const USAGE = [
   'Usage:',
   '  book ids [bookDir] [--check]',
+  '  book translations --locale=<locale> [--book=<dir>] [--chapter=<id>]',
+  '  book release --book=<dir> --test-keys [--lock-iterations=<n>] [--locale=<locale>]',
   '  book codes --count=<n> --test-keys [--book=<dir>]',
   '  book lint [--book=<dir>] [--chapter=<id>] [--strict]',
+  '  book lint --target=epub|print [--book=<dir>] [--locale=<locale>] [--strict]',
+  '  book build --target=epub|print [--book=<dir>] [--locale=<locale>] [--strict]',
   '  book build --target=text [--book=<dir>] [--chapter=<id>] [--cards=a,b] [--laws=k=v,...]',
   '             [--decay=<n>] [--night] [--season=<name>] [--run=<n>] [--locale=<loc>] [--release] [--strict]',
   '  book build --target=encrypt --channel=web|ios|android --test-keys [--book=<dir>] [--strict] [--lock-iterations=<n>]',
@@ -206,8 +213,13 @@ export async function runBookCli(argv: readonly string[]): Promise<number> {
   if (command === 'ids') {
     return runBookIdsCli(argv.slice(1))
   }
+  if (command === 'translations') return runTranslationCli(argv.slice(1))
+  if (command === 'release') return runReleaseCli(argv.slice(1))
   if (command === 'codes') {
     return runCodesCli(argv.slice(1))
+  }
+  if ((command === 'lint' || command === 'build') && (argv.includes('--target=epub') || argv.includes('--target=print'))) {
+    return runEditionCli(command, argv.slice(1))
   }
   if (command === 'lint') {
     return runLintCli(argv.slice(1))

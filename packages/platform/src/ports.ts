@@ -17,6 +17,8 @@ export interface StoragePort {
   deleteSave(bookId: string): Promise<void>
   deleteLog(bookId: string): Promise<void>
   requestPersistence(): Promise<PersistenceResult>
+  exportReminderDue?(bookId: string, lastOpenedAt: number, now: number): boolean
+  deferExportReminder?(bookId: string, now: number): void
   estimate?(): Promise<StorageEstimateInfo | null>
 }
 

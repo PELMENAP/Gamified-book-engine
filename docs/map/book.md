@@ -16,3 +16,4 @@ Root: `book/`. Owner: the author. Format reference: `docs/SPEC.md` section 5. La
 - `book/notes/` never reaches a build; `tools/leakcheck.ts` searches `dist/` for its fragments.
 - Everything written for the demo is a placeholder, not canon; the author replaces it.
 - Block ids are assigned by `book ids`, never by hand; deleted ids go to `tombstones.yaml` in `book/`.
+- Rule cards select reader features with the presentation classes `card-recall`, `card-decoder` and `card-witness`.

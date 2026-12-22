@@ -11,6 +11,7 @@
     { "path": "packages/shell" },
     { "path": "apps/probe" },
     { "path": "apps/pwa" },
+    { "path": "apps/mobile" },
     { "path": "apps/studio" }
   ]
 }

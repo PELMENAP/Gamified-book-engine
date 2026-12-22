@@ -1,4 +1,5 @@
 import type { Locale, ReaderSettings } from '@gbe/format'
+import { useLayoutEffect, useRef } from 'preact/hooks'
 import type { ShellState } from './state.ts'
 
 export interface SettingsPanelProps {
@@ -30,6 +31,34 @@ export function SettingsPanel({
   onClose,
 }: SettingsPanelProps) {
   const settings = state.settings.value
+  const pending = state.saveImport.value
+  const replacement = useRef<string | null>(null)
+  const swapPanel = useRef<HTMLElement>(null)
+  const selection = state.selectedCards.value
+  useLayoutEffect(() => {
+    const target = replacement.current
+    if (!target) return
+    replacement.current = null
+    const panel = swapPanel.current
+    if (!panel) return
+    const select = panel.ownerDocument.getElementById('gbe-swap-' + target)
+    if (select && panel.contains(select)) select.focus({ preventScroll: true })
+  }, [selection])
+  if (pending) {
+    return (
+      <section class="gbe-card" aria-labelledby="gbe-restore-heading">
+        <h1 class="gbe-title" id="gbe-restore-heading" tabIndex={-1}>Заменить прогресс на этом устройстве?</h1>
+        <p>Из файла будут загружены настройки, журнал и выбор карт. Текущий прогресс можно сначала сохранить отдельно.</p>
+        <p>Прохождение № {pending.run}. Выделений в файле — {pending.highlights}. {pending.hasPosition ? 'Место чтения сохранено.' : 'Чтение начнётся с начала.'}</p>
+        <div class="gbe-live" role="status">{pending.busy ? 'Сохранение…' : state.notice.value}</div>
+        <div class="gbe-toolbar">
+          <button type="button" class="gbe-button" disabled={pending.busy} onClick={pending.cancel}>Отмена</button>
+          <button type="button" class="gbe-button" disabled={pending.busy} onClick={onExportSave}>Сохранить текущий прогресс</button>
+          <button type="button" class="gbe-button" disabled={pending.busy} onClick={pending.apply}>Заменить прогресс</button>
+        </div>
+      </section>
+    )
+  }
   const senseSwap = state.senseSwapCandidates()
 
   const apply = (patch: Partial<ReaderSettings>): void => {
@@ -40,7 +69,7 @@ export function SettingsPanel({
   return (
     <section class="gbe-card" aria-labelledby="gbe-settings-heading">
       <div class="gbe-row-between">
-        <h1 id="gbe-settings-heading" class="gbe-title">
+        <h1 id="gbe-settings-heading" class="gbe-title" tabIndex={-1}>
           Настройки
         </h1>
         <button type="button" class="gbe-button" onClick={onClose}>
@@ -48,6 +77,9 @@ export function SettingsPanel({
         </button>
       </div>
       <p class="gbe-note">Настройки доступности всегда бесплатны и не зависят от выбранных карт.</p>
+      <div class="gbe-live" role="status" aria-live="polite">
+        {state.notice.value}
+      </div>
 
       <div class="gbe-settings-grid">
         <div class="gbe-field">
@@ -232,12 +264,12 @@ export function SettingsPanel({
           Режим скринридера: {state.screenReaderMode.value ? 'вкл' : 'выкл'}
         </button>
         <button type="button" class="gbe-button" onClick={onClearLog}>
-          Очистить журнал
+          Отключить и очистить журнал
         </button>
       </div>
 
       {senseSwap.selected.length > 0 && senseSwap.alternatives.length > 0 ? (
-        <section class="gbe-preview" aria-labelledby="gbe-sense-swap-heading">
+        <section ref={swapPanel} class="gbe-preview" aria-labelledby="gbe-sense-swap-heading">
           <h2 id="gbe-sense-swap-heading" class="gbe-subtitle">
             Замена карты чувств
           </h2>
@@ -252,7 +284,7 @@ export function SettingsPanel({
                 value=""
                 onChange={(event) => {
                   const target = event.currentTarget.value
-                  if (target.length > 0) state.swapSense(current.id, target)
+                  if (target.length > 0 && state.swapSense(current.id, target)) replacement.current = target
                   event.currentTarget.value = ''
                 }}
               >
@@ -286,7 +318,15 @@ export function SettingsPanel({
             }}
           />
         </label>
-        <button type="button" class="gbe-button" onClick={onOpenErrorReport}>
+        <button
+          type="button"
+          class="gbe-button"
+          aria-haspopup="dialog"
+          onClick={event => {
+            event.currentTarget.focus({ preventScroll: true })
+            onOpenErrorReport()
+          }}
+        >
           Сообщить об ошибке
         </button>
       </div>

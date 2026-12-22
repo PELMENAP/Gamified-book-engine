@@ -6,11 +6,14 @@ Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. F
 | File | Defines |
 |---|---|
 | `packages/core/src/expr-eval.ts` | `evaluate(program, snapshot, strings)`: postfix `Int16Array` boolean evaluator |
-| `packages/core/src/resolve.ts` | `resolve(chapter, snapshot, out, glossary?)`, `createResolvedChapter`, `ResolvedGlossaryTable` |
+| `packages/core/src/resolve.ts` | `resolve(chapter, snapshot, out, glossary?, translations?)`, `createResolvedChapter`, `ResolvedGlossaryTable`, `ChapterTranslations` |
 | `packages/core/src/save-log.ts` | `encodeBase64`, `decodeBase64`, `encodeChapterLog`, `decodeChapterLog`, `remapChapterLog` |
 | `packages/core/src/save.ts` | `createDefaultSettings`, `createInitialSave`, `migrateSave`, `SaveError`, `MigrateSaveResult` |
 | `packages/core/src/snapshot.ts` | `buildReaderSnapshot`, `resolveReadingPosition`: frozen snapshot and fallback position |
+| `packages/core/src/visits.ts` | `createChapterVisit`, `ChapterVisit`, `resolveReading`, `seenVersions` track visits, stage changes and prior readings |
+| `packages/core/src/telemetry.ts` | `createReadingTelemetry` credits active reading and flags long copies. `summarizeReading` returns per-theme signal sums, sample sizes and revisited block counts. |
 | `packages/core/src/cards.ts` | `getAvailableCards`, `validateCardSelection`, `preselectCards`, `toggleCard`, `swapSenseCard` |
+| `packages/core/src/trace.ts` | `validateTraceCode` and `validateSceneCode` check imported values against `TraceScope` and `SceneScope` and return fresh data or null |
 | `packages/core/src/presentation.ts` | `collectPresentationClasses`, `buildMotifIndex`, `findPreviousMotifOccurrence`, `buildAtlasEntries`, `SIMPLIFY_VOICES_CLASS` |
 | `packages/core/src/index.ts` | The only public surface of the package |
 | `packages/core/test/expr-eval.test.ts` | Per-opcode unit tests and fail-closed checks on malformed bytecode |
@@ -40,7 +43,13 @@ Root: `packages/core/src`. Package: `@gbe/core`. Tests: `packages/core/test/`. F
 - `decayStage` clamps `snapshot.decayStages[block.index] ?? 0` to `[0, maxStage]` present among a block's `when`-matching runs.
 - When `glossary` is passed, step 8 substitutes `stages[clamp(snapshot.glossaryStage, 0, stages.length - 1)]` and preserves `ResolvedRun.word`.
 - `buildReaderSnapshot` copies all sets, maps, and typed arrays so later save mutations never affect an open chapter.
+- [Translations](../formats/translations.md) match snapshot locale, block ID and original run index. Missing entries use source text and glossary stages.
+- With the log off, snapshot construction ignores logged flags and stages. Explicit highlights remain available.
+- The reading tick credits only the active block, up to 1 second per tick and three expected reading times after activity.
+- Speed starts at 200 words per minute. The rolling median uses the last nine completed observations of at least 20 words. Ghost runs do not affect word counts.
+- Theme totals include seen blocks with positive dwell and resolved text. Each signal is the natural log of actual over expected dwell, clamped to ±2.
 - Card selection rules read `group`, `unlockPart`, `excludes`, and `availableByPart` solely from `DeckSource` (zero hardcoded card IDs).
+- Trace entries have unique block IDs and a single optional closing point. Scene codes need a locally seen scene in the requested chapter and compatible deck and law selections.
 - `unlockedAll` exposes all cards while still capping selections at `MAX_ACTIVE_CARDS` (`4`); `toggleCard` rejects conflicts without mutating inputs.
 - `swapSenseCard` replaces one selected `group === 'sense'` card with another available `sense` card in place, preserving all other slots.
 - Presentation helpers never touch `resolve` text: `simplifyVoices` adds `SIMPLIFY_VOICES_CLASS` while keeping the card class active.

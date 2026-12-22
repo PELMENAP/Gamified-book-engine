@@ -1,4 +1,5 @@
 import type { SaveFile } from '@gbe/format'
+import { shouldPromptSaveExport } from './save-file.ts'
 import type { PersistenceResult, StorageEstimateInfo, StoragePort } from './ports.ts'
 
 export interface StorageNavigatorLike {
@@ -126,6 +127,27 @@ export function createIndexedDbStorage(options: IndexedDbStorageOptions = {}): S
         }
         await transactionDone(tx)
       })
+    },
+
+    exportReminderDue(bookId, lastOpenedAt, now) {
+      if (lastOpenedAt <= 0) return false
+      try {
+        const stored = localStorage.getItem('gbe.export.' + bookId)
+        const time = Number(stored)
+        return shouldPromptSaveExport(
+          stored && Number.isSafeInteger(time) && time > 0 && time <= now ? time : null, now,
+        )
+      } catch {
+        return true
+      }
+    },
+
+    deferExportReminder(bookId, now) {
+      try {
+        localStorage.setItem('gbe.export.' + bookId, String(now))
+      } catch {
+        return
+      }
     },
 
     async requestPersistence(): Promise<PersistenceResult> {

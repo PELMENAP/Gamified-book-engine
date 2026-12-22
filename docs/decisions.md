@@ -402,3 +402,90 @@ Require an explicit `--lock-iterations=<n>` on test builds containing locks. Acc
 Test values do not establish the target device's 500 ms setting. A release must use a measurement from the Android probe.
 
 To revert, restore the encrypted compiler's lock rejection and remove the lock codec, loader and associated tests.
+
+## D-0043 · 2026-12-21 · Offline web editions
+
+Pin workbox-build 7.4.1, checked in the registry on 2026-12-21. Use [generateSW](https://developer.chrome.com/docs/workbox/modules/workbox-build) only for the web shell.
+The activated reader caches verified ciphertext separately by digest. An install publishes its signed manifest after checking all downloads and opening the requested pair.
+A higher signed content version takes effect when opening a chapter. Settings keep the same chapter. An incomplete update leaves the last edition active.
+A separate local test directory provides the fixture, signing pin and a single reusable test activation. Losing MASTER makes compatible updates impossible.
+The test harness builds a second signed edition in a temporary directory, exercises an interrupted install and reopens both editions offline.
+To revert, remove the web worker, build adapter and offline storage path together.
+
+## D-0044 · 2026-12-21 · Reading order and chapter lifetime
+
+Reader metadata v2 carries chapter order and a first-deck index of permanent block IDs. Legacy metadata maps to its own single chapter.
+Use the position's ID to resume without decrypting every chapter or extending saves. Reuse an authenticated chapter only within the same signed edition and with an active key.
+Keep one adjacent chapter in memory through idle preloading. Retain the current and preceding encrypted file sets across successful updates.
+A knowledge lock can recover its saved wrapped key. The current hint field names a resource, so the reader uses neutral instructions until localized text is available.
+To revert, disable preloading and switch navigation back to a single chapter.
+
+## D-0045 · 2026-12-21 · Visits and the reader snapshot
+
+A visit counts a revealed block once per chapter opening. Returning from settings preserves its time, stage and visit counters.
+Compute stage changes from previous visits or a seen chapter, advance at most one authored stage and commit it when the block becomes visible.
+The reading log keeps counters and stages. The previous version and the post-finale journal use the resolver with the current reading context at earlier stages.
+Keep the feature selection in the deck's presentation classes. A card ID can change independently of its reader capability.
+To revert, leave the saved log intact and render the original snapshot without the additional visit layer.
+
+## D-0046 · 2026-12-21 · Author controls and private reading history
+
+In reader metadata v2, localized glossary forms are scoped to the current chapter. Definitions stay available without a card.
+Store interrogation choices as IDs, law values and facts. Only a scene exit commits a draft. The witness class enables authored responses.
+A three-day gap or the first opening of a part enables its skippable recap. Highlights record permanent IDs and offsets.
+A reading session credits revealed blocks by visible area. The speed estimate starts at 200 words per minute and uses the median of nine observations.
+Copy events count only with the log enabled. They leave the clipboard untouched. Turning off and clearing the log stops collection.
+Portrait claims require sufficient observations. A neutral alternative covers disabled logs and sparse evidence.
+Trace links cover one chapter. The reader chooses any additional fields before copying a preview. Shared scene codes require local evidence of a complete scene.
+The finale reports the fraction of base paragraph IDs seen and the number of parts per selected card. A new run keeps seen stages, highlights and opened locks.
+To revert, remove the optional UI features and leave the existing ID-based save readable.
+
+## D-0047 · 2026-12-21 · Mobile resources and store constraints
+
+Consulted [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) sections 3.1.1 and 4.2 and [Google Play functionality policy](https://support.google.com/googleplay/android-developer/answer/9898783?hl=en) on 2026-12-21.
+Use a store-paid test profile with locally bundled content. Keep license code entry and the worker in the web entry point.
+Optional audio shows the transfer size before a reader action. The reader works without it. Native store purchases require a real entitlement provider and restoration.
+Show reviewers the reader-specific interactions and offline use. Store acceptance is a separate decision by each reviewer.
+
+The registry lists Capacitor 9 as latest. Stay on the project's Capacitor 8 line and pin core, CLI, Android and iOS to 8.7.1.
+Use Filesystem 8.1.6 for private files, App 8.1.2 for lifecycle, Haptics 8.0.2 for pulses and Share 8.0.3 for explicit save exports.
+Use [Capacitor Secure Storage](https://github.com/aparajita/capacitor-secure-storage) 8.0.1 for the OS-backed vault.
+Splitting a test edition key inside an installable package only slows extraction. Keep the master and signing private key on the build machine.
+To revert, remove the mobile workspace, its dependencies and the native implementations of the shared ports.
+
+## D-0048 · 2026-12-21 · Canonical editions and local assembly
+
+Build each static edition from its YAML choices in author-declared order. Reject missing or invisible print alternatives before rendering.
+Keep the selected cleartext edition under editions-out, away from distributable encrypted resources. Use SOURCE_DATE_EPOCH for reproducible publication timestamps.
+Translation templates are exclusive writes. Missing and stale translations fall back to the original block and are reported by the compiler.
+The release command requires explicit test mode and writes isolated release directories. It never signs store binaries or publishes.
+To revert, remove the extra CLI targets and retain the original sources, translation files and private test key directories.
+
+## D-0049 · 2026-12-22 · Separate mobile test profiles
+
+Keep paid access as the default. The optional IAP fixture uses distinct encrypted preview and full editions under the same signing pin.
+Build the preview from an explicit prefix of whole chapters. Reject references to unreleased chapters. Keep preview progress in memory so that a preview lock wrapper never replaces one in the paid save.
+Keep both the probe and the purchase projects separate from the paid project. Development sync builds fresh resources. A release handoff requires a matching channel and product descriptor.
+The [Apple entitlement API](https://developer.apple.com/documentation/storekit/transaction/currententitlements) supplies the StoreKit 2 ownership stream. Use [Google Play Billing](https://developer.android.com/google/play/billing/integrate) for the Android provider, pinned to [9.2.1](https://developer.android.com/google/play/billing/release-notes) for the one-time product and offer APIs used by the bridge. Only a reader action can start a purchase.
+The native code and [review materials](store-review.md) are for integration. Device installation, sandbox purchases and final store declarations require a separate release pass.
+To revert, leave the purchase product and preview count unset and use the paid project.
+
+## D-0050 · 2026-12-22 · Chapter-specific previews and studio inspection
+
+Keep card examples and costs in v3 encrypted chapter metadata. Older decks supply empty maps. A new part proposes compatible selections from the last part. The previous position remains active until the reader accepts the new part.
+The local demo studio reads flat scenes and glossary overrides in memory. Compare rendered variants by permanent block ID and index mechanics from compiled IR. Keep author drafts outside the distributable studio snapshot.
+To revert, use the standard chapter directory, omit hints from the picker and keep the older metadata decoder.
+
+## D-0051 · 2026-12-22 · Reading continuity and local progress
+
+Select authored pacing per visible block. Reopening settings preserves the visit, time and decay stages. A language change keeps the paragraph and restarts its word sequence. The save keeps its existing block and pixel offset layout.
+Use prior log order to locate a surviving neighbor when a saved block was removed. Skip automatic writes if the initial save could not be loaded. Confirm replacements after bounded decoding and keep the old session until storage accepts the replacement.
+The web reader records a single per-book timestamp when the reader exports or defers a reminder. Reoffer after seven days. Friend marks live in the active reader only and follow its current position. Never persist an incoming link.
+To revert, omit the optional reminders and trace state, keep the same save schema and use the single scene fallback.
+
+## D-0052 · 2026-12-22 · Sound, pulse and chapter summaries
+
+Add an optional scene pulse to the existing cue table. Author-selected pulse and visible step buttons do not move text automatically.
+Web audio is optional and public. Use a separate input directory of bounded MP3 loops, strip common tags, serve by digest and load on an enabled bus only. Native audio uses its own explicit download flow.
+Use authored recap material for a skippable short-edition summary and show each passage only once per opening.
+To revert, omit scene pulses and the web audio directory and retain the opening recap alone.

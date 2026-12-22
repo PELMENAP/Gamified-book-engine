@@ -1,11 +1,11 @@
 import { render } from 'preact'
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import type { Locale, ReaderSettings } from '@gbe/format'
 import { CardPicker } from './card-picker.tsx'
 import { ErrorDialog } from './error-dialog.tsx'
 import { buildSafeErrorReport } from './error-report.ts'
 import { SettingsPanel } from './settings-panel.tsx'
-import type { ShellState } from './state.ts'
+import type { ShellScreen, ShellState } from './state.ts'
 
 export interface ShellProps {
   state: ShellState
@@ -25,6 +25,7 @@ export interface ShellProps {
   onScreenReaderModeChange?: ((next: boolean) => void) | undefined
   onClearLog(): void
   onExportSave(): void
+  onDeferExport?: () => void
   onImportSave(file: File): void
   onCopyErrorReport(payload: string): void
 }
@@ -47,12 +48,47 @@ export function Shell({
   onScreenReaderModeChange,
   onClearLog,
   onExportSave,
+  onDeferExport,
   onImportSave,
   onCopyErrorReport,
 }: ShellProps) {
   const screen = state.screen.value
   const errorOpen = state.errorDialogOpen.value
+  const pending = state.saveImport.value
+  const page = screen === 'settings' && pending ? 'restore' : screen
+  const reminder = screen === 'disclosure' && state.exportReminder.value && Boolean(onDeferExport)
+  const shellRef = useRef<HTMLDivElement>(null)
   const readerHostRef = useRef<HTMLElement | null>(null)
+  const previous = useRef<ShellScreen | 'restore' | null>(null)
+  const hadReminder = useRef(false)
+
+  useLayoutEffect(() => {
+    const root = shellRef.current
+    if (!root || errorOpen) return
+    const from = previous.current
+    const dismissed = hadReminder.current && !reminder
+    previous.current = page
+    hadReminder.current = reminder
+    if (page === from) {
+      if (page === 'disclosure' && dismissed && root.ownerDocument.activeElement === root.ownerDocument.body) {
+        root.querySelector<HTMLButtonElement>('#gbe-read')?.focus()
+      }
+      if (page === 'restore' && pending?.busy) root.querySelector<HTMLElement>('#gbe-restore-heading')?.focus()
+      return
+    }
+    if (page === 'reader') {
+      readerHostRef.current?.focus({ preventScroll: true })
+      return
+    }
+    const target = page === 'settings' && from === 'restore'
+      ? '#gbe-import-save'
+      : page === 'disclosure' && from === 'cards'
+        ? '#gbe-open-cards'
+        : page === 'disclosure' && from === 'settings'
+          ? '#gbe-open-settings'
+          : 'h1'
+    root.querySelector<HTMLElement>(target)?.focus()
+  }, [page, pending?.busy, reminder, errorOpen])
 
   useEffect(() => {
     if (screen !== 'reader') {
@@ -79,25 +115,51 @@ export function Shell({
       : null
 
   return (
-    <div class="gbe-shell">
+    <div
+      class="gbe-shell"
+      ref={shellRef}
+      onKeyDown={event => {
+        if (errorOpen || event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat) return
+        if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return
+        if (page !== 'settings' && page !== 'restore' && page !== 'cards') return
+        event.preventDefault()
+        event.stopPropagation()
+        if (page === 'cards') state.openDisclosure()
+        else if (!pending) state.closeSettings()
+        else if (!pending.busy) pending.cancel()
+      }}
+    >
       {screen === 'disclosure' ? (
         <section class="gbe-card" aria-labelledby="gbe-book-title">
-          <h1 id="gbe-book-title" class="gbe-title">
+          <h1 id="gbe-book-title" class="gbe-title" tabIndex={-1}>
             {bookTitle}
           </h1>
           <p>{disclosureText}</p>
           <p class="gbe-note">{privacyText}</p>
+          {state.offlineStatus.value ? (
+            <p class="gbe-note" role="status">{state.offlineStatus.value}</p>
+          ) : null}
+          {state.exportReminder.value && onDeferExport ? (
+            <section class="gbe-preview" aria-labelledby="gbe-backup-heading">
+              <h2 class="gbe-subtitle" id="gbe-backup-heading">Копия прогресса</h2>
+              <p>Если браузер очистит данные сайта, файл поможет вернуться к месту чтения. Храните его у себя. В нём есть настройки и сохранённые записи журнала.</p>
+              <div class="gbe-toolbar">
+                <button type="button" class="gbe-button" onClick={onExportSave}>Скачать копию</button>
+                <button type="button" class="gbe-button" onClick={onDeferExport}>Напомнить через неделю</button>
+              </div>
+            </section>
+          ) : null}
           <div class="gbe-live" role="status" aria-live="polite">
             {state.notice.value}
           </div>
           <div class="gbe-toolbar">
-            <button type="button" class="gbe-button gbe-button-primary" onClick={() => state.openReader()}>
+            <button id="gbe-read" type="button" class="gbe-button gbe-button-primary" onClick={() => state.openReader()}>
               {hasPosition ? 'Продолжить' : 'Читать'}
             </button>
-            <button type="button" class="gbe-button" onClick={() => state.openCards()}>
+            <button id="gbe-open-cards" type="button" class="gbe-button" onClick={() => state.openCards()}>
               Карты ({state.selectedCards.value.length}/4)
             </button>
-            <button type="button" class="gbe-button" onClick={() => state.openSettings()}>
+            <button id="gbe-open-settings" type="button" class="gbe-button" onClick={() => state.openSettings()}>
               Настройки
             </button>
           </div>
@@ -123,7 +185,10 @@ export function Shell({
           onClearLog={onClearLog}
           onExportSave={onExportSave}
           onImportSave={onImportSave}
-          onOpenErrorReport={() => state.openErrorReport()}
+          onOpenErrorReport={() => {
+            state.setNotice('')
+            state.openErrorReport()
+          }}
           onClose={() => state.closeSettings()}
         />
       ) : null}
@@ -152,6 +217,7 @@ export function Shell({
       {report !== null ? (
         <ErrorDialog
           report={report}
+          feedback={state.notice.value}
           onCopy={onCopyErrorReport}
           onClose={() => state.closeErrorReport()}
         />
@@ -162,4 +228,8 @@ export function Shell({
 
 export function renderShell(container: HTMLElement, props: ShellProps): void {
   render(<Shell {...props} />, container)
+}
+
+export function unmountShell(container: HTMLElement): void {
+  render(null, container)
 }

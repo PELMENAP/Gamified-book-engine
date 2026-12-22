@@ -1,0 +1,39 @@
+.gbe-word[role="button"] {
+  cursor: help;
+  text-decoration-color: var(--gbe-accent);
+  text-decoration-thickness: 0.1em;
+  border-radius: 0.15em;
+  touch-action: manipulation;
+}
+
+.gbe-word[role="button"]:focus-visible {
+  outline: 2px solid var(--gbe-accent);
+  outline-offset: 0.2em;
+}
+
+.gbe-word[aria-expanded="true"] {
+  color: var(--gbe-accent-fg);
+  background-color: var(--gbe-accent);
+  text-decoration: none;
+}
+
+.gbe-definition {
+  display: block;
+  margin-block: 0.65em;
+  padding: 0.65em 0.9em;
+  border-inline-start: 0.22em solid var(--gbe-accent);
+  border-radius: 0.25em;
+  background-color: var(--gbe-surface);
+  color: var(--gbe-fg);
+  font-size: 0.95em;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.gbe-definition-origin {
+  display: block;
+  margin-block-start: 0.35em;
+  color: var(--gbe-muted);
+}

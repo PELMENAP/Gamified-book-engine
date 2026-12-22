@@ -23,6 +23,7 @@ export interface ShellStateInit {
   partId: PartId
   unlockedAll: boolean
   previousSelection: readonly CardId[]
+  newPart?: boolean
   settings: ReaderSettings
   simplifyVoices?: boolean
   screenReaderMode?: boolean
@@ -43,6 +44,7 @@ export interface ShellState {
   partId: Signal<PartId>
   unlockedAll: Signal<boolean>
   selectedCards: Signal<CardId[]>
+  newPart: Signal<boolean>
   settings: Signal<ReaderSettings>
   simplifyVoices: Signal<boolean>
   screenReaderMode: Signal<boolean>
@@ -50,6 +52,16 @@ export interface ShellState {
   cardPreviews: Signal<ReadonlyMap<string, string>>
   previewCardId: Signal<CardId | null>
   notice: Signal<string>
+  exportReminder: Signal<boolean>
+  offlineStatus: Signal<string>
+  saveImport: Signal<{
+    run: number
+    highlights: number
+    hasPosition: boolean
+    busy: boolean
+    apply(): void
+    cancel(): void
+  } | null>
   lastError: Signal<RecordedShellError | null>
   errorDialogOpen: Signal<boolean>
   availableCards(): CardSource[]
@@ -89,6 +101,7 @@ export function createShellState(init: ShellStateInit): ShellState {
   const unlockedAll = signal<boolean>(init.unlockedAll)
   const initialSelection = preselectCards(init.deck, init.previousSelection, init.partId, init.unlockedAll)
   const selectedCards = signal<CardId[]>(initialSelection)
+  const newPart = signal(init.newPart ?? false)
   const settings = signal<ReaderSettings>({ ...init.settings })
   const simplifyVoices = signal<boolean>(init.simplifyVoices ?? false)
   const screenReaderMode = signal<boolean>(init.screenReaderMode ?? false)
@@ -99,6 +112,9 @@ export function createShellState(init: ShellStateInit): ShellState {
   const initialAvailable = getAvailableCards(init.deck, init.partId, init.unlockedAll)
   const previewCardId = signal<CardId | null>(initialAvailable[0]?.id ?? null)
   const notice = signal<string>('')
+  const exportReminder = signal(false)
+  const offlineStatus = signal('')
+  const saveImport: ShellState['saveImport'] = signal(null)
   const lastError = signal<RecordedShellError | null>(null)
   const errorDialogOpen = signal<boolean>(false)
 
@@ -136,8 +152,8 @@ export function createShellState(init: ShellStateInit): ShellState {
     screen.value = 'cards'
     errorDialogOpen.value = false
     const avail = availableCards()
-    if (previewCardId.value === null && avail[0] !== undefined) {
-      previewCardId.value = avail[0].id
+    if (newPart.value || !avail.some(card => card.id === previewCardId.value)) {
+      previewCardId.value = avail.find(card => selectedCards.value.includes(card.id))?.id ?? avail[0]?.id ?? null
     }
   }
 
@@ -155,12 +171,14 @@ export function createShellState(init: ShellStateInit): ShellState {
     if (!check.ok) {
       selectedCards.value = preselectCards(deck.value, selectedCards.value, partId.value, unlockedAll.value)
     }
+    newPart.value = false
     screen.value = 'reader'
     errorDialogOpen.value = false
   }
 
   const continueWithPrevious = (previous: readonly CardId[]): void => {
     selectedCards.value = preselectCards(deck.value, previous, partId.value, unlockedAll.value)
+    newPart.value = false
     notice.value = `Выбрано карт: ${selectedCards.value.length}`
     screen.value = 'reader'
   }
@@ -252,6 +270,7 @@ export function createShellState(init: ShellStateInit): ShellState {
     partId,
     unlockedAll,
     selectedCards,
+    newPart,
     settings,
     simplifyVoices,
     screenReaderMode,
@@ -259,6 +278,9 @@ export function createShellState(init: ShellStateInit): ShellState {
     cardPreviews,
     previewCardId,
     notice,
+    exportReminder,
+    offlineStatus,
+    saveImport,
     lastError,
     errorDialogOpen,
     availableCards,

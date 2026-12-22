@@ -6,7 +6,9 @@ import {
   encodeCompiledChapter,
   formatYamlError,
   loadBook,
+  previewDemo,
   runChapterPipeline,
+  serializeTranslations,
   toResolvedGlossaryTable,
 } from '@gbe/compiler'
 import type { CardCostEntry, ChapterLintReport, LintDiagnostic } from '@gbe/compiler'
@@ -26,6 +28,7 @@ export interface StudioPayload {
   deck: DeckSource
   laws: LawSource[]
   glossary: ResolvedGlossaryTable | null
+  translations?: ReturnType<typeof serializeTranslations>
   chapter: unknown | null
   compileErrors: string[]
   lint: {
@@ -147,16 +150,17 @@ function normalizeLint(report: ChapterLintReport | undefined): StudioPayload['li
   }
 }
 
-export function buildStudioPayload(bookDir: string, requestedChapterId?: string): StudioPayload {
+export function buildStudioPayload(bookDir: string, requestedChapterId?: string, localDemo = false): StudioPayload {
   const rootDir = resolveStudioBookDir(bookDir)
   const builtAtMs = Date.now()
-  const chapters = discoverStudioChapters(rootDir)
+  const demo = localDemo ? previewDemo(rootDir) : null
+  const chapters = demo ? [demo.chapterId] : discoverStudioChapters(rootDir)
   const selectedChapter =
     requestedChapterId !== undefined && chapters.includes(requestedChapterId)
       ? requestedChapterId
       : (chapters[0] ?? 'ch01')
 
-  const loaded = loadBook(rootDir)
+  const loaded = demo?.loaded ?? loadBook(rootDir)
   if (loaded.book === null || loaded.deck === null || loaded.errors.length > 0) {
     return {
       bookId: loaded.book?.id ?? 'unknown',
@@ -181,7 +185,7 @@ export function buildStudioPayload(bookDir: string, requestedChapterId?: string)
   const resolvedGlossary =
     glossaryRes.table !== null ? toResolvedGlossaryTable(glossaryRes.table) : null
 
-  const pipeline = runChapterPipeline({
+  const pipeline = demo?.pipeline ?? runChapterPipeline({
     bookDir: rootDir,
     chapterId: selectedChapter,
     target: 'text',
@@ -203,6 +207,7 @@ export function buildStudioPayload(bookDir: string, requestedChapterId?: string)
     deck: loaded.deck,
     laws: loaded.laws?.laws ?? [],
     glossary: resolvedGlossary,
+    translations: serializeTranslations(pipeline.translations),
     chapter: encodedChapter,
     compileErrors,
     lint: normalizeLint(pipeline.lintReport),

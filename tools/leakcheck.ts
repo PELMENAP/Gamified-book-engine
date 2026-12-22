@@ -69,8 +69,8 @@ export function scanStorage(storage: ReaderStorage, needles: readonly string[]):
 export function scanDirectory(root: string, needles: readonly string[], fixture: boolean) {
   const errors: string[] = []
   let scanned = 0
-  let manifest = false
-  let packs = 0
+  const manifests = new Set<string>()
+  const packs = new Set<string>()
   for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (entry.isDirectory()) continue
     if (!entry.isFile()) throw new Error('Unsupported output entry')
@@ -79,8 +79,11 @@ export function scanDirectory(root: string, needles: readonly string[], fixture:
     const bytes = readFileSync(file)
     scanned++
     if (bytes.length > 0) {
-      if (name === 'manifest.json') manifest = true
-      if (/^[a-z2-7]{26}\.bin$/.test(name)) packs++
+      const directory = relative(root, entry.parentPath)
+      if (directory === '' || directory === 'packs') {
+        if (entry.name === 'manifest.json') manifests.add(directory)
+        if (/^[a-z2-7]{26}\.bin$/.test(entry.name)) packs.add(directory)
+      }
     }
     if (containsFragment(name, needles) || containsFragment(bytes.toString('utf8'), needles)) {
       errors.push(`Plaintext in output file #${scanned}`)
@@ -89,7 +92,7 @@ export function scanDirectory(root: string, needles: readonly string[], fixture:
     }
   }
   if (scanned === 0) errors.push('Empty output directory')
-  if (fixture && (!manifest || packs === 0)) errors.push('Missing encrypted fixture manifest or pack')
+  if (fixture && ![...manifests].some((dir) => packs.has(dir))) errors.push('Missing encrypted fixture manifest or pack')
   return { scanned, errors }
 }
 

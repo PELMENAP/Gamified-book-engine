@@ -7,10 +7,10 @@ Root: `packages/shell/src`. Package: `@gbe/shell`. Tests: `packages/shell/test/`
 |---|---|
 | `packages/shell/src/state.ts` | `createShellState`, `ShellState`, `ShellScreen`, `RecordedShellError`: signal-backed shell state and card/settings actions |
 | `packages/shell/src/error-report.ts` | `buildSafeErrorReport`, `formatSafeErrorReport`, `SafeErrorReport`: sanitized JSON error report builder |
-| `packages/shell/src/card-picker.tsx` | `CardPicker`, `formatCardCostLabel`: 4-of-N grid, preview slot, word-cost/uncovered notices, exclusion live notice |
-| `packages/shell/src/settings-panel.tsx` | `SettingsPanel`: always-free accessibility settings, log toggle/clear, save export/import, Sense-card swap |
-| `packages/shell/src/error-dialog.tsx` | `ErrorDialog`: read-only JSON preview modal with manual copy/close controls |
-| `packages/shell/src/shell.tsx` | `Shell`, `renderShell`: composes disclosure, cards, settings, reader host, and error dialog |
+| `packages/shell/src/card-picker.tsx` | `CardPicker`, `formatCardCostLabel`: part selection, editable proposed cards, cost and coverage, hover or focus preview, exclusion live notice |
+| `packages/shell/src/settings-panel.tsx` | `SettingsPanel`: accessibility, log controls, save exchange and replacement confirmation, Sense-card swap |
+| `packages/shell/src/error-dialog.tsx` | `ErrorDialog`: modal read-only JSON preview with keyboard focus containment, manual copy and focus return |
+| `packages/shell/src/shell.tsx` | `Shell`, `renderShell` and `unmountShell` manage disclosure, cards, settings, reader host and the error dialog |
 | `packages/shell/src/index.ts` | The only public surface of the package |
 | `packages/shell/test/shell.test.ts` | Privacy sanitization, preselect continuation, exclusion notices, `MAX_ACTIVE_CARDS`, Sense swap, settings |
 
@@ -19,8 +19,12 @@ Root: `packages/shell/src`. Package: `@gbe/shell`. Tests: `packages/shell/test/`
 1. Host app (`apps/pwa`) creates `ShellState` from loaded `DeckSource`, `partId`, `runN > 1`, saved cards, and `ReaderSettings`.
 2. Card actions delegate strictly to `@gbe/core` (`getAvailableCards`, `preselectCards`, `toggleCard`, `swapSenseCard`, `validateCardSelection`).
 3. When screen switches to `reader`, `Shell` mounts an empty `<article class="gbe-reader">` host and hands it to `@gbe/reader-dom`.
-4. Settings changes propagate via `onSettingsChange`; the host applies root CSS classes and debounces persistence through `StoragePort`.
+4. Settings changes propagate via `onSettingsChange`. The host applies root CSS classes and debounces persistence through `StoragePort`. The disclosure screen displays the optional `offlineStatus` supplied by the host.
 5. Error reports are built manually on request via `buildSafeErrorReport`, shown in full inside `ErrorDialog`, and copied only on user click.
+6. `exportReminder` exposes the host's optional backup prompt on the disclosure screen. Export and postponement are explicit actions. `saveImport` holds the validated summary and host actions for replacing the current save. The reader can export the current progress or cancel before applying a replacement.
+7. Page changes focus the heading, a returning control or the reader article. The article receives focus with scrolling suppressed so position restoration controls the viewport. Escape follows Back on the card picker, closes settings or cancels an idle replacement. Native input and select interactions keep their own Escape handling.
+8. The report opens on its heading. Tab and Shift+Tab cycle through its scrollable contents and buttons. Escape or Close returns focus to the opener.
+9. `newPart` defaults to false. The host can set it before opening the picker with the preceding selection filtered for the destination part. A valid set has an immediate continue action above the grid. Entering the reader clears the flag. Cost summaries describe each card independently in this chapter. The preview separates additions and removals.
 
 ## Invariants
 

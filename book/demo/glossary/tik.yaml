@@ -1,0 +1,14 @@
+word: тик
+meaning: единица внутреннего времени агентов
+origin: шаг планировщика без привязки к часам людей
+forms:
+  nom: { word: тик, gloss: шаг внутреннего времени }
+  gen: { word: тика, gloss: шага внутреннего времени }
+  genp: { word: тиков, gloss: шагов внутреннего времени }
+  dat: { word: тику, gloss: шагу внутреннего времени }
+  acc: { word: тик, gloss: шаг внутреннего времени }
+  ins: { word: тиком, gloss: шагом внутреннего времени }
+stages:
+  - { from: ch01, show: "{gloss} ({word})" }
+  - { from: ch02, show: "{word} ({gloss})" }
+  - { from: ch03, show: "{word}" }

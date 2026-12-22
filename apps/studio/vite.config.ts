@@ -17,8 +17,8 @@ const STUDIO_ROOT = dirname(fileURLToPath(import.meta.url))
 const FIXTURE_BOOK_DIR = resolve(STUDIO_ROOT, '../../packages/compiler/test/fixtures')
 const STATIC_SNAPSHOT_FILE = join(STUDIO_ROOT, 'public/studio-data.json')
 
-function studioPlugin(): Plugin {
-  const configuredDir =
+function studioPlugin(localDemo: boolean): Plugin {
+  const configuredDir = localDemo ? resolve(STUDIO_ROOT, '../../book') :
     process.env['GBE_BOOK_DIR'] !== undefined && process.env['GBE_BOOK_DIR'].trim().length > 0
       ? resolveStudioBookDir(process.env['GBE_BOOK_DIR'])
       : FIXTURE_BOOK_DIR
@@ -66,6 +66,16 @@ function studioPlugin(): Plugin {
       server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
         const rawUrl = req.url ?? '/'
         const parsed = new URL(rawUrl, 'http://127.0.0.1')
+        if (localDemo && parsed.pathname.startsWith('/api/studio')) {
+          const host = req.headers.host
+          const origin = req.headers.origin
+          if (req.socket.remoteAddress !== '127.0.0.1' || !host || !/^127\.0\.0\.1(:\d+)?$/.test(host) ||
+              (origin && origin !== 'http://' + host) || req.headers['sec-fetch-site'] === 'cross-site') {
+            res.writeHead(403)
+            res.end()
+            return
+          }
+        }
         if (parsed.pathname === '/api/studio/events') {
           res.writeHead(200, {
             'Content-Type': 'text/event-stream; charset=utf-8',
@@ -81,7 +91,14 @@ function studioPlugin(): Plugin {
         }
         if (parsed.pathname === '/api/studio') {
           const chapterParam = parsed.searchParams.get('chapter') ?? undefined
-          const payload = buildStudioPayload(configuredDir, chapterParam)
+          let payload: ReturnType<typeof buildStudioPayload>
+          try {
+            payload = buildStudioPayload(configuredDir, chapterParam, localDemo)
+          } catch {
+            res.writeHead(422, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+            res.end(JSON.stringify({ error: 'Не удалось прочитать локальный исходник.' }))
+            return
+          }
           res.writeHead(200, {
             'Content-Type': 'application/json; charset=utf-8',
             'Cache-Control': 'no-store',
@@ -95,11 +112,13 @@ function studioPlugin(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   base: './',
-  plugins: [studioPlugin()],
+  plugins: [studioPlugin(command === 'serve' && mode === 'demo')],
   server: {
     host: '127.0.0.1',
+    cors: false,
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/keys/**', '**/book/**'] },
   },
   build: {
     outDir: '../../dist/studio',
@@ -107,4 +126,4 @@ export default defineConfig({
     target: 'es2022',
     modulePreload: { polyfill: false },
   },
-})
+}))

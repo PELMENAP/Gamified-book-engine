@@ -28,5 +28,7 @@ Serialized form is deterministic UTF-8 JSON with fixed top-level key order so ou
 - `Mod`: `layer` (`LAYER_ORDER`), `priority` (int16), `when` (`exprs` index), `op` (`before | after | replace | remove`), `target` (block id), optional `blocks`.
 - `Cue`: `kind` (`ambience | mood | pulse`), `block` (`>= 0`), `value` (`strings` index).
 
+For a nonempty scene with `pulse=true`, the compiler appends one `pulse` cue after its audio cues. Its `block` equals `scene.firstBlock` and its `value` references the string `true`. With `pulse=false` or no parameter the compiler omits this cue. Pulse uses the existing version 1 cue record and adds no fields to `Scene`.
+
 `exprs[0]` is always the constant `OP_TRUE` program.
 `decodeCompiledChapter` validates `format`, types, enum sets, integer bounds, `EXPR_MAX_LENGTH`, and every `strings`/`exprs` index.

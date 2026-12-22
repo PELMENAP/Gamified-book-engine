@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useMemo, useRef } from 'preact/hooks'
 import { useSignal } from '@preact/signals'
 import {
   buildAtlasEntries,
@@ -11,12 +11,13 @@ import {
 import {
   LAW_UNSET,
   MAX_ACTIVE_CARDS,
+  MAX_CARDS,
   SEASON_AUTUMN,
   SEASON_SPRING,
   SEASON_SUMMER,
   SEASON_WINTER,
 } from '@gbe/format'
-import type { ReaderSnapshot } from '@gbe/format'
+import type { ReaderSnapshot, ResolvedChapter } from '@gbe/format'
 import {
   applyPresentationClasses,
   attachPresentationDecorations,
@@ -26,6 +27,9 @@ import type { PresentationDecorationsHandle, RenderedChapter } from '@gbe/reader
 import { decodeStudioPayload } from './studio-decoder.ts'
 import type { StudioClientPayload } from './studio-decoder.ts'
 import { StudioLintPanel } from './studio-lint-panel.tsx'
+import { collectPredicates, localSnapshot, StudioPredicates } from './studio-predicates.tsx'
+import { StudioComparison } from './studio-comparison.tsx'
+import { StudioMechanisms } from './studio-mechanisms.tsx'
 
 const SEASONS: readonly { value: number; label: string }[] = [
   { value: SEASON_WINTER, label: 'Зима' },
@@ -55,10 +59,11 @@ function buildStudioSnapshot(
   runN: number,
   glossaryStage: number,
   locale: string,
+  local: ReturnType<typeof localSnapshot>,
 ): ReaderSnapshot {
   let cardsMask = 0
   const selectedSet = new Set(selectedCards)
-  for (let i = 0; i < payload.deck.cards.length && i < 31; i++) {
+  for (let i = 0; i < payload.deck.cards.length && i < MAX_CARDS; i++) {
     const card = payload.deck.cards[i]
     if (card !== undefined && selectedSet.has(card.id)) {
       cardsMask |= 1 << i
@@ -78,10 +83,7 @@ function buildStudioSnapshot(
     time: { night, season },
     runN,
     locale,
-    seen: new Set(),
-    marked: new Set(),
-    facts: new Map(),
-    copied: new Set(),
+    ...local,
     decayStages,
     glossaryStage,
   }
@@ -101,45 +103,78 @@ export function StudioApp() {
   const runN = useSignal<number>(1)
   const glossaryStage = useSignal<number>(0)
   const locale = useSignal<string>('ru')
+  const selectedConditions = useSignal(new Map<string, string>())
+  const preview = useSignal<ResolvedChapter | null>(null)
+  const data = payload.value
+  const predicates = useMemo(() => collectPredicates(
+    data?.chapter ?? null, data?.defaultLocale ?? 'ru', data?.locales ?? [],
+  ), [data])
+  const request = useRef(0)
   const readerRef = useRef<HTMLElement | null>(null)
   const renderedRef = useRef<RenderedChapter | null>(null)
   const decoRef = useRef<PresentationDecorationsHandle | null>(null)
 
+  const accept = (next: StudioClientPayload, mode: string): void => {
+    const previous = payload.value
+    const same = previous?.bookId === next.bookId && previous.chapterId === next.chapterId
+    const available = collectPredicates(next.chapter, next.defaultLocale, next.locales)
+    if (!same) {
+      preview.value = null
+      selectedConditions.value = new Map()
+    } else {
+      const retained = new Map<string, string>()
+      for (const item of available.items) {
+        const value = selectedConditions.value.get(item.key)
+        if (value !== undefined && (item.field !== 'fact' || item.values.has(value))) retained.set(item.key, value)
+      }
+      selectedConditions.value = retained
+    }
+    if (!same || !available.locales.includes(locale.value)) locale.value = next.defaultLocale
+    if (!available.runs.includes(runN.value)) runN.value = 1
+    if (decayStage.value > next.maxDecayStage) decayStage.value = next.maxDecayStage
+    payload.value = next
+    modeLabel.value = mode
+    loadError.value = null
+  }
+
   const loadChapter = async (chapterId?: string): Promise<void> => {
+    const id = ++request.current
     const query = chapterId !== undefined ? `?chapter=${encodeURIComponent(chapterId)}` : ''
     try {
       const apiRes = await fetch(`./api/studio${query}`, { cache: 'no-store' })
+      if (request.current !== id) return
       if (apiRes.ok) {
         const decoded = decodeStudioPayload(await apiRes.text())
+        if (request.current !== id) return
         if (decoded.value !== null) {
-          payload.value = decoded.value
-          locale.value = decoded.value.defaultLocale
-          if (decayStage.value > decoded.value.maxDecayStage) decayStage.value = decoded.value.maxDecayStage
-          loadError.value = null
-          modeLabel.value = 'live (dev)'
+          accept(decoded.value, 'live (dev)')
+          return
+        }
+        if (apiRes.headers.get('content-type')?.includes('application/json')) {
+          loadError.value = decoded.error ?? 'Некорректные данные студии.'
           return
         }
       }
     } catch {
+      if (request.current !== id) return
       modeLabel.value = 'static'
     }
     try {
       const staticRes = await fetch('./studio-data.json', { cache: 'no-store' })
+      if (request.current !== id) return
       if (!staticRes.ok) {
         loadError.value = 'Не удалось загрузить данные студии.'
         return
       }
       const decoded = decodeStudioPayload(await staticRes.text())
+      if (request.current !== id) return
       if (decoded.value === null) {
         loadError.value = decoded.error ?? 'Некорректные данные студии.'
         return
       }
-      payload.value = decoded.value
-      locale.value = decoded.value.defaultLocale
-      if (decayStage.value > decoded.value.maxDecayStage) decayStage.value = decoded.value.maxDecayStage
-      loadError.value = null
-      modeLabel.value = 'static'
+      accept(decoded.value, 'static')
     } catch {
+      if (request.current !== id) return
       loadError.value = 'Ошибка сети при загрузке студии.'
     }
   }
@@ -162,6 +197,7 @@ export function StudioApp() {
       es = null
     }
     return () => {
+      request.current++
       es?.close()
     }
   }, [])
@@ -170,6 +206,7 @@ export function StudioApp() {
     const data = payload.value
     const host = readerRef.current
     if (data === null || host === null || data.chapter === null) {
+      preview.value = null
       decoRef.current?.dispose()
       decoRef.current = null
       renderedRef.current?.destroy()
@@ -189,9 +226,11 @@ export function StudioApp() {
       runN.value,
       glossaryStage.value,
       locale.value,
+      localSnapshot(predicates.items, selectedConditions.value),
     )
     const resolved = createResolvedChapter()
-    resolve(data.chapter, snapshot, resolved, data.glossary ?? undefined)
+    resolve(data.chapter, snapshot, resolved, data.glossary ?? undefined, data.translations)
+    preview.value = resolved
     const rendered = renderChapter(host, resolved)
     renderedRef.current = rendered
 
@@ -230,9 +269,10 @@ export function StudioApp() {
     runN.value,
     glossaryStage.value,
     locale.value,
+    selectedConditions.value,
+    predicates,
   ])
 
-  const data = payload.value
   if (loadError.value !== null) {
     return (
       <section class="studio-panel studio-error">
@@ -250,6 +290,18 @@ export function StudioApp() {
     )
   }
 
+  const jump = (id: string) => {
+    const rendered = renderedRef.current
+    if (!rendered) return
+    const index = rendered.blockIds.indexOf(id)
+    if (index < 0) return
+    if (rendered.virtualized) rendered.mountWindow(index)
+    const block = rendered.elementById.get(id)
+    if (!block) return
+    block.tabIndex = -1
+    block.focus({ preventScroll: true })
+    block.scrollIntoView({ block: 'center' })
+  }
   const selectedSet = new Set(selectedCards.value)
   const decayStages = Array.from({ length: data.maxDecayStage + 1 }, (_, i) => i)
   const rebuiltAt = data.builtAtMs > 0 ? new Date(data.builtAtMs).toLocaleTimeString('ru-RU') : '—'
@@ -416,9 +468,7 @@ export function StudioApp() {
               runN.value = Number(event.currentTarget.value)
             }}
           >
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
+            {predicates.runs.map(n => <option key={n} value={String(n)}>{n}</option>)}
           </select>
         </div>
 
@@ -438,7 +488,7 @@ export function StudioApp() {
           </select>
         </div>
 
-        {data.locales.length > 1 ? (
+        {predicates.locales.length > 1 ? (
           <div class="studio-field">
             <label htmlFor="st-locale">Язык</label>
             <select
@@ -449,7 +499,7 @@ export function StudioApp() {
                 locale.value = event.currentTarget.value
               }}
             >
-              {data.locales.map((loc) => (
+              {predicates.locales.map((loc) => (
                 <option key={loc} value={loc}>
                   {loc}
                 </option>
@@ -457,9 +507,25 @@ export function StudioApp() {
             </select>
           </div>
         ) : null}
+        <StudioPredicates
+          items={predicates.items}
+          selected={selectedConditions.value}
+          change={next => { selectedConditions.value = next }}
+        />
       </aside>
 
       <section class="studio-panel studio-reader-panel" aria-label="Предпросмотр главы">
+        <StudioComparison
+          key={JSON.stringify([data.bookId, data.chapterId])}
+          chapter={preview.value}
+          jump={jump}
+        />
+        <StudioMechanisms
+          key={JSON.stringify(['mechanisms', data.bookId, data.chapterId])}
+          data={data}
+          preview={preview.value}
+          jump={jump}
+        />
         {data.compileErrors.length > 0 ? (
           <div class="studio-error">
             <h2 class="studio-subtitle">Ошибки компиляции</h2>

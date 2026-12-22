@@ -1,5 +1,5 @@
 import type { ResolvedGlossaryEntry, ResolvedGlossaryForm, ResolvedGlossaryTable } from '@gbe/core'
-import type { ChapterId, GlossaryEntry } from '@gbe/format'
+import type { Block, ChapterId, CompiledChapter, GlossaryEntry } from '@gbe/format'
 
 export interface GlossaryFormEntry {
   key: string
@@ -178,4 +178,33 @@ export function toResolvedGlossaryTable(table: GlossaryTable, chapterId?: Chapte
     return { forms }
   })
   return { entries }
+}
+
+export function chapterGlossary(chapter: CompiledChapter, table: GlossaryTable) {
+  const used = new Set<number>()
+  function collect(blocks: readonly Block[]) {
+    for (const block of blocks) {
+      for (const run of block.runs) {
+        if (run.word !== undefined) used.add(run.word)
+      }
+    }
+  }
+  collect(chapter.blocks)
+  for (const mod of chapter.mods) if (mod.blocks) collect(mod.blocks)
+  if (!used.size) return undefined
+  return [...used].sort((a, b) => a - b).map(index => {
+    const entry = table.entries[index]
+    if (!entry || index > 65535 || entry.forms.length > 256) throw new Error('Unsupported glossary entry')
+    const stage = selectGlossaryStageIndex(entry, chapter.chapterId)
+    return {
+      index,
+      meaning: entry.meaning,
+      origin: entry.origin,
+      forms: entry.forms.map(form => ({
+        word: form.word,
+        gloss: form.gloss,
+        display: form.displayByStage[stage] ?? form.word,
+      })),
+    }
+  })
 }

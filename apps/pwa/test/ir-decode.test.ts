@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { IR_FORMAT, OP_TRUE } from '@gbe/format'
+import { IR_FORMAT, MANIFEST_FORMAT, OP_TRUE } from '@gbe/format'
 import { DISCLOSURE_TEXT, PRIVACY_TEXT } from '../src/app.ts'
 import { decodeChapterIr, decodePwaMeta } from '../src/ir-decode.ts'
+import { decodeWebChapter } from '../src/web-chapter.ts'
 
 function makeValidChapterJson(): Record<string, unknown> {
   return {
@@ -51,6 +52,56 @@ function makeValidMetaJson(): Record<string, unknown> {
     blockOrder: ['ab12'],
   }
 }
+
+function makeWebChapter(metaPatch: Record<string, unknown> = {}, chapterPatch: Record<string, unknown> = {}) {
+  const encoder = new TextEncoder()
+  return {
+    manifest: {
+      format: MANIFEST_FORMAT,
+      bookId: 'fixture-book',
+      contentVersion: 1,
+      minRuntime: '1.0',
+      packs: [],
+      assets: [],
+    },
+    meta: encoder.encode(JSON.stringify({ ...makeValidMetaJson(), ...metaPatch })),
+    chapter: encoder.encode(JSON.stringify({ ...makeValidChapterJson(), ...chapterPatch })),
+  }
+}
+
+describe('pwa web chapter', () => {
+  it('decodes an authenticated pair and clears temporary plaintext bytes', () => {
+    const raw = makeWebChapter()
+    const decoded = decodeWebChapter(raw)
+    expect(decoded.meta.chapterId).toBe(decoded.chapter.chapterId)
+    expect(decoded.chapter.strings[1]).toBe('Утро было тихим.')
+    expect(raw.chapter.every((byte) => byte === 0)).toBe(true)
+    expect(raw.meta.every((byte) => byte === 0)).toBe(true)
+  })
+
+  it('rejects mismatched books, chapters, versions and block order', () => {
+    for (const raw of [
+      makeWebChapter({ bookId: 'unrelated' }),
+      makeWebChapter({ chapterId: 'ch02' }),
+      makeWebChapter({ contentVersion: 2 }, { contentVersion: 2 }),
+      makeWebChapter({}, { contentVersion: 2 }),
+      makeWebChapter({ blockOrder: ['ef45'] }),
+      makeWebChapter({ blockOrder: [] }),
+    ]) {
+      expect(() => decodeWebChapter(raw)).toThrow('invalid-chapter')
+      expect(raw.chapter.every((byte) => byte === 0)).toBe(true)
+      expect(raw.meta.every((byte) => byte === 0)).toBe(true)
+    }
+  })
+
+  it('rejects malformed UTF-8 before parsing metadata', () => {
+    const raw = makeWebChapter()
+    raw.meta[raw.meta.indexOf(0xd0)] = 0xff
+    expect(() => decodeWebChapter(raw)).toThrow()
+    expect(raw.chapter.every((byte) => byte === 0)).toBe(true)
+    expect(raw.meta.every((byte) => byte === 0)).toBe(true)
+  })
+})
 
 describe('pwa ir-decode', () => {
   it('decodes a valid IR_FORMAT chapter into Int16Array expressions', () => {

@@ -39,5 +39,7 @@ jobs:
         run: node tools/leakcheck.ts dist --require
       - name: Install Chromium for the reading scenario
         run: pnpm exec playwright install --with-deps chromium
+      - name: Activate, read offline and update the encrypted edition
+        run: pnpm check:offline
       - name: No plaintext in encrypted output or reader storage
-        run: node tools/leakcheck.ts dist/web --fixture --reader --include-book
+        run: node tools/leakcheck.ts dist/web dist/pwa --fixture --reader --include-book
