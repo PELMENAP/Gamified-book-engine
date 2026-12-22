@@ -29,15 +29,16 @@ export function pwaSalesPath(root = pwaFixtureRoot()): string {
   return file
 }
 
-export function preparePwaFixture(bookDir = selectedBookDir()) {
+export function preparePwaFixture(
+  bookDir = selectedBookDir(), lockIterations = process.env['GBE_LOCK_ITERATIONS'],
+) {
   const root = pwaFixtureRoot(bookDir)
   const webDir = join(root, 'dist', 'web')
   const activationDir = join(webDir, 'v')
   const run = (...args: string[]) => execFileSync(process.execPath, [
     abs('packages/compiler/src/cli.ts'), ...args, `--book=${bookDir}`, '--test-keys',
   ], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] })
-  const count = process.env['GBE_LOCK_ITERATIONS']
-  run('build', '--target=encrypt', '--channel=web', ...(count ? ['--lock-iterations=' + count] : []))
+  run('build', '--target=encrypt', '--channel=web', ...(lockIterations ? ['--lock-iterations=' + lockIterations] : []))
   if (!salesFiles(root).length) run('codes', '--count=1')
   if (!lstatSync(activationDir).isDirectory()) throw new Error('Invalid PWA activation directory')
   const [activation, other] = readdirSync(activationDir, { withFileTypes: true })

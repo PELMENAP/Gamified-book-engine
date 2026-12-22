@@ -19,6 +19,8 @@ The studio reads the folder selected by `GBE_BOOK_DIR`. Set it again in each new
 
 Open `book.yaml` in a UTF-8 text editor. Give the book its own stable `id`, title and author before creating any encrypted editions. Keep `parts: ["01"]` for now. Quote numbers with leading zeroes. Use spaces for YAML indentation. Keep your own backup of this folder.
 
+To see the demo chapter from `book/demo`, run `pnpm studio:demo` for the studio or `pnpm pwa:demo` for the reader. The reader prints the path of a file with a test activation code. Restart it after an edit.
+
 ## 2. Add a chapter
 
 In the folder `parts/01` open `part.yaml` and change the chapter list to `chapters: [ch01, ch02]`. The lists in `book.yaml` and `part.yaml` determine reading order. Make a new folder `parts/01/ch02` and save this text as `s01.bmd` inside it.

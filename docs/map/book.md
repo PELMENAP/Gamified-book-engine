@@ -9,6 +9,8 @@ Root: `book/`. Owner: the author. Format reference: `docs/SPEC.md` section 5. La
 | `book/deck.yaml` | The 16 cards and availability per part (`DeckSource`) |
 | `book/laws.yaml` | Ontology flags (`LawSource`) |
 | `book/previews/` | 16 neutral spoiler-free Russian `.bmd` card previews referenced by `book/deck.yaml` |
+| `book/demo/` | Demo chapter: scenes, layers and glossary for `pnpm studio:demo` and `pnpm pwa:demo` |
+| `book/tombstones.yaml` | Retired block ids |
 | `book/notes/README.md` | Why `book/notes/` is excluded and where the concept file goes |
 
 ## Invariants

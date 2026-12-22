@@ -3,6 +3,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from '
 import { dirname, join, resolve, sep } from 'node:path'
 import { build, createServer } from 'vite'
 import { generateSW } from 'workbox-build'
+import { prepareDemoFixture } from './lib/demo-book.ts'
 import { preparePwaFixture } from './lib/pwa-fixture.ts'
 import { abs, rel, ROOT } from './lib/repo.ts'
 
@@ -94,9 +95,10 @@ function audioCatalog(files: Map<string, Buffer>) {
   return catalog
 }
 
+const EMPTY_STYLE = '\0gbe-empty-style'
 const command = process.argv[2]
-if (command !== 'prepare' && command !== 'dev' && command !== 'build') throw new Error('Unknown PWA command')
-const { files, trust, sales } = preparePwaFixture()
+if (command !== 'prepare' && command !== 'dev' && command !== 'demo' && command !== 'build') throw new Error('Unknown PWA command')
+const { files, trust, sales } = command === 'demo' ? prepareDemoFixture() : preparePwaFixture()
 const root = abs('apps/pwa')
 const installFiles = [
   'install/reader.webmanifest',
@@ -116,11 +118,20 @@ const audio = audioCatalog(files)
 const define = { __GBE_WEB_TRUST__: JSON.stringify(trust), __GBE_WEB_AUDIO__: JSON.stringify(audio) }
 if (command !== 'build') console.log(`PWA test activation file: ${rel(sales)}`)
 
-if (command === 'dev') {
+if (command === 'dev' || command === 'demo') {
+  const featureStyles = readdirSync(join(root, 'src')).filter((name) => name.endsWith('.css') && name !== 'styles.css')
   const server = await createServer({
     root, define,
     server: { host: true },
     plugins: [{
+      name: 'gbe-linked-styles',
+      enforce: 'pre',
+      resolveId: (id, importer) => id.endsWith('.css') && importer?.endsWith('.ts') ? EMPTY_STYLE : null,
+      load: (id) => id === EMPTY_STYLE ? 'export {}' : null,
+      transformIndexHtml: () => featureStyles.map((name) => ({
+        tag: 'link', injectTo: 'head' as const, attrs: { rel: 'stylesheet', href: `./src/${name}` },
+      })),
+    }, {
       name: 'gbe-encrypted-fixture',
       configureServer(dev) {
         dev.middlewares.use((request, response, next) => {

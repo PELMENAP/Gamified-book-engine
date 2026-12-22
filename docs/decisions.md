@@ -510,3 +510,11 @@ To revert, pass a zero viewport offset and mount the recap on every return.
 A neutral test book holds every reading mechanic. `pnpm check:mechanics` reads it twice in Chromium. CI adds accessibility, EpubCheck 5.4.0, Typst 0.15.2 and one release build of that book.
 EpubCheck and Typst come from pinned PyPI packages in CI only, because they carry their own binaries and add nothing to the workspace dependencies.
 To revert, remove the CI steps and the test book.
+
+## D-0057 · 2026-12-22 · Demo chapter in the reader
+
+`pnpm pwa:demo` turns `book/demo` into a one-chapter book with the id suffix `-demo`, so its keys and saves stay apart from the real book. The content version is the latest source change in seconds, so an installed reader takes an edited demo after a restart.
+The command leaves out interrogations, because a law needs a following chapter, and portraits, because the demo has no neutral passage or rejection response yet. It prints what was left out.
+The demo markup follows the current format. The clue of the lock moved in front of it, because the reader hides the locked passage. Retired ids are in `book/tombstones.yaml`. A test compiles the demo for the studio and for the encrypted build.
+The dev server links feature stylesheets instead of injecting them, so development and release builds show the same page under the same CSP.
+To revert, remove the command and `tools/lib/demo-book.ts` and restore the injected styles.

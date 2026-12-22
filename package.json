@@ -20,6 +20,7 @@
     "test": "vitest run",
     "probe": "pnpm --filter @gbe/probe dev",
     "pwa": "pnpm --filter @gbe/pwa dev",
+    "pwa:demo": "pnpm --filter @gbe/pwa dev:demo",
     "studio": "pnpm --filter @gbe/studio dev",
     "studio:demo": "pnpm --filter @gbe/studio dev:demo",
     "mobile:android": "pnpm --filter @gbe/mobile build:android",

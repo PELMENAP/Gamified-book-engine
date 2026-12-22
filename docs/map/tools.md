@@ -63,6 +63,9 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 - `tools/pwa-build.ts` strips [ID3](https://id3.org/id3v2.4.0-structure) tags and checks [MPEG-1 Layer III frames](https://www.datavoyage.com/mpgscript/mpeghdr.htm) at 32, 44.1 or 48 kHz.
 - Only the SHA-256 of each track ID, the MP3 content hash and size enter the Vite catalog. The worker skips `audio/`. The activated reader requests an individual file by hash on demand.
 - `tools/lib/pwa-fixture.ts` provides `preparePwaFixture`, `pwaFixtureRoot` and `pwaSalesPath`. The PWA uses separate local test keys and one reusable test code.
+- `pnpm pwa:demo` runs `tools/pwa-build.ts demo`. `tools/lib/demo-book.ts` exports `assembleDemoBook`, `omitPassages` and `prepareDemoFixture`.
+- The demo book is assembled in a private temporary directory, encrypted with its own test keys and removed before the server starts. It never enters `dist/`.
+- The dev server links feature stylesheets from the page, because the CSP blocks the inline styles that Vite injects.
 - `tools/lib/activate-fixture.ts` uses `activateFixture` to submit the test code without printing it. The benchmark times a page load after activation.
 - The scanner checks each build tree, accepting a manifest and opaque pack together at its root or in its packs directory.
 - `tools/test/leakcheck.test.ts` covers missing inputs, plaintext in files, gzip, mobile channels, database records and cached responses.

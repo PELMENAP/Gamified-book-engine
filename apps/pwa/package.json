@@ -10,6 +10,7 @@
   "scripts": {
     "prepare:content": "node ../../tools/pwa-build.ts prepare",
     "dev": "node ../../tools/pwa-build.ts dev",
+    "dev:demo": "node ../../tools/pwa-build.ts demo",
     "build": "node ../../tools/pwa-build.ts build",
     "preview": "vite preview --host"
   },
