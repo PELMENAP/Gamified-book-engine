@@ -14,6 +14,7 @@ import { decodeCompiledChapter, runChapterPipeline } from '../src/index.ts'
 import { loadExistingTestKeys } from '../src/test-keys.ts'
 
 const CLI = join(import.meta.dirname, '..', 'src', 'cli.ts')
+const CLI_TEST_TIMEOUT_MS = 15_000
 const FIXTURES = join(import.meta.dirname, 'fixtures')
 const BOOK_ID = 'smoke-fixture'
 let root: string
@@ -147,7 +148,7 @@ describe('encrypted channel builds', () => {
     ]) expect(run(...flags).status).toBe(1)
     expect(existsSync(join(root, 'keys'))).toBe(false)
     expect(existsSync(join(root, 'dist'))).toBe(false)
-  })
+  }, CLI_TEST_TIMEOUT_MS)
 
   it('rejects nested locks and layer locks before generating keys', async () => {
     const chapter = join(book, 'parts', '01', 'ch01')

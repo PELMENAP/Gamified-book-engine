@@ -6,18 +6,9 @@ import {
   collectPresentationClasses,
   createResolvedChapter,
   resolve,
-  toggleCard,
 } from '@gbe/core'
-import {
-  LAW_UNSET,
-  MAX_ACTIVE_CARDS,
-  MAX_CARDS,
-  SEASON_AUTUMN,
-  SEASON_SPRING,
-  SEASON_SUMMER,
-  SEASON_WINTER,
-} from '@gbe/format'
-import type { ReaderSnapshot, ResolvedChapter } from '@gbe/format'
+import { SEASON_WINTER } from '@gbe/format'
+import type { ResolvedChapter } from '@gbe/format'
 import {
   applyPresentationClasses,
   attachPresentationDecorations,
@@ -26,68 +17,12 @@ import {
 import type { PresentationDecorationsHandle, RenderedChapter } from '@gbe/reader-dom'
 import { decodeStudioPayload } from './studio-decoder.ts'
 import type { StudioClientPayload } from './studio-decoder.ts'
+import { StudioControls } from './studio-controls.tsx'
 import { StudioLintPanel } from './studio-lint-panel.tsx'
-import { collectPredicates, localSnapshot, StudioPredicates } from './studio-predicates.tsx'
+import { collectPredicates, localSnapshot } from './studio-predicates.tsx'
 import { StudioComparison } from './studio-comparison.tsx'
 import { StudioMechanisms } from './studio-mechanisms.tsx'
-
-const SEASONS: readonly { value: number; label: string }[] = [
-  { value: SEASON_WINTER, label: 'Зима' },
-  { value: SEASON_SPRING, label: 'Весна' },
-  { value: SEASON_SUMMER, label: 'Лето' },
-  { value: SEASON_AUTUMN, label: 'Осень' },
-]
-
-function maxBlockCount(payload: StudioClientPayload): number {
-  if (payload.chapter === null) return 0
-  let max = payload.chapter.blocks.length - 1
-  for (const mod of payload.chapter.mods) {
-    for (const block of mod.blocks ?? []) {
-      if (block.index > max) max = block.index
-    }
-  }
-  return max + 1
-}
-
-function buildStudioSnapshot(
-  payload: StudioClientPayload,
-  selectedCards: readonly string[],
-  lawValues: Readonly<Record<string, number>>,
-  decayStage: number,
-  night: boolean,
-  season: number,
-  runN: number,
-  glossaryStage: number,
-  locale: string,
-  local: ReturnType<typeof localSnapshot>,
-): ReaderSnapshot {
-  let cardsMask = 0
-  const selectedSet = new Set(selectedCards)
-  for (let i = 0; i < payload.deck.cards.length && i < MAX_CARDS; i++) {
-    const card = payload.deck.cards[i]
-    if (card !== undefined && selectedSet.has(card.id)) {
-      cardsMask |= 1 << i
-    }
-  }
-  const laws = new Uint8Array(payload.laws.length)
-  for (let i = 0; i < payload.laws.length; i++) {
-    const law = payload.laws[i]
-    if (law === undefined) continue
-    laws[i] = lawValues[law.id] ?? LAW_UNSET
-  }
-  const decayStages = new Uint8Array(Math.max(1, maxBlockCount(payload)))
-  decayStages.fill(decayStage)
-  return {
-    cards: cardsMask,
-    laws,
-    time: { night, season },
-    runN,
-    locale,
-    ...local,
-    decayStages,
-    glossaryStage,
-  }
-}
+import { buildStudioSnapshot } from './studio-snapshot.ts'
 
 export function StudioApp() {
   const payload = useSignal<StudioClientPayload | null>(null)
@@ -203,9 +138,9 @@ export function StudioApp() {
   }, [])
 
   useEffect(() => {
-    const data = payload.value
+    const current = payload.value
     const host = readerRef.current
-    if (data === null || host === null || data.chapter === null) {
+    if (current === null || host === null || current.chapter === null) {
       preview.value = null
       decoRef.current?.dispose()
       decoRef.current = null
@@ -217,7 +152,7 @@ export function StudioApp() {
     renderedRef.current?.destroy()
 
     const snapshot = buildStudioSnapshot(
-      data,
+      current,
       selectedCards.value,
       lawValues.value,
       decayStage.value,
@@ -229,26 +164,26 @@ export function StudioApp() {
       localSnapshot(predicates.items, selectedConditions.value),
     )
     const resolved = createResolvedChapter()
-    resolve(data.chapter, snapshot, resolved, data.glossary ?? undefined, data.translations)
+    resolve(current.chapter, snapshot, resolved, current.glossary ?? undefined, current.translations)
     preview.value = resolved
     const rendered = renderChapter(host, resolved)
     renderedRef.current = rendered
 
-    const classes = collectPresentationClasses(data.deck, selectedCards.value, {
+    const classes = collectPresentationClasses(current.deck, selectedCards.value, {
       simplifyVoices: simplifyVoices.value,
     })
     applyPresentationClasses(host, classes)
     const classSet = new Set(classes)
-    const motifIndex = classSet.has('card-threads') ? buildMotifIndex(data.chapter, resolved) : null
-    const atlasEntries = classSet.has('card-atlas') ? buildAtlasEntries(data.chapter, resolved) : []
+    const motifIndex = classSet.has('card-threads') ? buildMotifIndex(current.chapter, resolved) : null
+    const atlasEntries = classSet.has('card-atlas') ? buildAtlasEntries(current.chapter, resolved) : []
     decoRef.current = attachPresentationDecorations(host, rendered, {
       classes,
       faces: { enabled: classSet.has('card-faces') },
       voices: { enabled: classSet.has('card-voices') },
       threads:
         motifIndex !== null
-          ? { enabled: true, chapter: data.chapter, resolved, motifIndex }
-          : { enabled: false, chapter: data.chapter, resolved, motifIndex: { byTheme: new Map() } },
+          ? { enabled: true, chapter: current.chapter, resolved, motifIndex }
+          : { enabled: false, chapter: current.chapter, resolved, motifIndex: { byTheme: new Map() } },
       atlas: { enabled: classSet.has('card-atlas'), entries: atlasEntries },
     })
 
@@ -302,217 +237,59 @@ export function StudioApp() {
     block.focus({ preventScroll: true })
     block.scrollIntoView({ block: 'center' })
   }
-  const selectedSet = new Set(selectedCards.value)
-  const decayStages = Array.from({ length: data.maxDecayStage + 1 }, (_, i) => i)
   const rebuiltAt = data.builtAtMs > 0 ? new Date(data.builtAtMs).toLocaleTimeString('ru-RU') : '—'
 
   return (
     <div class="studio-layout">
-      <aside class="studio-panel studio-controls" aria-label="Параметры варианта">
-        <h1 class="studio-title">{data.title}</h1>
-        <p class="studio-meta">
-          {data.chapterId} · {modeLabel.value} · {rebuiltAt}
-        </p>
-
-        {data.chapters.length > 1 ? (
-          <div class="studio-field">
-            <label htmlFor="st-chapter">Глава</label>
-            <select
-              id="st-chapter"
-              class="studio-select"
-              value={data.chapterId}
-              onChange={(event) => void loadChapter(event.currentTarget.value)}
-            >
-              {data.chapters.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-
-        <section aria-label="Карты">
-          <div class="studio-row">
-            <h2 class="studio-subtitle">
-              Карты ({selectedCards.value.length}/{MAX_ACTIVE_CARDS})
-            </h2>
-            <button
-              type="button"
-              class="studio-btn"
-              onClick={() => {
-                selectedCards.value = []
-                cardNotice.value = 'Карты сброшены.'
-              }}
-            >
-              Сбросить
-            </button>
-          </div>
-          <div class="studio-card-list">
-            {data.deck.cards.map((card) => {
-              const title = card.title[data.defaultLocale] ?? card.id
-              const active = selectedSet.has(card.id)
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  class={active ? 'studio-btn is-active' : 'studio-btn'}
-                  aria-pressed={active}
-                  onClick={() => {
-                    const res = toggleCard(data.deck, selectedCards.value, card.id, '01', true)
-                    if (res.ok) {
-                      selectedCards.value = res.selection
-                      cardNotice.value = ''
-                    } else {
-                      cardNotice.value = res.error?.message ?? 'Нельзя выбрать карту.'
-                    }
-                  }}
-                >
-                  {title}
-                </button>
-              )
-            })}
-          </div>
-          {cardNotice.value.length > 0 ? (
-            <p class="studio-warn" role="status" aria-live="polite">
-              {cardNotice.value}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            class={simplifyVoices.value ? 'studio-btn is-active' : 'studio-btn'}
-            aria-pressed={simplifyVoices.value}
-            onClick={() => {
-              simplifyVoices.value = !simplifyVoices.value
-            }}
-          >
-            Упростить голоса: {simplifyVoices.value ? 'вкл' : 'выкл'}
-          </button>
-        </section>
-
-        {data.laws.map((law) => (
-          <div key={law.id} class="studio-field">
-            <label htmlFor={`st-law-${law.id}`}>{law.title[data.defaultLocale] ?? law.id}</label>
-            <select
-              id={`st-law-${law.id}`}
-              class="studio-select"
-              value={String(lawValues.value[law.id] ?? LAW_UNSET)}
-              onChange={(event) => {
-                lawValues.value = { ...lawValues.value, [law.id]: Number(event.currentTarget.value) }
-              }}
-            >
-              <option value={String(LAW_UNSET)}>Не задан</option>
-              {law.values.map((val, idx) => (
-                <option key={val} value={String(idx + 1)}>
-                  {val}
-                </option>
-              ))}
-            </select>
-          </div>
-        ))}
-
-        <div class="studio-field">
-          <label htmlFor="st-decay">Стадия decay</label>
-          <select
-            id="st-decay"
-            class="studio-select"
-            value={String(decayStage.value)}
-            onChange={(event) => {
-              decayStage.value = Number(event.currentTarget.value)
-            }}
-          >
-            {decayStages.map((stage) => (
-              <option key={stage} value={String(stage)}>
-                {stage}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          type="button"
-          class={night.value ? 'studio-btn is-active' : 'studio-btn'}
-          aria-pressed={night.value}
-          onClick={() => {
-            night.value = !night.value
-          }}
-        >
-          Ночь (time.night): {night.value ? 'да' : 'нет'}
-        </button>
-
-        <div class="studio-field">
-          <label htmlFor="st-season">Сезон</label>
-          <select
-            id="st-season"
-            class="studio-select"
-            value={String(season.value)}
-            onChange={(event) => {
-              season.value = Number(event.currentTarget.value)
-            }}
-          >
-            {SEASONS.map((item) => (
-              <option key={item.value} value={String(item.value)}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div class="studio-field">
-          <label htmlFor="st-run">Прохождение (run.n)</label>
-          <select
-            id="st-run"
-            class="studio-select"
-            value={String(runN.value)}
-            onChange={(event) => {
-              runN.value = Number(event.currentTarget.value)
-            }}
-          >
-            {predicates.runs.map(n => <option key={n} value={String(n)}>{n}</option>)}
-          </select>
-        </div>
-
-        <div class="studio-field">
-          <label htmlFor="st-glossary">Стадия словаря</label>
-          <select
-            id="st-glossary"
-            class="studio-select"
-            value={String(glossaryStage.value)}
-            onChange={(event) => {
-              glossaryStage.value = Number(event.currentTarget.value)
-            }}
-          >
-            <option value="0">0</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-          </select>
-        </div>
-
-        {predicates.locales.length > 1 ? (
-          <div class="studio-field">
-            <label htmlFor="st-locale">Язык</label>
-            <select
-              id="st-locale"
-              class="studio-select"
-              value={locale.value}
-              onChange={(event) => {
-                locale.value = event.currentTarget.value
-              }}
-            >
-              {predicates.locales.map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-        <StudioPredicates
-          items={predicates.items}
-          selected={selectedConditions.value}
-          change={next => { selectedConditions.value = next }}
-        />
-      </aside>
+      <StudioControls
+        data={data}
+        modeLabel={modeLabel.value}
+        rebuiltAt={rebuiltAt}
+        selectedCards={selectedCards.value}
+        cardNotice={cardNotice.value}
+        simplifyVoices={simplifyVoices.value}
+        lawValues={lawValues.value}
+        decayStage={decayStage.value}
+        night={night.value}
+        season={season.value}
+        runN={runN.value}
+        glossaryStage={glossaryStage.value}
+        locale={locale.value}
+        predicates={predicates}
+        selectedConditions={selectedConditions.value}
+        onLoadChapter={(chapterId) => void loadChapter(chapterId)}
+        onSelectedCardsChange={(next, notice) => {
+          selectedCards.value = next
+          cardNotice.value = notice
+        }}
+        onSimplifyVoicesToggle={() => {
+          simplifyVoices.value = !simplifyVoices.value
+        }}
+        onLawChange={(lawId, value) => {
+          lawValues.value = { ...lawValues.value, [lawId]: value }
+        }}
+        onDecayChange={(stage) => {
+          decayStage.value = stage
+        }}
+        onNightToggle={() => {
+          night.value = !night.value
+        }}
+        onSeasonChange={(next) => {
+          season.value = next
+        }}
+        onRunChange={(next) => {
+          runN.value = next
+        }}
+        onGlossaryStageChange={(next) => {
+          glossaryStage.value = next
+        }}
+        onLocaleChange={(next) => {
+          locale.value = next
+        }}
+        onConditionsChange={(next) => {
+          selectedConditions.value = next
+        }}
+      />
 
       <section class="studio-panel studio-reader-panel" aria-label="Предпросмотр главы">
         <StudioComparison

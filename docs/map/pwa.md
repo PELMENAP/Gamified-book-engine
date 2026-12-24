@@ -35,6 +35,9 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 | `apps/pwa/src/styles.d.ts` | CSS module declaration for feature stylesheets |
 | `apps/pwa/src/web-chapter.ts` | `decodeWebChapter` checks the decrypted chapter pair against the verified manifest and clears its input buffers |
 | `apps/pwa/src/app.ts` | `mountReaderApp` receives a `ReaderPlatform` from the web or native entry and mounts the common reader with `DISCLOSURE_TEXT` and `PRIVACY_TEXT` |
+| `apps/pwa/src/reader-presentation.ts` | `applySettingsClasses`, `renderFatalError`, `cardsUnlocked`, `needsCards`, `syncAudioBuses`, `attachReaderPresentation` |
+| `apps/pwa/src/reader-view.ts` | `mountReaderView`: mounts chapter DOM, locks, glossary, interrogations, pacing, pager, memory, sound, observers, telemetry and traces |
+| `apps/pwa/src/save-actions.ts` | `readSaveImportCandidate`, `exportReaderSave`: validated save import parsing and export dispatch |
 | `apps/pwa/src/ir-decode.ts` | `decodeChapterIr`, `decodePwaMeta`, `PwaMeta`, `DecodeResult`: pure browser `IR_FORMAT = 1` decoder |
 | `apps/pwa/test/ir-decode.test.ts` | Decoder tests including mismatched chapter pairs, malformed UTF-8, buffer clearing and Russian disclosure/privacy notice checks |
 

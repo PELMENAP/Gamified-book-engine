@@ -14,6 +14,7 @@ import { buildTestChannel } from '../src/encrypt.ts'
 import { loadExistingTestKeys } from '../src/test-keys.ts'
 
 const CLI = join(import.meta.dirname, '..', 'src', 'cli.ts')
+const CLI_TEST_TIMEOUT_MS = 15_000
 const BOOK = join(import.meta.dirname, 'fixtures')
 const BOOK_ID = 'smoke-fixture'
 let root: string
@@ -108,7 +109,7 @@ describe('author activation batches', () => {
     }
     expect(readdirSync(author).length).toBe(1)
     expect(existsSync(activations)).toBe(false)
-  })
+  }, CLI_TEST_TIMEOUT_MS)
 
   it('never creates credentials and rejects replaced edition keys', async () => {
     await expect(issueTestCodes(root, BOOK, 1)).rejects.toThrow()

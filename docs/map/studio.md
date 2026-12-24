@@ -9,7 +9,9 @@ Root: `apps/studio`. Package: `@gbe/studio`. Tests: `apps/studio/test/` and `app
 | `apps/studio/vite.config.ts` | Vite config (`base: './'`, `127.0.0.1`), SSE `/api/studio/events`, `/api/studio`, build snapshot |
 | `apps/studio/studio-backend.ts` | `buildStudioPayload`, `writeStudioSnapshot`, `resolveStudioBookDir`, `isInsideNotesDir`, `STUDIO_DEBOUNCE_MS` |
 | `apps/studio/src/studio-decoder.ts` | `decodeStudioPayload`: pure browser validator reconstructing `Int16Array` expressions |
-| `apps/studio/src/studio-app.tsx` | `StudioApp`: 3-column controls and live `@gbe/reader-dom` host |
+| `apps/studio/src/studio-app.tsx` | `StudioApp`: loading, SSE rebuilds, resolve orchestration and live `@gbe/reader-dom` host |
+| `apps/studio/src/studio-controls.tsx` | `StudioControls`: sidebar controls for chapters, cards, laws, decay, time, runs, glossary and locale |
+| `apps/studio/src/studio-snapshot.ts` | `SEASONS`, `maxBlockCount`, `buildStudioSnapshot`: pure snapshot builder from studio controls |
 | `apps/studio/src/studio-predicates.tsx` | `studioInstructions` walks opcodes. `collectPredicates`, `localSnapshot` and `StudioPredicates` expose local conditions, locales and runs |
 | `apps/studio/src/studio-comparison.tsx` | `StudioComparison` retains a local text snapshot by block ID and lists added, removed and edited paragraphs |
 | `apps/studio/src/studio-mechanisms.tsx` | `StudioMechanisms` indexes scene metadata, blocks, layer variants, conditions and cues for the current chapter |
