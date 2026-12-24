@@ -30,6 +30,7 @@ const config: CapacitorConfig = probe ? {
 } : {
   appId: 'org.gbe.reader.fixture',
   appName: 'Читалка',
+  loggingBehavior: 'none',
   webDir: release ? '../../dist/' + release + '/' + channel : 'dist/app',
   server: { androidScheme: 'https', iosScheme: 'capacitor' },
   android: { allowMixedContent: false, ...(product ? { path: 'dist/native-store/android' } : {}) },

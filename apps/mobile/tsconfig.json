@@ -7,7 +7,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["src", "build.ts", "probe.ts", "native.ts", "prepare-native.ts", "capacitor.config.ts"],
+  "include": ["src", "build.ts", "backup.ts", "probe.ts", "native.ts", "pnpm.ts", "prepare-native.ts", "capacitor.config.ts"],
   "references": [
     { "path": "../../packages/format" },
     { "path": "../../packages/core" },

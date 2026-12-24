@@ -8,7 +8,7 @@ The app is a Russian-language interactive reader. The reader chooses how to expe
 
 ### Paid download (`store-paid`)
 
-The download includes the full edition. Open the installed app on an unlocked device. The title screen has «Читать», «Карты» and «Настройки». Start with «Карты» to see the interactive controls. There is no second payment or restoration screen inside this edition. The book can open with network access disabled after installation.
+The download includes the full edition. Open the installed app on an unlocked device. On a fresh installation tap «Читать» to see the interactive controls. There is no second payment or restoration screen inside this edition. The book can open with network access disabled after installation.
 
 ### Free preview with one full-book purchase (`store-iap`)
 
@@ -23,12 +23,12 @@ The download includes the full edition. Open the installed app on an unlocked de
 
 | Try | What to look for |
 | --- | --- |
-| Tap «Карты», then focus or select a card with material for this chapter. | «Выбор карт» shows the active count out of four. «Предпросмотр» shows the available example. Some cards have no example or no effect in this chapter. |
-| Select a text or presentation card and tap «Продолжить». Reopen «Карты» from the reading toolbar and change the choice. | Compare the passage or presentation when returning to the chapter. The selected set can be changed without a purchase. |
+| On «Карты перед частью 1» focus or select a card with material for this chapter. | A sample appears below the deck if one is available. The bottom panel shows the selected cards and how many are still needed. |
+| Fill the four slots and tap «Начать часть». Reopen «Карты» from the reading toolbar, replace one card and tap «Вернуться к тексту». | Compare the passage or presentation when returning to the chapter. The selected set can be changed without a purchase. |
 | Open «Выделения», choose «Отмечать абзацы» and mark a paragraph. | Reopen «Выделения» and use «Отрывок 1» on a fresh save to jump back. An individual mark has a delete action. |
 | Open «Настройки», choose «Режим темпа» and try «Всегда по абзацам» or «Всегда прокрутка». | After «Закрыть», the reader controls when to reveal more text or scroll. |
 | In the full edition, move several paragraphs into the chapter and let the reading position save. Relaunch offline and tap «Продолжить». | Bundled text and local progress work without a chapter download. Preview progress is session-only. |
-| In «Настройки» tap «Экспорт сейва». | The native share sheet offers a JSON copy of the current save. Dismiss it without choosing a destination. Sharing is optional. |
+| In «Настройки» tap «Экспорт сейва». | The native share sheet offers a JSON copy of the current save. On Android dismiss it with Back to see «Экспорт отменён.». Sharing is optional. |
 
 ### Accessibility and optional sound
 
@@ -48,7 +48,7 @@ These rows describe app behavior at source level. Match them to the shipping nat
 | Edition access | [Mobile license](mobile-license.md) stores access in device secure storage. The paid edition provisions locally. | Edition keys stay out of save exports. The reader does not ask for a license code or a publisher account. |
 | Purchase activity in the optional IAP build | The active store provider queries prices and ownership, processes checkout and handles restoration. StoreKit and Play Billing handle store account and payment UI. | The platform store participates in these requests. No publisher receipt server. The reader receives price, product and status fields. Review [iOS](mobile-ios-store.md) and [Android](mobile-android-store.md) separately. |
 | Optional audio | [Download controls](../apps/mobile/src/downloads.ts) request a selected HTTPS asset and keep verified bytes locally. Listening reads local files. | A configured host or CDN receives the requested path and network metadata such as source IP. Establish operator, logging, retention, access and use of request records before classifying this traffic. Omit this flow for a build without a catalog. |
-| Save transfer | [Export](../apps/mobile/src/main.ts) writes a temporary JSON file in app cache, opens the system share sheet and attempts cleanup afterwards. Import reads a user-selected file and validates it locally. | The chosen destination may receive the entire save, including activity and highlights. No app-operated transfer service. A save cannot transfer store ownership. |
+| Save transfer | [Export](../apps/mobile/src/share-save.ts) writes a temporary JSON file in app cache, opens the system share sheet and attempts cleanup afterwards. Import reads a user-selected file and validates it locally. | The chosen destination may receive the entire save, including activity and highlights. No app-operated transfer service. A save cannot transfer store ownership. |
 | Reader-to-reader traces | [Trace preview](../apps/pwa/src/traces.ts) encodes chapter markers. Inclusion of pauses and the stopping point is optional. | The reader manually copies and shares the link. Recipients can read encoded marks. No passage text is included. |
 | Diagnostics | «Сообщить об ошибке» can show a [sanitized report](../packages/shell/src/error-report.ts) for a recorded error. It includes runtime, versions, error fields, active card count and settings. | Manual copy after preview. No automatic report transmission. Consider separately any support process that receives pasted reports. |
 
@@ -57,7 +57,7 @@ These rows describe app behavior at source level. Match them to the shipping nat
 | Scope | Intended use | Release evidence to reconcile |
 | --- | --- | --- |
 | Both platforms | App-private files, device secure storage, file selection, share sheet, app visibility, [audio focus and route changes](mobile-audio.md) and [haptic output](../apps/mobile/src/device.ts). | Compare the iOS app and SDK privacy manifests, entitlements, usage descriptions and backup settings with the Android merged manifest, providers and backup rules. Audio is playback only. The reader does not request microphone, camera, contacts, location or phone state for these features. |
-| Android | Network capability for remote services and vibration for optional pulse. | Inspect `INTERNET` and `VIBRATE` declarations and their originating modules. Private save files and user-selected import do not call for broad shared-storage access. |
+| Android | Network capability for remote services and vibration for optional pulse. The reader disables Android backup and [excludes app data](../apps/mobile/backup.ts) from cloud backup and device transfer on Android 12 and later. | Inspect `INTERNET`, `VIBRATE`, `allowBackup` and `dataExtractionRules` in the packaged app. Private saves and user-selected import do not require broad shared-storage access. |
 | Android IAP | Play Billing and network validation for an empty ownership response. | Account for the billing library and `ACCESS_NETWORK_STATE` added by [native preparation](../apps/mobile/prepare-native.ts). Keep billing declarations specific to the purchase build. |
 | iOS IAP | In-App Purchase and StoreKit transaction observation. | Match the configured product and capability to the submitted target. Separate store activity from publisher-operated data flows. |
 

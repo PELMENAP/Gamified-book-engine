@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { extractionRules, privateReaderManifest } from './backup.ts'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const product = process.env['GBE_STORE_PRODUCT']
@@ -71,6 +72,17 @@ function installBilling(base: string, id: string) {
   }
 }
 
+function installPrivacyRules() {
+  const manifest = sourcePath('android/app/src/main/AndroidManifest.xml')
+  const rules = sourcePath('android/app/src/main/res/xml/gbe_extraction_rules.xml')
+  const before = content(manifest)
+  const after = privateReaderManifest(before)
+  if (lstatSync(rules, { throwIfNoEntry: false })) {
+    if (content(rules) !== extractionRules) throw new Error('Custom Android extraction rules require manual integration')
+  } else writeFileSync(rules, extractionRules, { flag: 'wx' })
+  replace(manifest, before, after)
+}
+
 function installAndroid() {
   const base = 'android/app/src/main/java/org/gbe/reader/fixture/'
   const activity = sourcePath(base + 'MainActivity.java')
@@ -95,6 +107,7 @@ function installAndroid() {
   } else {
     writeFileSync(target, source, { flag: 'wx' })
   }
+  installPrivacyRules()
   if (product) installBilling(base, product)
   replace(activity, before, after)
 }

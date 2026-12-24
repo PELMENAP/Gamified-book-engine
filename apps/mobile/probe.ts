@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { runPnpm } from './pnpm.ts'
 import { lstatSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,14 +26,10 @@ const existing = lstatSync(project, { throwIfNoEntry: false })
 if (existing && !existing.isDirectory()) throw new Error('Invalid probe project')
 
 const cap = (command: 'add' | 'sync' | 'open') => {
-  execFileSync(process.execPath, [pnpm, 'exec', 'cap', command, platform], {
-    cwd: root,
-    env: { ...process.env, GBE_PROBE_PLATFORM: platform },
-    stdio: 'inherit',
-  })
+  runPnpm(pnpm, ['exec', 'cap', command, platform], { ...process.env, GBE_PROBE_PLATFORM: platform })
 }
 
-execFileSync(process.execPath, [pnpm, '--filter', '@gbe/probe', 'build'], { cwd: root, stdio: 'inherit' })
+runPnpm(pnpm, ['--filter', '@gbe/probe', 'build'])
 if (!existing) cap('add')
 cap('sync')
 if (open) cap('open')

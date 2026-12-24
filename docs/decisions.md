@@ -546,3 +546,37 @@ To revert, remove `apps/store`, `tools/store-build.ts` and `book/store.yaml`.
 The second part is a separate part, so the demo also shows the recap and the choice of cards before a part. Its text, the portrait and the part titles are a draft for the author. They leave the open lines of the story open.
 Glossary explanations now match the gender of their words, so either form fits the sentence. The form `cap` starts a sentence. Tombstones of the demo moved to the demo.
 To revert, remove part 02 and `book/demo/portrait/` and restore the omission step.
+
+## D-0063 · 2026-12-24 · Windows checkouts
+
+The documentation check normalizes CRLF before counting characters and comparing the generated index. Compiler tests match multiline edits using the fixture's own line endings. This keeps the original bytes available to the parser and works in existing checkouts without changing Git settings.
+
+## D-0064 · 2026-12-24 · Chapter navigation in page mode
+
+The pager owns the forward action until the next chapter opens. This keeps one focus target when the last step changes its caption. The chapter toolbar still goes back. Scroll and screen reader modes keep their independent chapter controls.
+
+## D-0065 · 2026-12-24 · Native test builds
+
+The probe and reader invoke the package manager supplied by the workspace. Node runs JavaScript entry points and the OS runs standalone pnpm binaries directly. Both paths pass arguments without a shell.
+
+Reviewed [Apple section 3.1.1](https://developer.apple.com/app-store/review/guidelines/) and [Google Play payments](https://support.google.com/googleplay/android-developer/answer/9858738) on 2026-12-24. Keep test money and web activation out of native builds. Use the existing paid app test profile for local runs. The npm registry also lists Android 8.7.2. Keep the matched Capacitor 8.7.1 pins for this build.
+
+## D-0066 · 2026-12-24 · Android demo APK
+
+The debug command shares the web demo assembler, test lock settings and cleanup. It checks the assets copied by Capacitor for an encrypted manifest, packs and leaked demo text before running the project's Gradle wrapper. The Android project is generated locally. Keep native plugin sources in `apps/mobile/native/android` and their installation in `apps/mobile/prepare-native.ts` so generated files and machine paths stay out of version control.
+
+## D-0067 · 2026-12-24 · Local Android reader data
+
+The generated reader opts out of Android Auto Backup. [Android backup rules](https://developer.android.com/identity/data/autobackup) also cover device transfers on Android 12 and later because the manifest flag alone has device-specific behavior. Reader-initiated export stays available. Disable [Capacitor logging](https://capacitorjs.com/docs/v8/config) in the native reader, including debug builds, to avoid logging bridge payloads.
+
+## D-0068 · 2026-12-24 · Dismissing save export
+
+The Android Share plugin reports chooser dismissal as an error with the message `Share canceled`. Treat that result as a cancellation, keep the export reminder and clean up the temporary file. Storage and other sharing failures still reach the error handler.
+
+## D-0069 · 2026-12-24 · Android emulator verification
+
+Run the Android scenario separately from the repository checks. It requires an explicitly selected offline emulator with the debug demo and no existing saves. Exercise the native lifecycle through ADB and the reader through WebView. Keep the resulting save for inspection. Logs identify the failing step without printing passages or saved state.
+
+## D-0070 · 2026-12-24 · Page controls on narrow screens
+
+Reserve the full counter width in the page bar. On narrow screens give it a separate row at 130% and 150% text size and on the last page, where the chapter action has a longer caption. Browser and Android checks measure the controls at 150% with the real reader styles.

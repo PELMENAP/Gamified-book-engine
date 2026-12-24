@@ -1,7 +1,5 @@
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
-import { Share } from '@capacitor/share'
 import type { SaveFile } from '@gbe/format'
 import { buildSaveExport, createBundledLibrary, type AudioAsset, type WebTrust } from '@gbe/platform'
 import { mountReaderApp } from '@gbe/pwa/reader'
@@ -13,23 +11,12 @@ import { nativeAudioEvents, setMobilePlaybackActive } from './interruptions.ts'
 import { createPaidAccess } from './license.ts'
 import { createMobileStorage } from './storage.ts'
 import { subscribeMobileBack } from './navigation.ts'
+import { shareSave } from './share-save.ts'
 
 declare const __GBE_NATIVE__: { channel: 'ios' | 'android'; trust: WebTrust; product?: string; assets: (AudioAsset & { track: string })[] }
 declare const __GBE_PREVIEW__: readonly [string, string] | null
 declare const __GBE_PART_A__: string
 declare const __GBE_PART_B__: string
-
-async function exportSave(save: SaveFile, now: number): Promise<void> {
-  const { content } = buildSaveExport(save, now)
-  const path = 'gbe-save-' + crypto.randomUUID() + '.json'
-  const directory = Directory.Cache
-  const { uri } = await Filesystem.writeFile({ path, data: content, directory, encoding: Encoding.UTF8 })
-  try {
-    await Share.share({ title: 'Сохранение книги', files: [uri], dialogTitle: 'Сохранить копию' })
-  } finally {
-    await Filesystem.deleteFile({ path, directory }).catch(() => undefined)
-  }
-}
 
 async function start(root: HTMLElement) {
   const { channel, trust, assets, product } = __GBE_NATIVE__
@@ -70,7 +57,7 @@ async function start(root: HTMLElement) {
       },
       haptics: createMobileHaptics(),
       runtimeLabel: 'capacitor-' + channel,
-      exportSave,
+      exportSave: (save: SaveFile, now: number) => shareSave(buildSaveExport(save, now).content),
     }
   }
   if (product && __GBE_PREVIEW__) {

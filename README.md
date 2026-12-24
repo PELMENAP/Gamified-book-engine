@@ -13,8 +13,9 @@ Requirements: [docs/SPEC.md](docs/SPEC.md). Principles: [PHILOSOPHY.md](PHILOSOP
 
 ## Status
 
-Stage 0 of `docs/SPEC.md` section 12: data schemas in `packages/format`, pack header layout in `packages/crypto`,
-the device probe in `apps/probe`, repository checks in `tools/`. Device measurements are pending.
+The two-part draft runs in the author studio, the encrypted web reader and the test store.
+The compiler also produces EPUB and Typst editions. Native builds, device measurements and
+store testing are tracked in [the roadmap](docs/ROADMAP.md).
 
 ## Getting started
 
@@ -28,18 +29,29 @@ pnpm install
 pnpm check
 ```
 
-```bash
-pnpm probe
-```
+| Command | Opens |
+|---|---|
+| `pnpm shop` | Store with a local test balance and the shared reader |
+| `pnpm studio:demo` | Author preview, variant comparison and lint results |
+| `pnpm pwa:demo` | Standalone demo reader. The terminal prints the location of the test code |
+| `pnpm probe` | Device measurement page |
 
 `pnpm probe` serves the stage 0 probe on the local network; open it on the phone, tap «Запустить», copy the report.
+
+## Android demo
+
+Set `JAVA_HOME` to JDK 21 and `ANDROID_HOME` to the Android SDK with platform 36 installed.
+Run `pnpm mobile:demo:android` for the two-part demo. The command prints the local debug APK path.
+It uses test keys and the fixture application ID. Keep the APK for local testing.
+Install it on a fresh offline Android 16 emulator and run [`pnpm check:android <serial>`](docs/map/mobile.md#android-emulator-scenario) to test the full reader.
+The separate [device probe](docs/map/probe.md) uses its own application ID.
 
 ## Repository
 
 | Path | Content |
 |---|---|
 | `packages/` | Engine packages: format, crypto, core, compiler, reader-dom, audio, platform, shell |
-| `apps/` | Applications: `apps/probe` now; pwa, mobile and studio at their stages |
+| `apps/` | Device probe, web reader, store, mobile shell and author studio |
 | `book/` | Book data; `book/notes/` is excluded from every build |
 | `tools/` | Repository checks, run by Node directly |
 | `docs/` | Specification, guides, maps, formats, decision log |

@@ -17,11 +17,8 @@ keys/
 !.env.example
 
 apps/mobile/ios/App/Pods/
-apps/mobile/android/.gradle/
-apps/mobile/android/app/build/
-apps/mobile/android/app/src/main/assets/public/
+apps/mobile/android/
 apps/mobile/ios/App/App/public/
-apps/mobile/android/local.properties
 *.jks
 *.keystore
 *.p12

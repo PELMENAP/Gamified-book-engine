@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { compileEncryptedBook, loadBook, previewDemo } from '@gbe/compiler'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { assembleDemoBook } from '../lib/demo-book.ts'
+import { assembleDemoBook, withDemoBook } from '../lib/demo-book.ts'
 import { abs } from '../lib/repo.ts'
 
 const COMPILE_TIMEOUT_MS = 20_000
@@ -28,6 +28,16 @@ test('the studio opens every demo chapter without errors', () => {
     expect(pipeline.chapter?.blocks.length).toBeGreaterThan(0)
   }
   expect(previewDemo(abs('book'), 'ch99').chapterId).toBe(chapters[0])
+}, COMPILE_TIMEOUT_MS)
+
+test('a failed build leaves no temporary demo source', () => {
+  let source = ''
+  expect(() => withDemoBook(path => {
+    source = path
+    expect(existsSync(join(path, 'book.yaml'))).toBe(true)
+    throw new Error('build interrupted')
+  })).toThrow('build interrupted')
+  expect(existsSync(source)).toBe(false)
 }, COMPILE_TIMEOUT_MS)
 
 test('the demo becomes a separate book with its question and portrait', () => {

@@ -144,7 +144,7 @@ export interface ReaderPlatform {
   onBack?: (handler: () => boolean) => () => void
   onShellStatus?: (listener: (message: string) => void) => () => void
   runtimeLabel: string
-  exportSave?: (save: SaveFile, now: number) => Promise<void>
+  exportSave?: (save: SaveFile, now: number) => Promise<void | 'cancelled'>
 }
 
 export async function mountReaderApp(root: HTMLElement, openPlatform: () => Promise<ReaderPlatform>): Promise<void> {
@@ -440,7 +440,6 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
   }
 
   const displayReader = (host: HTMLElement, resume = false): void => {
-    const body = mountChapterNavigation(host, current.index, current.chapterCount, (index) => openReader(host, index))
     const activeCards = shellState.selectedCards.value.slice()
     const now = clock.nowMs()
     if (!resume || !reading) reading = beginReading(chapter, meta, save, activeCards, clock.getTimeState(), now)
@@ -460,6 +459,7 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
     activeResolved = resolved
     const srMode = shellState.screenReaderMode.value
     const paged = !srMode && save.settings.layout === 'pages'
+    const body = mountChapterNavigation(host, current.index, current.chapterCount, paged, (index) => openReader(host, index))
     const rendered = renderChapter(body, resolved, {
       screenReaderMode: srMode, ...(paged ? { virtualizeAboveBlocks: resolved.blockCount } : {}),
     })
@@ -826,8 +826,12 @@ export async function mountReaderApp(root: HTMLElement, openPlatform: () => Prom
 
   const handleExportSave = async (): Promise<void> => {
     try {
-      if (platform.exportSave) await platform.exportSave(save, clock.nowMs())
-      else if (!downloadSaveFile(save, clock.nowMs())) throw new Error('export-unavailable')
+      if (platform.exportSave) {
+        if (await platform.exportSave(save, clock.nowMs()) === 'cancelled') {
+          shellState.setNotice('Экспорт отменён.')
+          return
+        }
+      } else if (!downloadSaveFile(save, clock.nowMs())) throw new Error('export-unavailable')
       deferExport()
       shellState.setNotice('Файл сохранения подготовлен.')
     } catch (err: unknown) {

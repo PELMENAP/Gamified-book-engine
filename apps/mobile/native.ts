@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { lstatSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runPnpm } from './pnpm.ts'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const channel = process.argv[2]
@@ -56,7 +57,7 @@ if (release !== undefined) {
   }
   run('build.ts', channel)
 }
-if (!existing) run(pnpm, 'exec', 'cap', 'add', channel)
+if (!existing) runPnpm(pnpm, ['exec', 'cap', 'add', channel])
 run('prepare-native.ts', channel)
-run(pnpm, 'exec', 'cap', 'sync', channel)
-if (open) run(pnpm, 'exec', 'cap', 'open', channel)
+runPnpm(pnpm, ['exec', 'cap', 'sync', channel])
+if (open) runPnpm(pnpm, ['exec', 'cap', 'open', channel])

@@ -30,12 +30,16 @@ export function assembleDemoBook(bookDir: string, target: string): void {
   }))
 }
 
-export function prepareDemoFixture(scope: FixtureScope = 'gbe-pwa-test') {
+export function withDemoBook<T>(build: (target: string, iterations: string) => T): T {
   const target = mkdtempSync(join(tmpdir(), 'gbe-demo-'))
   try {
     assembleDemoBook(abs('book'), target)
-    return preparePwaFixture(target, process.env['GBE_LOCK_ITERATIONS'] ?? TEST_LOCK_ITERATIONS, scope)
+    return build(target, process.env['GBE_LOCK_ITERATIONS'] ?? TEST_LOCK_ITERATIONS)
   } finally {
     rmSync(target, { recursive: true, force: true })
   }
+}
+
+export function prepareDemoFixture(scope: FixtureScope = 'gbe-pwa-test') {
+  return withDemoBook((target, iterations) => preparePwaFixture(target, iterations, scope))
 }

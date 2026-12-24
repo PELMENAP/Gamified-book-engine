@@ -12,7 +12,7 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
 | `apps/pwa/src/traces.ts`, `apps/pwa/src/traces.css` | `mountTraces` previews a manually copied link and imports trace marks for the current chapter |
 | `apps/pwa/src/main.ts` | Bootstraps `mountPwaApp` on `#app` and registers the service worker in production builds |
 | `apps/pwa/src/web-audio.ts` | `createWebAudioSource` reads same-origin public loops by their compiled digest |
-| `apps/pwa/src/page-controls.ts`, `apps/pwa/src/page-controls.css` | `mountPageControls` adds page buttons, the page number and the ribbon that shows the place in the chapter |
+| `apps/pwa/src/page-controls.ts`, `apps/pwa/src/page-controls.css` | `mountPageControls` adds the ribbon, page buttons and a counter that can move above the buttons on narrow screens |
 | `apps/pwa/src/fonts/` | Literata and Golos Text subsets and `OFL.txt` |
 | `apps/pwa/src/reading-controls.ts`, `apps/pwa/src/reading-controls.css` | `mountReadingControls` provides a visible manual advance control for stepped pacing |
 | `apps/pwa/src/activation.ts`, `apps/pwa/src/activation.css` | `activateWebLibrary` gates access on the stored edition key or code activation and shows pack installation progress |
@@ -52,6 +52,7 @@ Root: `apps/pwa`. Package: `@gbe/pwa`. Tests: `apps/pwa/test/`. Output: `dist/pw
    The page layout is the default. `settings.layout = 'scroll'` restores one long column. Screen reader mode always uses the column.
    The sticky highlight bar is excluded from the visible area.
 9. Chapter controls leave the current reader mounted while loading. After a successful move the new chapter starts at its first visible block and cards follow the part.
+   In page mode only the pager advances to the next chapter. The chapter toolbar retains the previous chapter action. The column has both actions where available.
 10. Idle prefetch begins after rendering. Unmounting disposes passage controls. Leaving the page clears the chapter cache unless the browser retains the live page.
 11. Card hints travel with the active chapter. The picker receives synchronized preview and cost maps when the chapter changes.
 12. The reader offers local progress export on a return visit. Import bounds the file before reading, presents a summary and writes the replacement after confirmation.

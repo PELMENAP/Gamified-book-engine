@@ -25,8 +25,10 @@ function changed(path: string, from: string, to: string): string {
   cpSync(BOOK, root, { recursive: true })
   const file = join(root, path)
   const source = readFileSync(file, 'utf8')
-  expect(source).toContain(from)
-  writeFileSync(file, source.replace(from, () => to))
+  const newline = source.includes('\r\n') ? '\r\n' : '\n'
+  const original = from.replaceAll('\n', newline)
+  expect(source).toContain(original)
+  writeFileSync(file, source.replace(original, () => to.replaceAll('\n', newline)))
   return root
 }
 

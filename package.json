@@ -26,11 +26,13 @@
     "studio": "pnpm --filter @gbe/studio dev",
     "studio:demo": "pnpm --filter @gbe/studio dev:demo",
     "mobile:android": "pnpm --filter @gbe/mobile build:android",
+    "mobile:demo:android": "node tools/mobile-demo.ts",
     "mobile:ios": "pnpm --filter @gbe/mobile build:ios",
     "bench:pwa": "node tools/bench-pwa.ts",
     "check:offline": "node tools/check-offline.ts",
     "check:a11y": "node tools/check-a11y.ts",
     "check:mechanics": "node tools/check-mechanics.ts",
+    "check:android": "node tools/check-android.ts",
     "check:shop": "node tools/check-store.ts"
   },
   "devDependencies": {

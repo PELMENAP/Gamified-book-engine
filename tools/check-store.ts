@@ -3,13 +3,15 @@ import type { Page } from 'playwright'
 import { INIT_CSP_SCRIPT, inspectScreen } from './check-a11y.ts'
 import { fixtureFragments, scanDirectory, scanStorage } from './leakcheck.ts'
 import { launchBrowser } from './lib/browser.ts'
-import { startPart } from './lib/reading.ts'
+import { checkLargePageControls, openBook, startPart } from './lib/reading.ts'
 import { collectStorage, waitForStorage } from './lib/reader-storage.ts'
 import { abs, report } from './lib/repo.ts'
 import { startServer, stopServer } from './lib/static-server.ts'
 
 const BOOK = 'post-office'
 const SHORT_BOOK = 'first-page'
+const DEMO = 'line-of-life'
+const MAX_DEMO_STEPS = 5000
 const SPIN_EVENTS = 40
 const SPIN_INTERVAL_MS = 12
 const WHEEL_REST_MS = 700
@@ -174,6 +176,48 @@ async function startingOver(page: Page, url: string): Promise<void> {
   expect((await page.evaluate(collectStorage)).saves > 0, 'The reading place is lost')
 }
 
+async function finishPages(page: Page): Promise<void> {
+  const forward = page.locator('.gbe-page-next')
+  await page.locator('.gbe-page-count').waitFor()
+  for (let i = 0; i < MAX_DEMO_STEPS; i++) {
+    if (await forward.isHidden() || await forward.textContent() !== 'Дальше') return
+    await page.keyboard.press('ArrowRight')
+  }
+  throw new Error('The demo chapter does not end')
+}
+
+async function demo(page: Page, url: string): Promise<void> {
+  step = 'opening the demo on the reset shelf'
+  await page.goto(`${url}?book=${DEMO}`)
+  await buy(page)
+  await notice(page, 'Книга на вашей полке')
+  await page.goto(`${url}?read=${DEMO}`)
+  await openBook(page)
+
+  step = 'turning the last page of the first part'
+  await finishPages(page)
+  const next = page.getByRole('button', { name: 'Следующая глава', exact: true })
+  expect(await next.count() === 1, 'Expected exactly one next chapter button')
+  await next.click()
+  await page.getByRole('heading', { name: 'Карты перед частью 2' }).waitFor()
+  await startPart(page)
+
+  step = 'finishing the demo and starting a second run'
+  await press(page, 'Пропустить пересказ')
+  await finishPages(page)
+  expect(await next.count() === 0, 'Unexpected next chapter at the end of the demo')
+  expect(await page.getByRole('button', { name: 'Предыдущая глава' }).count() === 1, 'Missing previous chapter')
+  await press(page, 'Завершить чтение')
+  await page.getByRole('heading', { name: 'Портрет', exact: true }).waitFor()
+  await page.locator('summary', { hasText: 'Прочитать заново' }).click()
+  await press(page, 'Начать новое прохождение')
+  await openBook(page)
+  await page.locator('.gbe-page-count', { hasText: /^1 из / }).waitFor()
+  step = 'checking large page controls on a narrow phone'
+  await page.setViewportSize({ width: 320, height: 584 })
+  await checkLargePageControls(page)
+}
+
 async function scenario(): Promise<void> {
   execFileSync(process.execPath, [abs('tools/store-build.ts'), 'build'], { stdio: ['ignore', 'ignore', 'inherit'] })
   const fragments = [
@@ -204,6 +248,10 @@ async function scenario(): Promise<void> {
       expect(leaks.length === 0, leaks[0] ?? '')
       const blocked = await page.evaluate('globalThis.__gbeCspViolations') as string[]
       await startingOver(page, url)
+      await demo(page, url)
+      const demoLeaks = scanStorage(await page.evaluate(collectStorage), fragments)
+      expect(demoLeaks.length === 0, demoLeaks[0] ?? '')
+      blocked.push(...await page.evaluate('globalThis.__gbeCspViolations') as string[])
       expect(failures.length === 0 && blocked.length === 0, [...failures, ...blocked].join('; '))
     } finally {
       await browser.close()

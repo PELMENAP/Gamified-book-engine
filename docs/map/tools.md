@@ -19,6 +19,8 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 | `pnpm check:mechanics` | `tools/check-mechanics.ts` | a reading mechanic of the mechanics book fails in Chromium; `GBE_DEBUG=1` adds the reason |
 | `pnpm check:shop` | `tools/check-store.ts` | the [store](store.md) fails in Chromium: purchase, return, series, profile, cards, wheel, pages, offline, axe or leaks |
 | `pnpm shop`, `pnpm shop:build` | `tools/store-build.ts` | — serves the store or writes `dist/store` |
+| `pnpm mobile:demo:android` | `tools/mobile-demo.ts` | Android demo sync, encrypted asset check or debug APK build fails |
+| `pnpm check:android <serial>` | `tools/check-android.ts` | The [offline emulator](mobile.md) loses progress, fails native controls or cannot finish the two-part demo |
 
 ## Data
 
@@ -35,6 +37,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 - It covers cards, glossary, interrogation, lock, highlights, copying, traces, mutation, night, locales, recap, portrait, scene codes and log removal.
 - The page clock is fixed. `GBE_PWA_OUT` selects the output folder: `pwa` or `pwa-` with 1–32 lowercase letters.
 - CI also checks the same book with EpubCheck, compiles its Typst source and runs `pnpm book release` on it.
+- The store scenario also reads both parts of the demo in page mode, checks a single chapter advance, reaches the portrait, starts over and scans storage for plaintext.
 
 ## Shared code
 
@@ -42,7 +45,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 - `tools/lib/lex.ts`: `lex` splits TypeScript into code without strings, code with strings, comments; lines are preserved.
 - `lex` handles strings, nested template literals, regex literals and a shebang; `tools/test/lex.test.ts` covers them.
 - `tools/lib/site.ts` serves or builds a Vite site with extra files and its service worker. The reader and the store use it.
-- `tools/lib/store-site.ts` prepares the books and the catalog. `tools/lib/reading.ts` fills the hand in browser checks.
+- `tools/lib/store-site.ts` prepares the books and the catalog. `tools/lib/reading.ts` fills the hand and checks large page controls in Chromium and Android WebView.
 - `tools/lib/browser.ts` exports `launchBrowser`. `GBE_CHROMIUM` selects an installed Chromium when the pinned Playwright build is absent.
 - `tools/lib/static-server.ts` provides `startServer` and `stopServer` for the PWA benchmark, accessibility checks and reader storage check on loopback.
 
@@ -68,6 +71,7 @@ Root: `tools/`. Run with Node ≥ 22.18, which executes `.ts` directly. Tests: `
 - Only the SHA-256 of each track ID, the MP3 content hash and size enter the Vite catalog. The worker skips `audio/`. The activated reader requests an individual file by hash on demand.
 - `tools/lib/pwa-fixture.ts` provides `preparePwaFixture`, `pwaFixtureRoot` and `pwaSalesPath`. The PWA uses separate local test keys and one reusable test code.
 - `pnpm pwa:demo` runs `tools/pwa-build.ts demo`. `tools/lib/demo-book.ts` exports `assembleDemoBook` and `prepareDemoFixture`.
+- `withDemoBook` in the same file scopes plaintext to a synchronous build. `tools/test/demo-book.test.ts` checks cleanup on failure.
 - The demo book is assembled in a private temporary directory, encrypted with its own test keys and removed before the server starts. It never enters `dist/`.
 - The dev server links feature stylesheets from the page, because the CSP blocks the inline styles that Vite injects.
 - `tools/lib/activate-fixture.ts` uses `activateFixture` to submit the test code without printing it. The benchmark times a page load after activation.

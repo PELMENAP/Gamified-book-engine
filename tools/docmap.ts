@@ -71,6 +71,10 @@ function codeCorpus(): string {
   return parts.join('\n')
 }
 
+function readMarkdown(path: string): string {
+  return readText(path).replaceAll('\r\n', '\n')
+}
+
 function stripFences(text: string): string {
   return text.replace(/^```[\s\S]*?^```/gm, (block) => block.replace(/[^\n]/g, ' '))
 }
@@ -80,7 +84,7 @@ function check(strict: boolean): string[] {
   const external = new Set(config.externalNames)
   const corpus = codeCorpus()
   for (const doc of docFiles(config.checkedPaths)) {
-    const raw = readText(doc)
+    const raw = readMarkdown(doc)
     const text = stripFences(raw)
     const lines = raw.split('\n')
     for (const [pattern, limit] of Object.entries(config.budgets)) {
@@ -116,7 +120,7 @@ function check(strict: boolean): string[] {
     }
   }
   if (strict) {
-    if (!exists(config.indexPath) || readText(config.indexPath) !== generateIndex()) errors.push(`${config.indexPath}: stale; run node tools/docmap.ts gen`)
+    if (!exists(config.indexPath) || readMarkdown(config.indexPath) !== generateIndex()) errors.push(`${config.indexPath}: stale; run node tools/docmap.ts gen`)
   }
   return errors
 }

@@ -61,6 +61,7 @@ export function mountChapterNavigation(
   host: HTMLElement,
   index: number,
   count: number,
+  paged: boolean,
   move: (target: number) => Promise<void>,
 ): HTMLElement {
   const body = document.createElement('div')
@@ -70,13 +71,18 @@ export function mountChapterNavigation(
     host.replaceChildren(body)
     return body
   }
+  const label = `Глава ${index + 1} из ${count}`
+  host.setAttribute('aria-label', label)
+  const progress = document.createElement(paged && index === 0 ? 'p' : 'span')
+  progress.appendChild(document.createTextNode(label))
+  if (paged && index === 0) {
+    progress.className = 'gbe-note'
+    host.replaceChildren(body, progress)
+    return body
+  }
   const controls = document.createElement('nav')
   controls.className = 'gbe-toolbar'
   controls.setAttribute('aria-label', 'Главы книги')
-  const progress = document.createElement('span')
-  const label = `Глава ${index + 1} из ${count}`
-  progress.appendChild(document.createTextNode(label))
-  host.setAttribute('aria-label', label)
   const addButton = (text: string, target: number): void => {
     const button = document.createElement('button')
     button.className = 'gbe-button'
@@ -89,7 +95,7 @@ export function mountChapterNavigation(
   }
   if (index > 0) addButton('Предыдущая глава', index - 1)
   controls.appendChild(progress)
-  if (index + 1 < count) addButton('Следующая глава', index + 1)
+  if (!paged && index + 1 < count) addButton('Следующая глава', index + 1)
   host.replaceChildren(body, controls)
   return body
 }
